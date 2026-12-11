@@ -13,6 +13,8 @@ import com.getinfinitary.kit.PhoneError
 import com.getinfinitary.kit.PhoneKeptMacs
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneOnScreen
+import com.getinfinitary.kit.PhonePushes
+import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSession
 import com.getinfinitary.kit.PinnedDialer
 import com.getinfinitary.kit.PhoneRequest
@@ -42,8 +44,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
@@ -59,6 +63,7 @@ class PhoneHome(
     private val appVersion: String?,
     /** The Tailscale device: the Go library, or a journey's stand-in (`PhoneTailscaleStandIn`). */
     tailscaleBackend: PhoneTailscaleBackend = LibraryTailscale(),
+    private val alerts: CardAlerts? = null,
 ) {
     sealed interface Screen {
         /** The first screen; while a computer is kept it is the way to add another, and Cancel returns to that computer. */
@@ -118,6 +123,10 @@ class PhoneHome(
     /** The session a Leave is under way on, whose closing is the Leave's answer rather than a removal. */
     private var leaving: PhoneSession? = null
     private val onScreen = PhoneOnScreen { (_screen.value as? Screen.Joined)?.session }
+    /** The phone's card alerts, which Settings reads and the ask answers; none in a screen test's home. */
+    val pushes: PhonePushes? get() = alerts?.pushes
+    /** Clears the shown computer's alerts for cards seen or gone, each time its cards change while it is in reach. */
+    private var clearing: Job? = null
 
     /**
      * Tailscale in this app (docs/android.md, "Tailscale in this app"): off until the person turns it on, it runs while
@@ -154,6 +163,21 @@ class PhoneHome(
         }
         _kept.value = store.read()
         _kept.value.shown?.let { open(it) }
+        alerts?.let { alerts ->
+            alerts.inFront = ::inFront
+            // Each kept computer has its own sealing key; one left or forgotten gets a stop letter before its key goes.
+            scope.launch { _kept.collect { kept -> alerts.pushes.kept(kept.all.map { it.pin to it.name }) } }
+        }
+    }
+
+    /**
+     * Whether the app is in front with `computer`'s cards on Home, in reach, so an alert for it would only repeat what
+     * shows; with no computer named, whether any computer shows so.
+     */
+    private fun inFront(computer: String?): Boolean {
+        val shown = (_screen.value as? Screen.Joined)?.session ?: return false
+        return onScreen.shown && !shown.isSample && shown.reach.value == PhoneReach.InReach &&
+            (computer == null || shown.mac.value.pin == computer)
     }
 
     /** True while the first screen shows over a kept computer, so it offers Cancel and no sample. */
@@ -164,12 +188,20 @@ class PhoneHome(
      * connection closes, and its drafts and cards wait in its session for the next time it shows.
      */
     private fun open(mac: JoinedMac) {
-        (_screen.value as? Screen.Joined)?.session?.takeIf { it.mac.value.pin != mac.pin }?.stop()
+        (_screen.value as? Screen.Joined)?.session?.takeIf { it.mac.value.pin != mac.pin }?.let { it.stop(); alerts?.pushes?.left() }
         val session = sessions.getOrPut(mac.pin) { session(mac) }
         _screen.value = Screen.Joined(session)
         if (onScreen.shown) session.start()
         report(session)
         lookAtOthers()
+        clearing?.cancel()
+        clearing = alerts?.let { alerts ->
+            scope.launch {
+                session.cards.collect { cards ->
+                    if (session.reach.value == PhoneReach.InReach) alerts.pushes.clear(PhonePushes.due(cards), mac.pin)
+                }
+            }
+        }
     }
 
     /**
@@ -203,7 +235,25 @@ class PhoneHome(
             if (next != _kept.value) runCatching { store.write(next) }.onSuccess { _kept.value = next }
         }
         session.onRemoved = { if (leaving !== session) removed(session) }
+        session.onReached = { reached(session) }
         return session
+    }
+
+    /**
+     * Each welcome hands the computer this phone's alert registration, or null while alerts are off, then clears its
+     * alerts for cards seen or gone. A computer that is no longer shown by then gets nothing.
+     */
+    private fun reached(session: PhoneSession) {
+        val alerts = alerts ?: return
+        if ((_screen.value as? Screen.Joined)?.session !== session) return
+        val pin = session.mac.value.pin
+        scope.launch {
+            alerts.pushes.reached(pin, session.homeTakesPushes.value == true, session.homeTakesWithdrawals) { registration ->
+                session.handPush(registration)
+            }
+            if ((_screen.value as? Screen.Joined)?.session !== session) return@launch
+            alerts.pushes.clear(PhonePushes.due(session.cards.value), pin)
+        }
     }
 
     /**
@@ -233,6 +283,7 @@ class PhoneHome(
         onScreen.started()
         lookAtOthers()
         if (signingIn) returnedFromSignIn()
+        alerts?.let { scope.launch { it.pushes.opened() } }
     }
 
     /**
@@ -509,14 +560,48 @@ class PhoneHome(
         }
     }
 
+    /**
+     * An alert's tap: its computer shows, as a press on Your computer shows it, and Home turns to the card once its
+     * cards are read. An alert from a computer no longer kept opens the app as it was.
+     */
+    fun openAlert(card: String, computer: String) {
+        if (_kept.value.all.none { it.pin == computer }) return
+        leaveSample()
+        if (!show(computer)) return
+        (_screen.value as? Screen.Joined)?.session?.show(card)
+    }
+
+    /**
+     * After FCM dropped the messages it kept for this phone: each kept computer is read afresh, on the connection Home
+     * holds for the computer it shows in front and on one of its own for each other, and its alerts are posted or
+     * cancelled to match its cards (`PhonePushes.resynced`). A computer not in reach within `RESYNC_REACH_MS` keeps the
+     * alerts it has.
+     */
+    suspend fun resync() {
+        val alerts = alerts ?: return
+        for (mac in _kept.value.all) {
+            val shown = (_screen.value as? Screen.Joined)?.session?.takeIf { onScreen.shown && !it.isSample && it.mac.value.pin == mac.pin }
+            val session = shown ?: PhoneSession(mac, PinnedDialer({ mac.pin }, keys), scope, appVersion, tailscale = tailscaleRoute)
+                .also { it.start() }
+            try {
+                val reached = withTimeoutOrNull(RESYNC_REACH_MS) { session.reach.first { it == PhoneReach.InReach } } != null
+                if (reached) alerts.pushes.resynced(session.cards.value, mac.pin).forEach(alerts::post)
+            } finally {
+                if (session !== shown) session.stop()
+            }
+        }
+    }
+
     /** The removed screen's Join again. */
     fun joinAgain() { _screen.value = Screen.Join }
 
     private companion object {
         const val SIGN_IN_SETTLE_MS = 5_000L
+        const val RESYNC_REACH_MS = 30_000L
     }
 
     /** The name the computer lists this phone by: the phone's own name, or its model. */
+
     private fun deviceName(): String =
         Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }?.take(64)
             ?: Build.MODEL.take(64)

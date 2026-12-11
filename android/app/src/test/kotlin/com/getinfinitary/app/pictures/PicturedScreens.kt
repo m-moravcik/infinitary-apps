@@ -24,4 +24,5 @@ val PICTURED_SCREENS: List<PicturedScreen> = listOf(
     PicturedScreen("address-typing") { AddressTypingPicture() },
     PicturedScreen("address-trust") { AddressTrustPicture() },
     PicturedScreen("address-password") { AddressPasswordPicture() },
+    PicturedScreen("settings-notifications") { CardAlertsPicture() },
 )

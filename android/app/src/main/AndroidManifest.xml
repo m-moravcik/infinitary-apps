@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- The phone's pairing and pin live in no backup: a restored phone joins again with its own key.
@@ -45,6 +46,23 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/card_files" />
         </provider>
+
+        <!-- Card alerts (docs/android.md, "Card alerts"): FCM starts only once the person turns alerts on, and no
+             Analytics is in the app; these say so to Firebase before it reads anything else. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="cards" />
+        <service
+            android:name=".CardAlertService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".CardAlertResync"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 
 </manifest>

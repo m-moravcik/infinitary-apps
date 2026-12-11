@@ -17,8 +17,8 @@ import java.util.regex.Pattern
 /**
  * The `homes` part (scripts/android-test-plan.ts), what the iPhone's `testSeveralComputers` checks of several computers
  * (docs/android.md, "Several computers"): one phone keeps two computers it joined, shows one at a time and switches with
- * one press, never by itself. Pushes and the phone's own network path belong to the iPhone's part alone: Android has no
- * card alerts yet, and an emulator test cannot take the phone's network away.
+ * one press, never by itself. Card alerts are the `push` part's, and the phone's own network path belongs to the
+ * iPhone's part alone: an emulator test cannot take the phone's network away.
  *
  * Data: the test home and a second real home in a process of its own (tests/helpers/phoneSecondHome.ts), each with its
  * own key, port and link. Completion: Settings names the computer shown in reach, Add another computer joins the

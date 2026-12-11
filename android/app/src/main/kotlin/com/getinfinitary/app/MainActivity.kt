@@ -1,5 +1,6 @@
 package com.getinfinitary.app
 
+import android.Manifest
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
@@ -9,6 +10,7 @@ import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Box
@@ -24,10 +26,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import kotlinx.coroutines.CompletableDeferred
 
 /** The one window: joining, Home or the removed screen, as PhoneHome says. */
 class MainActivity : ComponentActivity() {
     private val home get() = (application as PhoneApp).home
+    private val alerts get() = (application as PhoneApp).alerts
+    /** Android 13's notification question, asked for the one ask's Turn on; its answer resumes the ask. */
+    private var allowing: CompletableDeferred<Boolean>? = null
+    private val allow = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        allowing?.complete(allowed); allowing = null
+    }
     private val network = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) { runOnUiThread { home.networkChanged() } }
     }
@@ -36,6 +45,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) intent?.let(::read)
+        alerts.asker = {
+            allowing?.cancel()
+            CompletableDeferred<Boolean>().also { allowing = it; allow.launch(Manifest.permission.POST_NOTIFICATIONS) }.await()
+        }
         setContent {
             val appearance = (application as PhoneApp).appearance
             PhoneLook(appearance = appearance) {
@@ -77,6 +90,7 @@ class MainActivity : ComponentActivity() {
                         }
                         PhoneHome.Screen.Removed -> RemovedScreen(home)
                     }
+                    (screen as? PhoneHome.Screen.Joined)?.session?.takeIf { !it.isSample }?.let { CardAlertAsk(alerts.pushes, it) }
                 }
             }
         }
@@ -94,8 +108,16 @@ class MainActivity : ComponentActivity() {
         read(intent)
     }
 
-    /** An infinitary://join link opened from outside the app waits for the person's Join like a scanned one. */
+    /**
+     * An infinitary://join link opened from outside the app waits for the person's Join like a scanned one, and an
+     * alert's tap opens its card on its computer.
+     */
     private fun read(intent: Intent) {
+        if (intent.action == CardAlerts.OPEN) {
+            val card = intent.getStringExtra(CardAlerts.CARD) ?: return
+            home.openAlert(card, intent.getStringExtra(CardAlerts.COMPUTER) ?: return)
+            return
+        }
         val link = intent.data ?: return
         if (intent.action == Intent.ACTION_VIEW && link.scheme == "infinitary") home.offer(link.toString())
     }
@@ -104,6 +126,13 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         home.front()
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
+    }
+
+    override fun onDestroy() {
+        // A window remade while Android's question shows hears no answer; the next start reads Android's setting again.
+        allowing?.complete(false); allowing = null
+        if (isFinishing) alerts.asker = null
+        super.onDestroy()
     }
 
     override fun onStop() {

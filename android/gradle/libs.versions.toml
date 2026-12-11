@@ -30,6 +30,8 @@ jsch = "2.28.9"
 bouncycastle = "1.87"
 # The SSH server the kit's tests sign in to.
 sshd = "2.20.1"
+# Card alerts through FCM (docs/android.md, "Card alerts"): messaging alone, with no Analytics.
+firebase-bom = "35.3.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
@@ -67,6 +69,8 @@ uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = 
 jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 sshd-core = { module = "org.apache.sshd:sshd-core", version.ref = "sshd" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 
 [plugins]
 android-test = { id = "com.android.test", version.ref = "agp" }

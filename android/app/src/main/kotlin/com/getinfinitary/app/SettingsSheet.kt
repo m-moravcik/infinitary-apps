@@ -64,7 +64,7 @@ private enum class SettingsPage { List, Computer, Appearance }
 
 /**
  * Settings, the iPhone's `PhoneSettingsSheet` with what this phone does: Your computer (Leave and Forget), Appearance
- * (theme, text size, language) and the version. A page opens over the list and back, Escape or its Back returns to it.
+ * (theme, text size, language), Notifications and the version. A page opens over the list and back, Escape or its Back returns to it.
  */
 @Composable
 fun SettingsSheet(
@@ -117,6 +117,8 @@ fun SettingsSheet(
                             ) { page = SettingsPage.Appearance }
                         }
                     }
+                    val pushes = home.pushes
+                    if (pushes != null && !session.isSample) Group { CardAlertsSettings(pushes, session) }
                     Heading(PhoneMessages.`phoneSettingsGeneral`())
                     Group {
                         Text(
@@ -329,13 +331,6 @@ internal fun reachWords(reach: PhoneReach, overTailscale: Boolean): String = whe
     overTailscale -> PhoneMessages.`phoneReachLiveTailscale`()
     else -> PhoneMessages.`phoneReachLive`()
 }
-
-/**
- * The phone by the name its owner sees in Settings, About phone, such as Pixel 9: a product name reads the same in
- * every language, as the iPhone's iPhone and iPad do. The maker's model stands in where none is set.
- */
-private fun deviceName(context: Context): String =
-    Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
 private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0.0.0"

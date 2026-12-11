@@ -34,6 +34,15 @@ android {
     buildFeatures { compose = true }
 
     signingConfigs {
+        // Every debug build, on any computer or runner, signs with this one public debug key, so the Firebase API key's
+        // restriction to the app's signing certificates names one debug certificate (docs/android.md, "Card alerts").
+        // It signs nothing released: Play App Signing holds the release key.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (uploadKeystore.isPresent) {
             create("upload") {
                 storeFile = file(uploadKeystore.get())
@@ -135,6 +144,8 @@ dependencies {
     implementation(libs.haze.blur)
     // Installs the Baseline Profile on phones whose store did not, so the scene and Home start compiled.
     implementation(libs.profileinstaller)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     baselineProfile(project(":benchmark"))
     testImplementation(testFixtures(project(":kit")))
     testImplementation(libs.junit)

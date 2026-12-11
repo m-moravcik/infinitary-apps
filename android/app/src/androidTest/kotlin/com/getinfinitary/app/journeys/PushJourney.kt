@@ -1,0 +1,137 @@
+package com.getinfinitary.app.journeys
+
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import com.getinfinitary.app.CardAlerts
+import com.getinfinitary.app.PhoneApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.net.Socket
+import java.net.URL
+
+/**
+ * The `push` part (scripts/android-test-plan.ts), what the iPhone's `testCardPushes` checks, on Android (INF-11631;
+ * docs/android.md, "Card alerts"). Intent: the phone asks once after joining, hands its computer an FCM registration,
+ * and a new card on the computer reaches the phone as an alert with the card's own words whose tap opens that card.
+ *
+ * Data: the test home's real phone sender and real cards; a stand-in relay (tests/helpers/phonePushRelay.ts) stands in
+ * for Infinitary's and records each message it would send through FCM. An emulator journey reaches neither FCM nor the
+ * relay, so the app takes a stand-in token, posts to the stand-in relay, and is handed each recorded message as FCM's
+ * service would hand it; `PhonePushesTest` owns opening and withdrawing. Completion: the home keeps the phone's
+ * registration and the phone's letter, Settings says alerts are on, the alert shows the card's title, its tap opens the
+ * card on Home, and after a relaunch the welcome hands the held grant again with no new relay ask and no second question.
+ */
+@RunWith(AndroidJUnit4::class)
+class PushJourney : Journey() {
+    private val alerts get() = (instrumentation.targetContext.applicationContext as PhoneApp).alerts
+    /** How many recorded FCM messages this journey has handed the app. */
+    private var handed = 0
+
+    @After fun noStandIn() { CardAlerts.standIn = null }
+
+    @Test fun cardAlerts() {
+        val relay = home("push-state", method = "GET").getString("relay").substringBeforeLast('/') + "/"
+        CardAlerts.standIn = CardAlerts.StandIn(TOKEN) { path, body -> post(relay + path, body) }
+        launchFresh()
+        join()
+
+        val ask = requireVisible(By.res("push-ask"), "the one ask after joining", REACH_MS)
+        assertTrue(dump(), ask.findObject(By.textContains("cannot read it")) != null)
+        picture("push-ask")
+        tap(By.res("push-turn-on"))
+        // Android 13 and later asks its own question once the person says Turn on.
+        waitFor(By.res(ALLOW), WAIT_MS)?.click()
+
+        // The phone asked the stand-in relay for a grant; FCM's service hands the app the grant the relay sent.
+        deliver("grant")
+        val registered = home("push-registered")
+        assertEquals("$registered", true, registered.getBoolean("registered"))
+        assertEquals("One ask of the relay for one token: $registered", 1, registered.getInt("asks"))
+        val lettered = home("push-lettered")
+        assertEquals("$lettered", true, lettered.getBoolean("lettered"))
+        assertEquals("One letter for one computer: $lettered", 1, lettered.getInt("letters"))
+
+        tap(By.res("settings-button"))
+        val state = requireVisible(By.res("push-state"), "Settings' Notifications line")
+        assertTrue(state.text, state.text.startsWith("On."))
+        picture("push-settings-on")
+        back()
+
+        // Away from Infinitary, a new card on the computer arrives as an alert with its own words.
+        device.pressHome()
+        waitForStop()
+        val title = home("homes-card").getString("title")
+        deliver("push")
+        device.openNotification()
+        val alert = requireVisible(By.textContains(title), "the alert naming the new card", REACH_MS)
+        picture("push-notification")
+        alert.click()
+        reach()
+        showCard(title)
+        picture("push-opened")
+
+        // A relaunch: the home lets go of the registration, and the welcome hands the held grant again with no new ask.
+        val cleared = home("push-cleared")
+        assertFalse("$cleared", cleared.getBoolean("registered"))
+        launch()
+        reach()
+        val again = home("push-registered")
+        assertEquals("The welcome handed the held grant again: $again", true, again.getBoolean("registered"))
+        assertEquals("No second ask of the relay while the grant lasts: $again", 1, again.getInt("asks"))
+        assertFalse("The question is asked once", exists(By.res("push-ask")))
+    }
+
+    /**
+     * Waits for the stand-in relay to record the next FCM message of `kind`, then hands it to the app as FCM's service
+     * does, a card push at high priority.
+     */
+    private fun deliver(kind: String) {
+        val deadline = SystemClock.uptimeMillis() + REACH_MS
+        while (SystemClock.uptimeMillis() < deadline) {
+            val messages = home("push-state", method = "GET").getJSONArray("fcm")
+            for (index in handed until messages.length()) {
+                val message = messages.getJSONObject(index)
+                handed = index + 1
+                if (message.getString("kind") != kind) continue
+                val payload = message.getJSONObject("message")
+                val data = payload.getJSONObject("data").let { data -> data.keys().asSequence().associateWith(data::getString) }
+                assertEquals("$payload", TOKEN, payload.getString("token"))
+                val high = payload.getJSONObject("android").getString("priority") == "HIGH"
+                runBlocking { withContext(Dispatchers.Main) { alerts.arrived(data, high) } }
+                return
+            }
+            SystemClock.sleep(250)
+        }
+        fail("The stand-in relay never sent a $kind message")
+    }
+
+    /** A JSON post to the stand-in relay over a plain socket: the app's network policy refuses cleartext to 127.0.0.1. */
+    private fun post(address: String, body: String): Int? = runCatching {
+        val target = URL(address)
+        val payload = body.toByteArray()
+        Socket(target.host, target.port).use { socket ->
+            socket.soTimeout = 20_000
+            socket.getOutputStream().apply {
+                write(("POST ${target.path} HTTP/1.1\r\nHost: ${target.host}:${target.port}\r\nConnection: close\r\n" +
+                    "Content-Type: application/json\r\nContent-Length: ${payload.size}\r\n\r\n").toByteArray())
+                write(payload); flush()
+            }
+            socket.getInputStream().readBytes().toString(Charsets.UTF_8).substringBefore("\r\n").split(" ")[1].toInt()
+        }
+    }.getOrNull()
+
+    private companion object {
+        /** An FCM registration token in the shape the relay takes. */
+        val TOKEN = "fcm:" + "c3RhbmQtaW4tdG9rZW4tZm9yLXRoZS1hbmRyb2lkLXB1c2gtam91cm5leQ".repeat(2)
+        const val ALLOW = "com.android.permissioncontroller:id/permission_allow_button"
+    }
+}
