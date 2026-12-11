@@ -74,9 +74,7 @@ class GoogleJourney : Journey() {
         val own = unkept.getJSONObject("own")
         typeInto(By.res("google-setup-file"), own.getString("file"), hidden = true)
         press(By.res("google-setup-keep").enabled(true))
-        // The computer keeps the file before the notice shows, and a scroll pass can spend itself on the setup's page
-        // while it leaves, so this wait outlasts one pass on a small screen.
-        reveal(By.res("google-accept"), "Google's notice follows the kept file", 30_000)
+        reveal(By.res("google-accept"), "Google's notice follows the kept file")
         reveal(By.text("Before you connect Google"), "The notice names itself")
         val unasked = googleState()
         assertEquals("Nothing is asked of the computer before Accept", 0, unasked.getInt("pages"))
@@ -272,6 +270,7 @@ class GoogleJourney : Journey() {
      */
     private fun reveal(selector: BySelector, why: String = "$selector", timeout: Long = WAIT_MS): UiObject2 {
         val deadline = SystemClock.uptimeMillis() + timeout
+        var last = false
         while (true) {
             waitFor(selector, 1_000)?.let { return it }
             val page = PAGES.firstOrNull { pageNode(it) != null }
@@ -284,9 +283,10 @@ class GoogleJourney : Journey() {
                     }
                 }
             }
-            if (SystemClock.uptimeMillis() > deadline) {
-                fail("Never showed: $why\n${dump()}")
-            }
+            if (last) fail("Never showed: $why\n${dump()}")
+            // A pass takes longer than a short wait, and what shows mid-pass can sit where the pass already scrolled
+            // by, so one whole pass more runs after the deadline before the wait gives up.
+            last = SystemClock.uptimeMillis() > deadline
         }
     }
 
