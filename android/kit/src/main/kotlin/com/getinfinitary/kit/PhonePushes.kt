@@ -25,7 +25,7 @@ interface PhonePushEffects {
     fun noteAskedPerson(answer: Boolean)
     /** Starts FCM and answers its registration token, or null when none came. */
     suspend fun token(): String?
-    /** Gives up the token and stops FCM starting by itself, once the last computer is forgotten or alerts are off. */
+    /** Gives up the token and stops FCM starting by itself, once the last computer is forgotten. */
     suspend fun dropToken()
     /** Posts JSON to the relay; the answer's status, or null when none came. */
     suspend fun post(path: String, body: String): Int?
@@ -116,16 +116,21 @@ class PhonePushes(private val effects: PhonePushEffects) {
     /** The connection ended, or the phone stopped showing that computer. */
     fun left() { hand = null; reaching = null; update() }
 
-    /** FCM handed a token, a new one or the one it holds: one with no lasting grant asks the relay for one. */
+    /**
+     * FCM handed a token, a new one or the one it holds: one with no lasting grant asks the relay for one. FCM may hand
+     * it to a process it started in the background, before anything read Android's setting.
+     */
     suspend fun tokenArrived(token: String) {
         if (!PhonePushSeal.isToken(token)) return
         this.token = token
+        if (_permission.value == null) refresh()
         val held = keep() ?: return
         if (needsGrant(held, token)) askRelay() else { handOver(); writeLetters() }
     }
 
     /** The relay's grant arrived through FCM: it is kept and handed on, and each kept computer gets a renew letter. */
     suspend fun grantArrived(grant: String) {
+        if (_permission.value == null) refresh()
         val start = keep() ?: return
         val named = askedFor ?: token ?: start.token ?: return
         if (!commit(start.copy(token = named, grant = grant))) return

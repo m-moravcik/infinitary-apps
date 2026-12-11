@@ -167,6 +167,24 @@ class PhonePushesTest {
         assertEquals(listOf("renew", "fcm", token, "production", grant), listOf("kind", "service", "token", "environment", "grant").map { opened[it].text })
     }
 
+    /**
+     * Review INF-12205 F5, the brief's "on a new token re-register and write renew letters": FCM starts the app in the
+     * background to hand a new token or the grant, before anything read Android's setting.
+     */
+    @Test fun aTokenOrGrantHandedToAProcessStartedInTheBackgroundStillAsksAndLetters() = runTest {
+        val outside = Outside(PhonePushHeld(listOf(studio), token = "fcm:" + "b2xkLXRva2Vu".repeat(8), grant = grant(20)))
+        PhonePushes(outside.effects).tokenArrived(token)
+        val (path, ask) = outside.posted.single()
+        assertEquals(PhonePushes.REGISTER, path)
+        assertEquals(token, ask["token"].text)
+
+        val grant = grant(30)
+        PhonePushes(outside.effects).grantArrived(grant)
+        val (letterPath, letter) = outside.posted.last()
+        assertEquals(PhonePushes.LETTER, letterPath)
+        assertEquals(grant, PhonePushSeal.openLetter(letter["sealed"].text!!, studio.key)!!["grant"].text)
+    }
+
     @Test fun forgettingAComputerLeavesItAStopLetterAndLetsGoOfTheTokenWithTheLast() = runTest {
         val outside = Outside(PhonePushHeld(listOf(studio, office), token = token, grant = grant(20)))
         outside.token = token
