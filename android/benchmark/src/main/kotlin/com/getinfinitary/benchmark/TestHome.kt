@@ -59,6 +59,9 @@ object TestHome {
         question?.click()
         joined = true
         check(device.wait(Until.hasObject(By.res("settings-button")), 15_000)) { "Home never showed after joining" }
+        // A first join asks once about card alerts where Play services are there; its dialog would take the journeys'
+        // taps, and an alert ask belongs to no timed screen.
+        if (question != null) device.wait(Until.findObject(By.res("push-not-now")), 5_000)?.click()
     }
 
     /** Answers the card on the stage with its Got it, leaving the stage to the crew scene. */

@@ -2,6 +2,7 @@ package com.getinfinitary.app
 
 import android.app.job.JobParameters
 import android.app.job.JobService
+import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,9 @@ class CardAlertService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val card = message.originalPriority == RemoteMessage.PRIORITY_HIGH
+        // FCM lowers a high-priority message for an app that sends many of them without showing an alert; the app
+        // still posts it, and the line says why it may have come late.
+        if (card && message.priority != RemoteMessage.PRIORITY_HIGH) Log.w(TAG, "FCM delivered a card push at normal priority")
         runBlocking { withContext(Dispatchers.Main) { alerts.arrived(message.data, card) } }
     }
 
@@ -33,6 +37,10 @@ class CardAlertService : FirebaseMessagingService() {
      * alike; the relay keeps each withdrawal a day, so they count toward that limit.
      */
     override fun onDeletedMessages() = alerts.resyncSoon()
+
+    private companion object {
+        const val TAG = "CardAlerts"
+    }
 }
 
 /** The resync after FCM dropped messages: each kept computer read afresh, its alerts posted or cancelled to match. */

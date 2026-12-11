@@ -601,7 +601,6 @@ class PhoneHome(
     }
 
     /** The name the computer lists this phone by: the phone's own name, or its model. */
-
     private fun deviceName(): String =
         Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }?.take(64)
             ?: Build.MODEL.take(64)

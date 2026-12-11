@@ -53,7 +53,7 @@ class CardAlerts(private val context: Context) {
             else -> PhonePushPermission.Off
         }
 
-        override fun available(): Boolean = standIn != null ||
+        override fun available(): Boolean = standIn != null || !isolated &&
             GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 
         override suspend fun askPermission(): Boolean {
@@ -74,7 +74,7 @@ class CardAlerts(private val context: Context) {
         }
 
         override suspend fun dropToken() {
-            if (standIn != null) return
+            if (standIn != null || isolated) return
             val messaging = FirebaseMessaging.getInstance()
             messaging.isAutoInitEnabled = false
             messaging.deleteToken().awaited()
@@ -174,6 +174,15 @@ class CardAlerts(private val context: Context) {
         /** Set by the push journey before the app takes its first step on alerts. */
         @VisibleForTesting
         var standIn: StandIn? = null
+
+        /**
+         * Set by every emulator journey: alerts read as unavailable unless the journey set a stand-in, so no alert ask
+         * covers Home in a journey that did not ask for alerts and none reaches FCM or the relay, as the iPhone's
+         * isolated phone checks leave pushes out.
+         */
+        @VisibleForTesting
+        @Volatile
+        var isolated = false
     }
 }
 
