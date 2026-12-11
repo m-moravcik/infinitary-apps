@@ -1,13 +1,17 @@
 package com.getinfinitary.app.journeys
 
+import android.app.Notification
+import android.app.NotificationManager
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import com.getinfinitary.app.CardAlertStore
 import com.getinfinitary.app.CardAlerts
 import com.getinfinitary.app.PhoneApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.Socket
 import java.net.URL
+import java.security.MessageDigest
 
 /**
  * The `push` part (scripts/android-test-plan.ts), what the iPhone's `testCardPushes` checks, on Android (INF-11631;
@@ -26,13 +31,17 @@ import java.net.URL
  * Data: the test home's real phone sender and real cards; a stand-in relay (tests/helpers/phonePushRelay.ts) stands in
  * for Infinitary's and records each message it would send through FCM. An emulator journey reaches neither FCM nor the
  * relay, so the app takes a stand-in token, posts to the stand-in relay, and is handed each recorded message as FCM's
- * service would hand it; `PhonePushesTest` owns opening and withdrawing. Completion: the home keeps the phone's
- * registration and the phone's letter, Settings says alerts are on, the alert shows the card's title, its tap opens the
- * card on Home, and after a relaunch the welcome hands the held grant again with no new relay ask and no second question.
+ * service would hand it; `PhonePushesTest` owns opening each sealed text and which alerts a withdrawal names.
+ * Completion: the home keeps the phone's registration naming FCM and the phone's letter, a fresh `CardAlertStore` reads
+ * the kept record back, Settings says alerts are on, a push while Home shows that computer posts nothing, the alert
+ * shows the card's title, a view seeing a second card withdraws only that card's alert, the first alert's tap opens its
+ * card with no paging, and after a relaunch the welcome hands the held grant again with no new relay ask and no second
+ * question. Null once alerts are off is `PhonePushesTest`'s.
  */
 @RunWith(AndroidJUnit4::class)
-class PushJourney : Journey() {
-    private val alerts get() = (instrumentation.targetContext.applicationContext as PhoneApp).alerts
+class PushJourney : CardLayoutJourney() {
+    private val context get() = instrumentation.targetContext
+    private val alerts get() = (context.applicationContext as PhoneApp).alerts
     /** How many recorded FCM messages this journey has handed the app. */
     private var handed = 0
 
@@ -56,9 +65,16 @@ class PushJourney : Journey() {
         val registered = home("push-registered")
         assertEquals("$registered", true, registered.getBoolean("registered"))
         assertEquals("One ask of the relay for one token: $registered", 1, registered.getInt("asks"))
+        assertEquals("The registration names FCM: $registered", "fcm", registered.getJSONArray("services").getString(0))
         val lettered = home("push-lettered")
         assertEquals("$lettered", true, lettered.getBoolean("lettered"))
         assertEquals("One letter for one computer: $lettered", 1, lettered.getInt("letters"))
+        // What FCM's service reads when it starts a stopped app: a store of its own over the same file opens the record
+        // through the Keystore key, holding the token, a grant and the key this computer was handed.
+        val kept = requireNotNull(CardAlertStore(context.noBackupFilesDir).read()) { "No record read back" }
+        assertEquals(TOKEN, kept.token)
+        assertTrue("A grant is kept: $kept", kept.grant != null)
+        assertEquals(registered.getJSONArray("keys").getString(0), sha256(kept.computers.single().key).take(16))
 
         tap(By.res("settings-button"))
         val state = requireVisible(By.res("push-state"), "Settings' Notifications line")
@@ -66,17 +82,34 @@ class PushJourney : Journey() {
         picture("push-settings-on")
         back()
 
+        // In front with this computer in reach, Home shows a new card itself, and its push posts no alert.
+        reach()
+        home("homes-card")
+        deliver("push")
+        assertEquals("No alert while Home shows the card: ${posted()}", emptyList<String>(), posted())
+
         // Away from Infinitary, a new card on the computer arrives as an alert with its own words.
         device.pressHome()
         waitForStop()
         val title = home("homes-card").getString("title")
         deliver("push")
         device.openNotification()
-        val alert = requireVisible(By.textContains(title), "the alert naming the new card", REACH_MS)
+        requireVisible(By.textContains(title), "the alert naming the new card", REACH_MS)
         picture("push-notification")
-        alert.click()
+
+        // A second card's alert goes once a view on the computer sees that card, by the withdrawal FCM brings; the first
+        // card's alert stays.
+        val seen = home("homes-card").getString("title")
+        deliver("push")
+        requireVisible(By.textContains(seen), "the alert naming the second card", REACH_MS)
+        home("homes-card-seen", body = JSONObject().put("title", seen).toString())
+        deliverUntil("withdraw") { seen !in posted() }
+        assertTrue("The first card's alert stays: ${posted()}", title in posted())
+
+        // The tap shows that very card, with no paging.
+        requireVisible(By.textContains(title), "the alert naming the first card").click()
         reach()
-        showCard(title)
+        if (!restsOn(title)) fail("The alert's tap opens its card: ${shownTitles()}\n${dump()}")
         picture("push-opened")
 
         // A relaunch: the home lets go of the registration, and the welcome hands the held grant again with no new ask.
@@ -90,12 +123,29 @@ class PushJourney : Journey() {
         assertFalse("The question is asked once", exists(By.res("push-ask")))
     }
 
+    /** The titles of the alerts showing on the Cards channel. */
+    private fun posted(): List<String> = context.getSystemService(NotificationManager::class.java).activeNotifications
+        .filter { it.notification.channelId == CardAlerts.CHANNEL }
+        .mapNotNull { it.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() }
+
+    /** Hands the app each FCM message of `kind` the stand-in relay records until `done`, as FCM's service would. */
+    private fun deliverUntil(kind: String, done: () -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + WITHDRAW_MS
+        while (!done()) {
+            if (SystemClock.uptimeMillis() > deadline) fail("The $kind messages never got there: ${posted()}")
+            deliver(kind, WITHDRAW_MS)
+        }
+    }
+
+    private fun sha256(text: String): String =
+        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+
     /**
      * Waits for the stand-in relay to record the next FCM message of `kind`, then hands it to the app as FCM's service
      * does, a card push at high priority.
      */
-    private fun deliver(kind: String) {
-        val deadline = SystemClock.uptimeMillis() + REACH_MS
+    private fun deliver(kind: String, timeout: Long = REACH_MS) {
+        val deadline = SystemClock.uptimeMillis() + timeout
         while (SystemClock.uptimeMillis() < deadline) {
             val messages = home("push-state", method = "GET").getJSONArray("fcm")
             for (index in handed until messages.length()) {
@@ -133,5 +183,7 @@ class PushJourney : Journey() {
         /** An FCM registration token in the shape the relay takes. */
         val TOKEN = "fcm:" + "c3RhbmQtaW4tdG9rZW4tZm9yLXRoZS1hbmRyb2lkLXB1c2gtam91cm5leQ".repeat(2)
         const val ALLOW = "com.android.permissioncontroller:id/permission_allow_button"
+        /** The computer sends an Android phone's withdrawals 10 seconds apart, each within a minute of its card being seen. */
+        const val WITHDRAW_MS = 70_000L
     }
 }

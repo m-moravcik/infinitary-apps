@@ -189,6 +189,8 @@ export async function startPhoneHome(
       lettered:
         targets.length > 0 &&
         targets.every((target) => pushRelay.holds(letterBox(target.registration.key))),
+      // INF-11631: the push service each kept registration names, `fcm` for an Android phone.
+      services: targets.map((target) => target.registration.service ?? "apns"),
       keys: targets.map((target) =>
         createHash("sha256").update(target.registration.key).digest("hex").slice(0, 16),
       ),
@@ -2777,6 +2779,16 @@ export async function startPhoneHome(
             actions: [{ id: "ok", label: "Got it", default: true }],
           });
           result = { title };
+          break;
+        }
+        // INF-11631: a view on this computer marks the card titled `title` seen, which withdraws its push from a phone
+        // that takes withdrawals.
+        case "POST homes-card-seen": {
+          const { title } = JSON.parse(await controlBody(request)) as { title: string };
+          const card = core.services.supervisor.cards.snapshot().find((card) => card.title === title);
+          if (!card) throw new Error(`No card is titled ${title}`);
+          await core.dispatch("inf:cards:seen-update", [card.id, card.lifecycleId!, card.currentUpdateId!]);
+          result = { ok: true };
           break;
         }
         // INF-4794: the home lets go of the phone's registration, as it does when the phone hands null, so the

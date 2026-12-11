@@ -11,6 +11,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.getinfinitary.app.CardAlerts
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -44,6 +45,7 @@ abstract class Journey {
     // The journey runs inside the app's own process, so it never force-stops the app: a stop would end the test too.
     // A "relaunch" is a new activity from the launcher with the old task cleared.
     @Before fun startFromTheHomeScreen() {
+        CardAlerts.isolated = true
         device.pressHome()
     }
 
