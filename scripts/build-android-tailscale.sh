@@ -18,14 +18,11 @@ LIBRARY="libinfinitary_tailscale.so"
 
 OUT_DIR=""
 SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-PAGE_SIZE=16384
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out) OUT_DIR="$2"; shift 2 ;;
     --sdk) SDK_DIR="$2"; shift 2 ;;
     --print-ndk-version) echo "$NDK_VERSION"; exit 0 ;;
-    # Only for showing that the alignment check refuses a 4 KB build; nothing ships one.
-    --page-size) PAGE_SIZE="$2"; shift 2 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -46,7 +43,6 @@ source_hash() {
       shasum -a 256 "$file" | cut -d' ' -f1
     done
     shasum -a 256 "$ROOT/scripts/build-android-tailscale.sh" | cut -d' ' -f1
-    echo "page-size $PAGE_SIZE"
   ) | shasum -a 256 | cut -d' ' -f1
 }
 
@@ -66,17 +62,15 @@ if ! command -v go >/dev/null 2>&1; then
   echo "Go is required to build the Android app's Tailscale library (docs/android-build.md, \"Tailscale\")." >&2
   exit 1
 fi
-NDK="${ANDROID_NDK_HOME:-}"
-if [[ -z "$NDK" || ! -f "$NDK/source.properties" ]]; then
-  NDK="$SDK_DIR/ndk/$NDK_VERSION"
+# Only the pinned NDK: .source-hash and android.yml's cache key say the library was linked with it. ANDROID_NDK_HOME
+# counts only when it is that release, since GitHub's hosted image points it at its own default NDK.
+ndk_revision() { sed -nE 's/^Pkg\.Revision *= *([0-9.]+).*/\1/p' "$1/source.properties" 2>/dev/null; }
+NDK="$SDK_DIR/ndk/$NDK_VERSION"
+if [[ -n "${ANDROID_NDK_HOME:-}" && "$(ndk_revision "$ANDROID_NDK_HOME")" == "$NDK_VERSION" ]]; then
+  NDK="$ANDROID_NDK_HOME"
 fi
-if [[ ! -f "$NDK/source.properties" ]]; then
+if [[ "$(ndk_revision "$NDK")" != "$NDK_VERSION" ]]; then
   echo "NDK $NDK_VERSION is required: sdkmanager \"ndk;$NDK_VERSION\" (docs/android-build.md, \"Tailscale\")." >&2
-  exit 1
-fi
-NDK_MAJOR="$(sed -nE 's/^Pkg\.Revision *= *([0-9]+)\..*/\1/p' "$NDK/source.properties")"
-if [[ -z "$NDK_MAJOR" || "$NDK_MAJOR" -lt 28 ]]; then
-  echo "NDK r28 or later is required for 16 KB pages; $NDK is r$NDK_MAJOR." >&2
   exit 1
 fi
 case "$(uname -s)" in
@@ -97,7 +91,7 @@ for abi in "${ABIS[@]}"; do
   esac
   mkdir -p "$OUT_ABS/$abi"
   GOOS=android GOARCH="$GOARCH" GOARM="$GOARM" CGO_ENABLED=1 CC="$CC" \
-    CGO_LDFLAGS="-Wl,-z,max-page-size=$PAGE_SIZE -Wl,-z,common-page-size=$PAGE_SIZE -Wl,-soname,$LIBRARY" \
+    CGO_LDFLAGS="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 -Wl,-soname,$LIBRARY" \
     go build -buildmode=c-shared -trimpath -buildvcs=false -tags ts_omit_logtail -ldflags "-s -w -buildid=" \
     -o "$OUT_ABS/$abi/$LIBRARY" .
   # c-shared also writes a C header the app never reads.

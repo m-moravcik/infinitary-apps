@@ -24,7 +24,8 @@ runs:
       shell: bash
       run: |
         ndk="$(bash scripts/build-android-tailscale.sh --print-ndk-version)"
-        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+        # The hosted image has accepted the SDK's licenses already; piping yes would end with 141 under pipefail.
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
         bash scripts/build-android-tailscale.sh --out android/tailscale/build/jniLibs --sdk "$ANDROID_HOME"
     - if: ${{ steps.restore.outputs.cache-hit != 'true' && inputs.save == 'true' }}
       uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830

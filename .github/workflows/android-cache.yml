@@ -3,7 +3,7 @@ name: android-cache
 # Fills the Android check's caches from main (docs/testing.md, "The Android check on request"): Gradle's, the
 # Android framework Robolectric fetches outside Gradle, and the app's Tailscale library built with Go and the NDK.
 #
-# android.yml writes both only from a run on main, and GitHub lets a run restore a cache from its own branch or the
+# android.yml writes them only from a run on main, and GitHub lets a run restore a cache from its own branch or the
 # default branch alone: a batch pull request's cache stays with that pull request, so no batch can fill one for the
 # next. Main's own check leaves the Android app to android.yml, so before this file no run on main ever ran Gradle,
 # and every request and batch downloaded every plugin and library from Google, Maven Central and the Gradle Plugin
