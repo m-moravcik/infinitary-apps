@@ -122,8 +122,14 @@ class GoogleJourney : Journey() {
         home("offline")
         assertEquals("A return that cannot reach the computer says so to the browser", 502, browse(again.getString("address")))
         reveal(By.res("google-paste"), "The phone asks for the address instead", 20_000)
+        // Home's reach line sits under the sheet, so the journey closes Settings to see the phone back in reach; the
+        // waiting sign-in outlives the sheet.
         home("online")
+        closeSettings()
         reach()
+        if (!waitForGone(By.res("reach-line"), 30_000)) fail("The phone never came back in reach\n${dump()}")
+        openIntegrations()
+        reveal(By.res("google-paste"), "The sign-in still asks for the address after Settings closed")
         typeInto(By.res("google-paste"), again.getString("other"))
         press(By.res("google-paste-send").enabled(true))
         reveal(By.res("google-paste-refused"), "Another sign-in's address is refused", 20_000)
@@ -277,13 +283,21 @@ class GoogleJourney : Journey() {
     }
 
     private fun openIntegrationsAgain() {
+        closeSettings()
+        openIntegrations()
+        reveal(account, "The row names the account", 20_000)
+    }
+
+    private fun closeSettings() {
         back()
         reveal(By.res("settings-integrations"), "Back from Integrations shows the list")
         back()
         if (!waitForGone(By.res("settings-sheet"))) fail("Settings never closed\n${dump()}")
+    }
+
+    private fun openIntegrations() {
         press(By.res("settings-button"))
         press(By.res("settings-integrations"), 20_000)
-        reveal(account, "The row names the account", 20_000)
     }
 
     private fun lineSays(words: String) {
