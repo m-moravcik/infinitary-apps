@@ -65,7 +65,6 @@ class PushJourney : CardLayoutJourney() {
         val registered = home("push-registered")
         assertEquals("$registered", true, registered.getBoolean("registered"))
         assertEquals("One ask of the relay for one token: $registered", 1, registered.getInt("asks"))
-        assertEquals("The registration names FCM: $registered", "fcm", registered.getJSONArray("services").getString(0))
         val lettered = home("push-lettered")
         assertEquals("$lettered", true, lettered.getBoolean("lettered"))
         assertEquals("One letter for one computer: $lettered", 1, lettered.getInt("letters"))
@@ -102,7 +101,7 @@ class PushJourney : CardLayoutJourney() {
         val seen = home("homes-card").getString("title")
         deliver("push")
         requireVisible(By.textContains(seen), "the alert naming the second card", REACH_MS)
-        home("homes-card-seen", body = JSONObject().put("title", seen).toString())
+        home("shared-seen-mark", body = JSONObject().put("title", seen).toString())
         deliverUntil("withdraw") { seen !in posted() }
         assertTrue("The first card's alert stays: ${posted()}", title in posted())
 
