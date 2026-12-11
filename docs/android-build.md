@@ -29,6 +29,7 @@ Gradle's `tailscaleLibrary` task runs the script into `android/tailscale/build/j
 sdkmanager "ndk;$(bash scripts/build-android-tailscale.sh --print-ndk-version)"
 ```
 
+Its notice, every module it links with each one's license and the Go runtime's, ships in the app as `assets/licenses/tailscale-NOTICE.txt`; `node scripts/generate-tailscale-licenses.ts` writes it beside the desktop helper's, and the desktop's code checks run it with `--check`.
 The Android check restores main's build of the library or makes its own (`.github/actions/android-tailscale`), and `node scripts/android-alignment.ts <apk>` refuses an APK whose native library has a LOAD segment aligned below 16 KB, is not stored at a 16 KB boundary (`zipalign -c -P 16`), or lacks the Tailscale library for an ABI.
 
 ## Generated files
