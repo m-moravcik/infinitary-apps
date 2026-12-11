@@ -816,6 +816,7 @@
   "settingsDevicesTailscaleOtherTailnet": "على شبكة Tailscale أخرى، {tailnet}. من شبكة أخرى، لا يصل {device} إلى {home}.",
   "settingsDevicesTailscalePhoneInApp": "على Tailscale داخل Infinitary.",
   "settingsDevicesTailscalePhoneTurnOn": "شغّله في Infinitary على {device}، ضمن الإعدادات، الأجهزة.",
+  "settingsDevicesTailscalePhoneTurnOnAndroid": "شغّله في Infinitary على {device}، ضمن الإعدادات، حاسوبك.",
   "settingsDevicesTailscaleSignIn": "تسجيل الدخول إلى Tailscale",
   "settingsDevicesTailscaleSignOut": "تسجيل الخروج",
   "settingsDevicesTailscaleStarting": "جارٍ تشغيل Tailscale…",

@@ -4135,6 +4135,7 @@
   {"said":{"m":"settingsDevicesTailscaleOtherTailnet","a":{"device":"‹device›","home":"‹home›","tailnet":"‹tailnet›"}},"words":"On another Tailscale network, ‹tailnet›. On another network, ‹device› cannot reach ‹home›."},
   {"said":{"m":"settingsDevicesTailscalePhoneInApp"},"words":"On Tailscale in Infinitary."},
   {"said":{"m":"settingsDevicesTailscalePhoneTurnOn","a":{"device":"‹device›"}},"words":"Turn it on in Infinitary on ‹device›, under Settings, Devices."},
+  {"said":{"m":"settingsDevicesTailscalePhoneTurnOnAndroid","a":{"device":"‹device›"}},"words":"Turn it on in Infinitary on ‹device›, under Settings, Your computer."},
   {"said":{"m":"settingsDevicesTailscaleSignIn"},"words":"Sign in to Tailscale"},
   {"said":{"m":"settingsDevicesTailscaleSignOut"},"words":"Sign out"},
   {"said":{"m":"settingsDevicesTailscaleStarting"},"words":"Starting Tailscale…"},

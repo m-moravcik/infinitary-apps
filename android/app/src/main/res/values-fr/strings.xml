@@ -5867,6 +5867,7 @@
     <string name="settingsDevicesTailscaleOtherTailnet">Sur un autre réseau Tailscale, %3$s. Depuis un autre réseau, %1$s ne peut pas joindre %2$s.</string>
     <string name="settingsDevicesTailscalePhoneInApp">Sur Tailscale dans Infinitary.</string>
     <string name="settingsDevicesTailscalePhoneTurnOn">Activez-le dans Infinitary sur %1$s, dans Réglages, Appareils.</string>
+    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">Activez-le dans Infinitary sur %1$s, dans Réglages, Votre ordinateur.</string>
     <string name="settingsDevicesTailscaleSignIn">Se connecter à Tailscale</string>
     <string name="settingsDevicesTailscaleSignOut">Se déconnecter</string>
     <string name="settingsDevicesTailscaleStarting">Démarrage de Tailscale…</string>

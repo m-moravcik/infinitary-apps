@@ -1,4 +1,4 @@
-import { type DeviceView, isPhone } from "@shared/devices";
+import { type DeviceSystem, type DeviceView, isPhone } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import type { DeviceTailscale, PhoneTailscale, TailscaleStatus } from "@shared/tailscale";
 
@@ -133,12 +133,14 @@ export function tailnetStanding(
  * What a phone's Tailscale row says (`phone-tailscale`): on in its app, on
  * through the Tailscale app, or a gap naming who cannot reach the first mate's
  * computer (`home`) and where on the phone to turn it on, since only the phone
- * turns it on. Nothing while the phone has not said, as one on an older app.
+ * turns it on: Settings, Devices on the iPhone and Settings, Your computer on
+ * Android. Nothing while the phone has not said, as one on an older app.
  */
 export function phoneTailnetWords(
   tailnet: Tailnet,
   home: string,
   phone: string,
+  system?: DeviceSystem,
 ): { lines: string[]; warn: boolean } | undefined {
   if (tailnet.state === "on")
     return { lines: [m.settingsDevicesTailscalePhoneInApp()], warn: false };
@@ -147,7 +149,9 @@ export function phoneTailnetWords(
   return {
     lines: [
       m.settingsDevicesTailscaleGap({ device: phone, home }),
-      m.settingsDevicesTailscalePhoneTurnOn({ device: phone }),
+      system === "android"
+        ? m.settingsDevicesTailscalePhoneTurnOnAndroid({ device: phone })
+        : m.settingsDevicesTailscalePhoneTurnOn({ device: phone }),
     ],
     warn: true,
   };

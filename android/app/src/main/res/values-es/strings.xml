@@ -5867,6 +5867,7 @@
     <string name="settingsDevicesTailscaleOtherTailnet">En otra red de Tailscale, %3$s. Desde otra red, %1$s no puede llegar a %2$s.</string>
     <string name="settingsDevicesTailscalePhoneInApp">En Tailscale dentro de Infinitary.</string>
     <string name="settingsDevicesTailscalePhoneTurnOn">Actívalo en Infinitary en %1$s, en Configuración, Dispositivos.</string>
+    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">Actívalo en Infinitary en %1$s, en Configuración, Tu computadora.</string>
     <string name="settingsDevicesTailscaleSignIn">Iniciar sesión en Tailscale</string>
     <string name="settingsDevicesTailscaleSignOut">Cerrar sesión</string>
     <string name="settingsDevicesTailscaleStarting">Iniciando Tailscale…</string>
