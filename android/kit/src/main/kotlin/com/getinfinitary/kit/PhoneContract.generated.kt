@@ -30,6 +30,7 @@ object PhoneContract {
     const val phonePush = "phone-push"
     const val phonePushWithdraw = "phone-push-withdraw"
     const val phonePushFcm = "phone-push-fcm"
+    const val phoneTailscale = "phone-tailscale"
     const val pushRelay = "https://push.getinfinitary.com/v1/push"
     const val privacyPolicyPage = "https://getinfinitary.com/privacy/"
     const val downloadsPage = "https://getinfinitary.com/downloads/"

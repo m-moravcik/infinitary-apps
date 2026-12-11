@@ -444,6 +444,7 @@ try {
     ktConst("draftQuietMs", DRAFT_QUIET_MS),
     ...Object.entries({
       phonePush: phonePushChange, phonePushWithdraw: phonePushWithdrawChange, phonePushFcm: phonePushFcmChange,
+      phoneTailscale: PHONE_TAILSCALE_CHANGE,
       pushRelay: PHONE_PUSH_RELAY,
       privacyPolicyPage: PRIVACY_POLICY_PAGE, downloadsPage: DOWNLOADS_PAGE, appStorePage: APP_STORE_PAGE,
       messagesWhileReading: MESSAGES_WHILE_READING, homeUpdate: HOME_UPDATE,
