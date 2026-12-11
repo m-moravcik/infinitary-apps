@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -123,6 +124,7 @@ class PhoneScreensTest {
         appearance: PhoneAppearance? = null,
         now: () -> Long = { System.nanoTime() / 1_000_000 },
         scene: ((PhoneSession) -> CrewSceneHost)? = null,
+        changes: List<String> = emptyList(),
     ): PhoneSession {
         val session = PhoneSession(mac, { computer }, scope, "1.0.0", now = now)
         val host = scene?.invoke(session)
@@ -135,7 +137,7 @@ class PhoneScreensTest {
         }
         session.start()
         until { computer.sent.isNotEmpty() }
-        computer.welcome(seq = 0, catchUp = "reload")
+        computer.welcome(seq = 0, catchUp = "reload", changes = changes)
         // The stand-in answers each first read as it arrives; the reach waits on all of them.
         until { computer.answer(cards); session.reach.value == PhoneReach.InReach }
         return session
@@ -788,6 +790,41 @@ class PhoneScreensTest {
         compose.onNodeWithTag("settings-appearance").performClick()
         compose.onNodeWithTag("phone-theme").assertExists()
         picture("settings-appearance")
+    }
+
+    /**
+     * docs/android.md, "Google in Settings" and "Updating the computer": Settings names the computer's Google sign-in
+     * under Integrations, General shows the computer's own update, and the line under the message box says what the
+     * update waits on, with Update later.
+     */
+    @Test fun settingsShowsTheComputersGoogleSignInAndItsUpdate() {
+        val computer = StandInComputer(mapOf(
+            PhoneRequest.`integrations`.raw to PhoneJson.parse(
+                """{"integrations":[{"id":"int-google","kind":"google","account":"ada@example.com","health":"ok","client":{"kept":true,"withoutDrive":true}}],"addable":[]}""",
+            ),
+            // The computer's answer, as src/shared/homeUpdate.ts shapes it, while it saves work before the restart.
+            PhoneRequest.`homeUpdate`.raw to PhoneJson.parse(
+                """{"version":"0.7.2-alpha.585","channel":"alpha","offered":"0.7.2-alpha.590","step":"saving","waitingFor":["Fix the footer"],"stops":{"tasks":["Fix the footer"],"jobs":0},"problem":null}""",
+            ),
+        ))
+        inReach(computer, changes = listOf(PhoneContract.homeUpdate))
+        until { computer.answer(); compose.onAllNodesWithTag("home-update-line").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("home-update-line").assertTextEquals("Saving work on Studio. Waiting for Fix the footer to finish what is running.")
+        compose.onNodeWithTag("home-update-later").assertIsDisplayed()
+        picture("home-update-line")
+
+        compose.onNodeWithTag("settings-button").performClick()
+        until { computer.answer(); compose.onAllNodesWithText("Google: ada@example.com").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("settings-sheet").performScrollToNode(hasTestTag("home-update-status"))
+        compose.onNodeWithTag("home-update-status").assertTextEquals("Saving work on Studio. Waiting for Fix the footer to finish what is running.")
+        picture("settings-integrations-and-update")
+
+        compose.onNodeWithTag("settings-sheet").performScrollToNode(hasTestTag("settings-integrations"))
+        compose.onNodeWithTag("settings-integrations").performClick()
+        until { computer.answer(); compose.onAllNodesWithTag("google-account").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText("ada@example.com", substring = true) and hasTestTag("google-account")).assertIsDisplayed()
+        compose.onNodeWithTag("google-client-state").assertTextEquals("Drive, Docs and Sheets not added")
+        picture("settings-google")
     }
 
     /** docs/keyboard.md, "A new feature": Ctrl+2 opens Tasks, Ctrl+1 returns Home, and Ctrl+Enter sends the message box. */
