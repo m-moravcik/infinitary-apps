@@ -204,8 +204,15 @@ class PhoneTailscaleController(
     suspend fun refreshStatus() {
         if (!_enabled.value || !running) return
         val previous = _state.value
+        // A start that fails here counts as a failed look, as on the iPhone: it runs from the polling loop and from
+        // dial rounds, where nothing would catch it.
         val next = try {
-            backend.status()
+            val read = backend.status()
+            if (read == PhoneTailscaleState.Stopped && _enabled.value && running) {
+                // A stop that finished after this start began closed the device: it is started again.
+                backend.start(stateDir(), hostname)
+                PhoneTailscaleState.Starting
+            } else read
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             if (!_enabled.value || !running) return
@@ -217,11 +224,6 @@ class PhoneTailscaleController(
         statusFailures = 0
         when (next) {
             PhoneTailscaleState.Unavailable -> { _state.value = next; running = false }
-            // A stop that finished after this start began closed the device: it is started again.
-            PhoneTailscaleState.Stopped -> {
-                backend.start(stateDir(), hostname)
-                _state.value = PhoneTailscaleState.Starting
-            }
             else -> {
                 _state.value = next
                 if (next.isRunning && !previous.isRunning) onReady?.invoke()
@@ -275,30 +277,3 @@ class PhoneTailscaleController(
 
 /** The library could not be loaded on this phone, so Tailscale in this app is unavailable here. */
 class PhoneTailscaleUnavailable : Exception("Tailscale in this app is unavailable on this phone")
-
-/**
- * A Tailscale device that answers on this phone, for the JVM tests and the emulator journeys (`INFINITARY_TEST_TAILSCALE`):
- * it opens with `start`, closes with `stop` and reads Stopped while closed, and hands out the proxy it was given.
- */
-class PhoneTailscaleStandIn(
-    @Volatile var current: PhoneTailscaleState = PhoneTailscaleState.Running("100.64.0.42", "infinitary-android.tail.ts.net", null),
-    private val proxy: PhoneTailscaleProxy? = null,
-) : PhoneTailscaleBackend {
-    @Volatile var open = false
-        private set
-    @Volatile var starts = 0
-        private set
-    @Volatile var stops = 0
-        private set
-
-    override suspend fun start(stateDir: File, hostname: String) {
-        if (open) return
-        open = true; starts += 1
-    }
-
-    override suspend fun stop() { open = false; stops += 1 }
-
-    override suspend fun status(): PhoneTailscaleState = if (open) current else PhoneTailscaleState.Stopped
-
-    override suspend fun loopbackProxy(): PhoneTailscaleProxy = proxy?.takeIf { open } ?: throw PhoneError.Unavailable
-}

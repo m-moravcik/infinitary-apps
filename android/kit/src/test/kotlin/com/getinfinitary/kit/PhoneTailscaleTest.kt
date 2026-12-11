@@ -267,6 +267,33 @@ class PhoneTailscaleTest {
         assertTrue(tailscale.state.value.isRunning)
     }
 
+    /** Review finding on this port: a start refused while the device read Stopped escaped every dial round and crashed the app. */
+    @Test fun aDeviceThatWillNotStartAgainReadsFailedInsteadOfThrowing() = runTest {
+        val proxy = PhoneTailscaleProxy("127.0.0.1", 41641, "start-password")
+        var starts = 0
+        val closed = object : PhoneTailscaleBackend {
+            // The first start opens the device; a stop from elsewhere closed it, and tsnet then refuses to start.
+            override suspend fun start(stateDir: File, hostname: String) {
+                starts += 1
+                if (starts > 1) throw PhoneError.Refused("tsnet: listen udp4 :41641: address already in use")
+            }
+            override suspend fun stop() {}
+            override suspend fun status(): PhoneTailscaleState = PhoneTailscaleState.Stopped
+            override suspend fun loopbackProxy(): PhoneTailscaleProxy = proxy
+        }
+        val tailscale = controller(closed, Setting(enabled = true))
+        tailscale.activate()
+        runCurrent()
+        // The polling loop's first look and then each dial round's ask for the proxy start it again, and each refusal
+        // counts as one failed look; the third reads Failed.
+        assertNull(tailscale.activeProxy())
+        assertNull(tailscale.activeProxy())
+        assertEquals(4, starts)
+        assertEquals(PhoneTailscaleState.Failed("tsnet: listen udp4 :41641: address already in use"), tailscale.state.value)
+        advanceTimeBy(PhoneTailscaleController.STARTING_LOOK_MS * 4)
+        assertTrue(tailscale.state.value is PhoneTailscaleState.Failed)
+    }
+
     @Test fun aPhoneWithoutTheLibraryReadsUnavailable() = runTest {
         val missing = object : PhoneTailscaleBackend {
             override suspend fun start(stateDir: File, hostname: String) = throw PhoneTailscaleUnavailable()

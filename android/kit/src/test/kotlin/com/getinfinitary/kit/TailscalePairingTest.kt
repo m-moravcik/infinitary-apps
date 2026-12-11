@@ -3,11 +3,13 @@ package com.getinfinitary.kit
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.SocketEffect
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -77,6 +79,35 @@ class TailscalePairingTest {
         assertThrows(PhoneError::class.java) { pair("100.101.102.103:${server.port}", socks.proxy.copy(password = "someone-else")) }
         assertTrue(socks.asked.isEmpty())
         assertEquals(0, server.requestCount)
+    }
+
+    /**
+     * The one-use invitation, through the real transports the app's join uses: the direct route answered the preflight
+     * and the computer read the pairing before the connection broke, so it may have spent the invitation, and the link
+     * never goes again through the device, even with Tailscale running.
+     */
+    @Test fun aLinkWhosePairingReachedTheComputerDirectlyNeverGoesThroughTheDevice() = runBlocking {
+        server.enqueue(reply(426))
+        server.enqueue(MockResponse.Builder().code(201).onResponseStart(SocketEffect.CloseSocket()).build())
+        val link = JoinLink.parse("infinitary://join?as=view&at=127.0.0.1:${server.port}&also=100.101.102.103:${server.port}&key=$pin&code=$code")
+        val direct = PinnedTransport(pin, phone, PinnedTransport.Purpose.Pairing)
+        val failure = runCatching {
+            PhoneTailscaleJoin.pair(
+                link,
+                direct = { direct.pair(link, "Pixel") },
+                directPreflightAnswered = { direct.preflightAnswered },
+                tailscaleEnabled = { true },
+                tailscaleProxy = { socks.proxy },
+                tailscalePair = { routes, proxy ->
+                    val through = PinnedTransport(pin, phone, PinnedTransport.Purpose.Pairing, tailscale = proxy)
+                    try { through.pair(link, "Pixel", routes) } finally { through.close() }
+                },
+            )
+        }.exceptionOrNull()
+        direct.close()
+        assertSame(PhoneError.Unavailable, failure)
+        assertTrue(socks.asked.isEmpty())
+        assertEquals(2, server.requestCount)
     }
 
     @Test fun answersThroughTheDeviceMarksAComputerThatAnswersOnlyThere() = runBlocking {
