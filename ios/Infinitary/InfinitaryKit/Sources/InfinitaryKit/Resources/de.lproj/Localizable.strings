@@ -3149,7 +3149,10 @@
 "phonePromptLocalNetwork" = "Infinitary findet deinen Computer und liest seine Karten und Aktivität in deinem Netzwerk. Wenn du dich über eine Adresse verbindest, listet es hier die Computer mit aktivierter „Entfernter Anmeldung“ auf.";
 "phonePromptPhotosAdd" = "Infinitary sichert ein Bild oder Video aus der Datei einer Karte in deinen Fotos, wenn du das auswählst.";
 "phonePushAskLine" = "%1$@ versiegelt jede neue Karte und Antwort nur für dieses %2$@. Das Relay von Infinitary gibt sie an Apple weiter und kann sie nicht lesen.";
+"phonePushAskLineGoogle" = "%1$@ versiegelt jede neue Karte und Antwort nur für dieses %2$@. Das Relay von Infinitary gibt sie an Google weiter und kann sie nicht lesen.";
 "phonePushAskTitle" = "Für jede Karte eine Mitteilung erhalten?";
+"phonePushCardReady" = "Eine Karte ist bereit";
+"phonePushChannel" = "Karten";
 "phonePushNotNow" = "Nicht jetzt";
 "phonePushTurnOn" = "Einschalten";
 "phoneReachCatchingUp" = "Holt Verpasstes nach";
@@ -3421,6 +3424,7 @@
 "phoneSettingsLanguageOpen" = "In den Einstellungen ändern";
 "phoneSettingsLanguageScope" = "Wird auf der Seite von Infinitary in den Einstellungen dieses %2$@ eingestellt. %1$@ behält seine eigene Sprache, und die Crew schreibt in ihr.";
 "phoneSettingsNotifications" = "Mitteilungen";
+"phoneSettingsNotificationsNeedPlay" = "Aus: Mitteilungen brauchen die Google Play-Dienste, die dieses %1$@ nicht hat.";
 "phoneSettingsNotificationsNotAsked" = "Aus. Schalte sie ein, um jede neue Karte und Antwort von %1$@ zu sehen, während Infinitary geschlossen ist.";
 "phoneSettingsNotificationsOff" = "In den Einstellungen dieses %2$@ aus, daher sendet %1$@ ihm keine.";
 "phoneSettingsNotificationsOn" = "Ein. Jede neue Karte und Antwort von %1$@ erreicht dieses %2$@, während Infinitary geschlossen ist.";

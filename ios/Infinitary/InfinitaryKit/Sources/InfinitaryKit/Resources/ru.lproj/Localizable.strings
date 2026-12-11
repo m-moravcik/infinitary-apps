@@ -3149,7 +3149,10 @@
 "phonePromptLocalNetwork" = "Infinitary находит ваш компьютер и читает его карточки и Активность в вашей сети, а при подключении по адресу показывает здесь компьютеры, на которых включён «Удаленный вход».";
 "phonePromptPhotosAdd" = "Infinitary сохраняет изображение или видео из файла карточки в Фото, когда вы это выбираете.";
 "phonePushAskLine" = "Компьютер %1$@ запечатывает каждую новую карточку и ответ только для этого %2$@. Ретранслятор Infinitary передаёт их Apple и не может их прочитать.";
+"phonePushAskLineGoogle" = "Компьютер %1$@ запечатывает каждую новую карточку и ответ только для этого %2$@. Ретранслятор Infinitary передаёт их Google и не может их прочитать.";
 "phonePushAskTitle" = "Получать уведомление о каждой карточке?";
+"phonePushCardReady" = "Карточка готова";
+"phonePushChannel" = "Карточки";
 "phonePushNotNow" = "Не сейчас";
 "phonePushTurnOn" = "Включить";
 "phoneReachCatchingUp" = "Загрузка пропущенного";
@@ -3421,6 +3424,7 @@
 "phoneSettingsLanguageOpen" = "Изменить в Настройках";
 "phoneSettingsLanguageScope" = "Задаётся на странице Infinitary в Настройках этого %2$@. Компьютер %1$@ использует свой язык, и экипаж пишет на нём.";
 "phoneSettingsNotifications" = "Уведомления";
+"phoneSettingsNotificationsNeedPlay" = "Выключены: для уведомлений нужны сервисы Google Play, которых нет на этом %1$@.";
 "phoneSettingsNotificationsNotAsked" = "Выключены. Включите их, чтобы видеть каждую новую карточку и ответ с компьютера %1$@, пока приложение Infinitary закрыто.";
 "phoneSettingsNotificationsOff" = "Выключены в Настройках этого %2$@, поэтому компьютер %1$@ не отправляет сюда уведомления.";
 "phoneSettingsNotificationsOn" = "Включены. Каждая новая карточка и ответ с компьютера %1$@ приходят на этот %2$@, пока приложение Infinitary закрыто.";

@@ -4111,7 +4111,10 @@
     <string name="phonePromptLocalNetwork">يعثر Infinitary على حاسوبك ويقرأ بطاقاته ونشاطه على شبكتك، ويعرض هنا الحواسيب التي فُعّل فيها تسجيل الدخول عن بُعد عندما تنضم بعنوان.</string>
     <string name="phonePromptPhotosAdd">يحفظ Infinitary صورة أو فيديو من ملف بطاقة في صورك عندما تختار ذلك.</string>
     <string name="phonePushAskLine">يختم %1$s كل بطاقة ورد جديدين لجهاز %2$s هذا وحده. يمرّرهما خادم Infinitary الوسيط إلى Apple ولا يستطيع قراءتهما.</string>
+    <string name="phonePushAskLineGoogle">يختم %1$s كل بطاقة ورد جديدين لجهاز %2$s هذا وحده. يمرّرهما خادم Infinitary الوسيط إلى Google ولا يستطيع قراءتهما.</string>
     <string name="phonePushAskTitle">هل تريد إشعارًا لكل بطاقة؟</string>
+    <string name="phonePushCardReady">هناك بطاقة جاهزة</string>
+    <string name="phonePushChannel">البطاقات</string>
     <string name="phonePushNotNow">ليس الآن</string>
     <string name="phonePushTurnOn">تشغيل</string>
     <string name="phoneReachCatchingUp">يلحق بما فاته</string>
@@ -4511,6 +4514,7 @@
     <string name="phoneSettingsLanguageOpen">التغيير في الإعدادات</string>
     <string name="phoneSettingsLanguageScope">تُضبط في صفحة Infinitary ضمن إعدادات جهاز %2$s هذا. يحتفظ %1$s بلغته الخاصة، ويكتب بها الطاقم.</string>
     <string name="phoneSettingsNotifications">الإشعارات</string>
+    <string name="phoneSettingsNotificationsNeedPlay">متوقفة: تحتاج الإشعارات إلى خدمات Google Play، وجهاز %1$s هذا لا يحتوي عليها.</string>
     <string name="phoneSettingsNotificationsNotAsked">متوقفة. شغّلها لترى كل بطاقة ورد جديدين من %1$s وInfinitary مغلق.</string>
     <string name="phoneSettingsNotificationsOff">متوقفة في إعدادات جهاز %2$s هذا، لذا لا يرسل إليه %1$s شيئًا.</string>
     <string name="phoneSettingsNotificationsOn">مشغّلة. تصل كل بطاقة ورد جديدين من %1$s إلى جهاز %2$s هذا وInfinitary مغلق.</string>

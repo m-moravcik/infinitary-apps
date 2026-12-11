@@ -3511,7 +3511,10 @@
     <string name="phonePromptLocalNetwork">Infinitary は、ネットワーク上でコンピューターを見つけてそのカードとアクティビティを読み込みます。また、アドレスで接続するときに、リモートログインがオンのコンピューターをここに一覧表示します。</string>
     <string name="phonePromptPhotosAdd">カードのファイルの画像やビデオを、選んだときに Infinitary が写真に保存します。</string>
     <string name="phonePushAskLine">%1$s は新しいカードと返信をこの %2$s だけのために封じます。Infinitary の中継サーバーはそれを Apple に渡すだけで、読むことはできません。</string>
+    <string name="phonePushAskLineGoogle">%1$s は新しいカードと返信をこの %2$s だけのために封じます。Infinitary の中継サーバーはそれを Google に渡すだけで、読むことはできません。</string>
     <string name="phonePushAskTitle">カードごとに通知を受け取りますか？</string>
+    <string name="phonePushCardReady">カードが届いています</string>
+    <string name="phonePushChannel">カード</string>
     <string name="phonePushNotNow">今はしない</string>
     <string name="phonePushTurnOn">オンにする</string>
     <string name="phoneReachCatchingUp">見逃した変更を取り込み中</string>
@@ -3831,6 +3834,7 @@
     <string name="phoneSettingsLanguageOpen">設定で変更</string>
     <string name="phoneSettingsLanguageScope">この %2$s の設定にある Infinitary のページで設定します。%1$s は独自の言語を保ち、乗組員はその言語で書きます。</string>
     <string name="phoneSettingsNotifications">通知</string>
+    <string name="phoneSettingsNotificationsNeedPlay">オフ：通知には Google Play 開発者サービスが必要ですが、この %1$s にはありません。</string>
     <string name="phoneSettingsNotificationsNotAsked">オフです。オンにすると、Infinitary を閉じている間も %1$s からの新しいカードと返信が表示されます。</string>
     <string name="phoneSettingsNotificationsOff">この %2$s の設定でオフになっているため、%1$s からは何も送られません。</string>
     <string name="phoneSettingsNotificationsOn">オンです。Infinitary を閉じている間も、%1$s からの新しいカードと返信がこの %2$s に届きます。</string>

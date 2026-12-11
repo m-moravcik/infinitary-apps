@@ -3268,7 +3268,10 @@ phonePromptFaceId
 phonePromptLocalNetwork		
 phonePromptPhotosAdd		
 phonePushAskLine	computer,device	
+phonePushAskLineGoogle	computer,device	
 phonePushAskTitle		
+phonePushCardReady		
+phonePushChannel		
 phonePushNotNow		
 phonePushTurnOn		
 phoneReachCatchingUp		
@@ -3556,6 +3559,7 @@ phoneSettingsLanguageFollowsAndroid	computer
 phoneSettingsLanguageOpen		
 phoneSettingsLanguageScope	computer,device	
 phoneSettingsNotifications		
+phoneSettingsNotificationsNeedPlay	device	
 phoneSettingsNotificationsNotAsked	computer	
 phoneSettingsNotificationsOff	computer,device	
 phoneSettingsNotificationsOn	computer,device	

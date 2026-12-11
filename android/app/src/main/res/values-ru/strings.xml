@@ -3871,7 +3871,10 @@
     <string name="phonePromptLocalNetwork">Infinitary находит ваш компьютер и читает его карточки и Активность в вашей сети, а при подключении по адресу показывает здесь компьютеры, на которых включён «Удаленный вход».</string>
     <string name="phonePromptPhotosAdd">Infinitary сохраняет изображение или видео из файла карточки в Фото, когда вы это выбираете.</string>
     <string name="phonePushAskLine">Компьютер %1$s запечатывает каждую новую карточку и ответ только для этого %2$s. Ретранслятор Infinitary передаёт их Apple и не может их прочитать.</string>
+    <string name="phonePushAskLineGoogle">Компьютер %1$s запечатывает каждую новую карточку и ответ только для этого %2$s. Ретранслятор Infinitary передаёт их Google и не может их прочитать.</string>
     <string name="phonePushAskTitle">Получать уведомление о каждой карточке?</string>
+    <string name="phonePushCardReady">Карточка готова</string>
+    <string name="phonePushChannel">Карточки</string>
     <string name="phonePushNotNow">Не сейчас</string>
     <string name="phonePushTurnOn">Включить</string>
     <string name="phoneReachCatchingUp">Загрузка пропущенного</string>
@@ -4239,6 +4242,7 @@
     <string name="phoneSettingsLanguageOpen">Изменить в Настройках</string>
     <string name="phoneSettingsLanguageScope">Задаётся на странице Infinitary в Настройках этого %2$s. Компьютер %1$s использует свой язык, и экипаж пишет на нём.</string>
     <string name="phoneSettingsNotifications">Уведомления</string>
+    <string name="phoneSettingsNotificationsNeedPlay">Выключены: для уведомлений нужны сервисы Google Play, которых нет на этом %1$s.</string>
     <string name="phoneSettingsNotificationsNotAsked">Выключены. Включите их, чтобы видеть каждую новую карточку и ответ с компьютера %1$s, пока приложение Infinitary закрыто.</string>
     <string name="phoneSettingsNotificationsOff">Выключены в Настройках этого %2$s, поэтому компьютер %1$s не отправляет сюда уведомления.</string>
     <string name="phoneSettingsNotificationsOn">Включены. Каждая новая карточка и ответ с компьютера %1$s приходят на этот %2$s, пока приложение Infinitary закрыто.</string>

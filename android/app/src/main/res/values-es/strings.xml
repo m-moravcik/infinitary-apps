@@ -3751,7 +3751,10 @@
     <string name="phonePromptLocalNetwork">Infinitary encuentra tu computadora y lee sus tarjetas y su Actividad en tu red, y muestra aquí las computadoras con Sesión remota activada cuando te unes por una dirección.</string>
     <string name="phonePromptPhotosAdd">Infinitary guarda en tus fotos una imagen o un video del archivo de una tarjeta cuando tú lo eliges.</string>
     <string name="phonePushAskLine">%1$s sella cada tarjeta y respuesta nuevas solo para este %2$s. El relé de Infinitary las pasa a Apple y no puede leerlas.</string>
+    <string name="phonePushAskLineGoogle">%1$s sella cada tarjeta y respuesta nuevas solo para este %2$s. El relé de Infinitary las pasa a Google y no puede leerlas.</string>
     <string name="phonePushAskTitle">¿Recibir una notificación por cada tarjeta?</string>
+    <string name="phonePushCardReady">Hay una tarjeta lista</string>
+    <string name="phonePushChannel">Tarjetas</string>
     <string name="phonePushNotNow">Ahora no</string>
     <string name="phonePushTurnOn">Activar</string>
     <string name="phoneReachCatchingUp">Poniéndose al día con lo que se perdió</string>
@@ -4103,6 +4106,7 @@
     <string name="phoneSettingsLanguageOpen">Cambiar en Ajustes</string>
     <string name="phoneSettingsLanguageScope">Se elige en la página de Infinitary en los Ajustes de este %2$s. %1$s conserva su propio idioma, y la tripulación escribe en él.</string>
     <string name="phoneSettingsNotifications">Notificaciones</string>
+    <string name="phoneSettingsNotificationsNeedPlay">Desactivadas: las notificaciones necesitan los servicios de Google Play, que este %1$s no tiene.</string>
     <string name="phoneSettingsNotificationsNotAsked">Desactivadas. Actívalas para ver cada tarjeta y respuesta nuevas de %1$s mientras Infinitary está cerrado.</string>
     <string name="phoneSettingsNotificationsOff">Desactivadas en los Ajustes de este %2$s, así que %1$s no le envía ninguna.</string>
     <string name="phoneSettingsNotificationsOn">Activadas. Cada tarjeta y respuesta nuevas de %1$s llegan a este %2$s mientras Infinitary está cerrado.</string>

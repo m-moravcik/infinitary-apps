@@ -3149,7 +3149,10 @@
 "phonePromptLocalNetwork" = "Infinitary tìm máy tính của bạn để đọc các thẻ và Hoạt động trên mạng, đồng thời liệt kê các máy tính có bật Đăng nhập từ xa khi bạn tham gia bằng địa chỉ.";
 "phonePromptPhotosAdd" = "Infinitary lưu ảnh hoặc video từ tệp của thẻ vào ảnh của bạn khi bạn chọn lưu.";
 "phonePushAskLine" = "%1$@ niêm phong từng thẻ mới và phản hồi riêng cho %2$@ này. Trạm chuyển tiếp của Infinitary chỉ chuyển tiếp đến Apple và không thể đọc được nội dung.";
+"phonePushAskLineGoogle" = "%1$@ niêm phong từng thẻ mới và phản hồi riêng cho %2$@ này. Trạm chuyển tiếp của Infinitary chỉ chuyển tiếp đến Google và không thể đọc được nội dung.";
 "phonePushAskTitle" = "Nhận thông báo cho mỗi thẻ?";
+"phonePushCardReady" = "Có một thẻ đã sẵn sàng";
+"phonePushChannel" = "Thẻ";
 "phonePushNotNow" = "Để sau";
 "phonePushTurnOn" = "Bật";
 "phoneReachCatchingUp" = "Đang cập nhật những gì đã bỏ lỡ";
@@ -3421,6 +3424,7 @@
 "phoneSettingsLanguageOpen" = "Thay đổi trong Cài đặt";
 "phoneSettingsLanguageScope" = "Đặt trên trang của Infinitary trong Cài đặt của %2$@ này. %1$@ giữ nguyên ngôn ngữ riêng của máy và thủy thủ đoàn viết bằng ngôn ngữ đó.";
 "phoneSettingsNotifications" = "Thông báo";
+"phoneSettingsNotificationsNeedPlay" = "Đang tắt: thông báo cần dịch vụ Google Play, mà %1$@ này không có.";
 "phoneSettingsNotificationsNotAsked" = "Đang tắt. Bật lên để xem từng thẻ mới và phản hồi từ %1$@ khi Infinitary đang đóng.";
 "phoneSettingsNotificationsOff" = "Đang tắt trong Cài đặt của %2$@ này, nên %1$@ không gửi thông báo nào.";
 "phoneSettingsNotificationsOn" = "Đang bật. Từng thẻ mới và phản hồi từ %1$@ sẽ đến %2$@ này khi Infinitary đang đóng.";

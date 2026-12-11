@@ -3751,7 +3751,10 @@
     <string name="phonePromptLocalNetwork">Infinitary trouve votre ordinateur et lit ses cartes et son Activité sur votre réseau, et liste ici les ordinateurs où Session à distance est activée lorsque vous les rejoignez par une adresse.</string>
     <string name="phonePromptPhotosAdd">Infinitary enregistre dans vos photos une image ou une vidéo provenant du fichier d’une carte quand vous le choisissez.</string>
     <string name="phonePushAskLine">%1$s scelle chaque nouvelle carte et réponse pour cet %2$s seul. Le relais d’Infinitary les transmet à Apple sans pouvoir les lire.</string>
+    <string name="phonePushAskLineGoogle">%1$s scelle chaque nouvelle carte et réponse pour cet %2$s seul. Le relais d’Infinitary les transmet à Google sans pouvoir les lire.</string>
     <string name="phonePushAskTitle">Recevoir une notification pour chaque carte ?</string>
+    <string name="phonePushCardReady">Une carte est prête</string>
+    <string name="phonePushChannel">Cartes</string>
     <string name="phonePushNotNow">Pas maintenant</string>
     <string name="phonePushTurnOn">Activer</string>
     <string name="phoneReachCatchingUp">Rattrapage de ce qui a été manqué</string>
@@ -4103,6 +4106,7 @@
     <string name="phoneSettingsLanguageOpen">Modifier dans Réglages</string>
     <string name="phoneSettingsLanguageScope">Se règle sur la page d’Infinitary dans les Réglages de cet %2$s. %1$s garde sa propre langue, dans laquelle l’équipage écrit.</string>
     <string name="phoneSettingsNotifications">Notifications</string>
+    <string name="phoneSettingsNotificationsNeedPlay">Désactivées : les notifications nécessitent les services Google Play, absents de cet %1$s.</string>
     <string name="phoneSettingsNotificationsNotAsked">Désactivées. Activez-les pour voir chaque nouvelle carte et réponse de %1$s quand Infinitary est fermé.</string>
     <string name="phoneSettingsNotificationsOff">Désactivées dans les Réglages de cet %2$s, donc %1$s ne lui en envoie aucune.</string>
     <string name="phoneSettingsNotificationsOn">Activées. Chaque nouvelle carte et réponse de %1$s arrive sur cet %2$s quand Infinitary est fermé.</string>

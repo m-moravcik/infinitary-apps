@@ -3274,7 +3274,10 @@ public enum PhoneMessages {
     public static func `phonePromptLocalNetwork`() -> String { PhoneWords.format("phonePromptLocalNetwork", []) }
     public static func `phonePromptPhotosAdd`() -> String { PhoneWords.format("phonePromptPhotosAdd", []) }
     public static func `phonePushAskLine`(`computer`: String, `device`: String) -> String { PhoneWords.format("phonePushAskLine", [`computer`, `device`]) }
+    public static func `phonePushAskLineGoogle`(`computer`: String, `device`: String) -> String { PhoneWords.format("phonePushAskLineGoogle", [`computer`, `device`]) }
     public static func `phonePushAskTitle`() -> String { PhoneWords.format("phonePushAskTitle", []) }
+    public static func `phonePushCardReady`() -> String { PhoneWords.format("phonePushCardReady", []) }
+    public static func `phonePushChannel`() -> String { PhoneWords.format("phonePushChannel", []) }
     public static func `phonePushNotNow`() -> String { PhoneWords.format("phonePushNotNow", []) }
     public static func `phonePushTurnOn`() -> String { PhoneWords.format("phonePushTurnOn", []) }
     public static func `phoneReachCatchingUp`() -> String { PhoneWords.format("phoneReachCatchingUp", []) }
@@ -3562,6 +3565,7 @@ public enum PhoneMessages {
     public static func `phoneSettingsLanguageOpen`() -> String { PhoneWords.format("phoneSettingsLanguageOpen", []) }
     public static func `phoneSettingsLanguageScope`(`computer`: String, `device`: String) -> String { PhoneWords.format("phoneSettingsLanguageScope", [`computer`, `device`]) }
     public static func `phoneSettingsNotifications`() -> String { PhoneWords.format("phoneSettingsNotifications", []) }
+    public static func `phoneSettingsNotificationsNeedPlay`(`device`: String) -> String { PhoneWords.format("phoneSettingsNotificationsNeedPlay", [`device`]) }
     public static func `phoneSettingsNotificationsNotAsked`(`computer`: String) -> String { PhoneWords.format("phoneSettingsNotificationsNotAsked", [`computer`]) }
     public static func `phoneSettingsNotificationsOff`(`computer`: String, `device`: String) -> String { PhoneWords.format("phoneSettingsNotificationsOff", [`computer`, `device`]) }
     public static func `phoneSettingsNotificationsOn`(`computer`: String, `device`: String) -> String { PhoneWords.format("phoneSettingsNotificationsOn", [`computer`, `device`]) }
@@ -10656,7 +10660,10 @@ extension PhoneWords {
         "phonePromptLocalNetwork": [],
         "phonePromptPhotosAdd": [],
         "phonePushAskLine": ["computer", "device"],
+        "phonePushAskLineGoogle": ["computer", "device"],
         "phonePushAskTitle": [],
+        "phonePushCardReady": [],
+        "phonePushChannel": [],
         "phonePushNotNow": [],
         "phonePushTurnOn": [],
         "phoneReachCatchingUp": [],
@@ -10944,6 +10951,7 @@ extension PhoneWords {
         "phoneSettingsLanguageOpen": [],
         "phoneSettingsLanguageScope": ["computer", "device"],
         "phoneSettingsNotifications": [],
+        "phoneSettingsNotificationsNeedPlay": ["device"],
         "phoneSettingsNotificationsNotAsked": ["computer"],
         "phoneSettingsNotificationsOff": ["computer", "device"],
         "phoneSettingsNotificationsOn": ["computer", "device"],

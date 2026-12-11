@@ -3631,7 +3631,10 @@
     <string name="phonePromptLocalNetwork">Infinitary finds your computer and reads its cards and Activity on your network, and lists the computers here with Remote Login on when you join by an address.</string>
     <string name="phonePromptPhotosAdd">Infinitary saves a picture or video from a card’s file to your photos when you choose to.</string>
     <string name="phonePushAskLine">%1$s seals each new card and reply for this %2$s alone. Infinitary’s relay passes it on to Apple and cannot read it.</string>
+    <string name="phonePushAskLineGoogle">%1$s seals each new card and reply for this %2$s alone. Infinitary’s relay passes it on to Google and cannot read it.</string>
     <string name="phonePushAskTitle">Get a notification for each card?</string>
+    <string name="phonePushCardReady">A card is ready</string>
+    <string name="phonePushChannel">Cards</string>
     <string name="phonePushNotNow">Not now</string>
     <string name="phonePushTurnOn">Turn on</string>
     <string name="phoneReachCatchingUp">Catching up on what was missed</string>
@@ -3967,6 +3970,7 @@
     <string name="phoneSettingsLanguageOpen">Change in Settings</string>
     <string name="phoneSettingsLanguageScope">Set on Infinitary\'s page in this %2$s\'s Settings. %1$s keeps its own language, and the crew writes in it.</string>
     <string name="phoneSettingsNotifications">Notifications</string>
+    <string name="phoneSettingsNotificationsNeedPlay">Off: notifications need Google Play services, which this %1$s does not have.</string>
     <string name="phoneSettingsNotificationsNotAsked">Off. Turn them on to see each new card and reply from %1$s while Infinitary is closed.</string>
     <string name="phoneSettingsNotificationsOff">Off in this %2$s’s Settings, so %1$s sends it none.</string>
     <string name="phoneSettingsNotificationsOn">On. Each new card and reply from %1$s reaches this %2$s while Infinitary is closed.</string>

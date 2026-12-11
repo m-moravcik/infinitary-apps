@@ -3511,7 +3511,10 @@
     <string name="phonePromptLocalNetwork">Infinitary tìm máy tính của bạn để đọc các thẻ và Hoạt động trên mạng, đồng thời liệt kê các máy tính có bật Đăng nhập từ xa khi bạn tham gia bằng địa chỉ.</string>
     <string name="phonePromptPhotosAdd">Infinitary lưu ảnh hoặc video từ tệp của thẻ vào ảnh của bạn khi bạn chọn lưu.</string>
     <string name="phonePushAskLine">%1$s niêm phong từng thẻ mới và phản hồi riêng cho %2$s này. Trạm chuyển tiếp của Infinitary chỉ chuyển tiếp đến Apple và không thể đọc được nội dung.</string>
+    <string name="phonePushAskLineGoogle">%1$s niêm phong từng thẻ mới và phản hồi riêng cho %2$s này. Trạm chuyển tiếp của Infinitary chỉ chuyển tiếp đến Google và không thể đọc được nội dung.</string>
     <string name="phonePushAskTitle">Nhận thông báo cho mỗi thẻ?</string>
+    <string name="phonePushCardReady">Có một thẻ đã sẵn sàng</string>
+    <string name="phonePushChannel">Thẻ</string>
     <string name="phonePushNotNow">Để sau</string>
     <string name="phonePushTurnOn">Bật</string>
     <string name="phoneReachCatchingUp">Đang cập nhật những gì đã bỏ lỡ</string>
@@ -3831,6 +3834,7 @@
     <string name="phoneSettingsLanguageOpen">Thay đổi trong Cài đặt</string>
     <string name="phoneSettingsLanguageScope">Đặt trên trang của Infinitary trong Cài đặt của %2$s này. %1$s giữ nguyên ngôn ngữ riêng của máy và thủy thủ đoàn viết bằng ngôn ngữ đó.</string>
     <string name="phoneSettingsNotifications">Thông báo</string>
+    <string name="phoneSettingsNotificationsNeedPlay">Đang tắt: thông báo cần dịch vụ Google Play, mà %1$s này không có.</string>
     <string name="phoneSettingsNotificationsNotAsked">Đang tắt. Bật lên để xem từng thẻ mới và phản hồi từ %1$s khi Infinitary đang đóng.</string>
     <string name="phoneSettingsNotificationsOff">Đang tắt trong Cài đặt của %2$s này, nên %1$s không gửi thông báo nào.</string>
     <string name="phoneSettingsNotificationsOn">Đang bật. Từng thẻ mới và phản hồi từ %1$s sẽ đến %2$s này khi Infinitary đang đóng.</string>

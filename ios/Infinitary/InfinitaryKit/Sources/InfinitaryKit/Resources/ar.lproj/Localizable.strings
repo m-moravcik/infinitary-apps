@@ -3149,7 +3149,10 @@
 "phonePromptLocalNetwork" = "يعثر Infinitary على حاسوبك ويقرأ بطاقاته ونشاطه على شبكتك، ويعرض هنا الحواسيب التي فُعّل فيها تسجيل الدخول عن بُعد عندما تنضم بعنوان.";
 "phonePromptPhotosAdd" = "يحفظ Infinitary صورة أو فيديو من ملف بطاقة في صورك عندما تختار ذلك.";
 "phonePushAskLine" = "يختم %1$@ كل بطاقة ورد جديدين لجهاز %2$@ هذا وحده. يمرّرهما خادم Infinitary الوسيط إلى Apple ولا يستطيع قراءتهما.";
+"phonePushAskLineGoogle" = "يختم %1$@ كل بطاقة ورد جديدين لجهاز %2$@ هذا وحده. يمرّرهما خادم Infinitary الوسيط إلى Google ولا يستطيع قراءتهما.";
 "phonePushAskTitle" = "هل تريد إشعارًا لكل بطاقة؟";
+"phonePushCardReady" = "هناك بطاقة جاهزة";
+"phonePushChannel" = "البطاقات";
 "phonePushNotNow" = "ليس الآن";
 "phonePushTurnOn" = "تشغيل";
 "phoneReachCatchingUp" = "يلحق بما فاته";
@@ -3421,6 +3424,7 @@
 "phoneSettingsLanguageOpen" = "التغيير في الإعدادات";
 "phoneSettingsLanguageScope" = "تُضبط في صفحة Infinitary ضمن إعدادات جهاز %2$@ هذا. يحتفظ %1$@ بلغته الخاصة، ويكتب بها الطاقم.";
 "phoneSettingsNotifications" = "الإشعارات";
+"phoneSettingsNotificationsNeedPlay" = "متوقفة: تحتاج الإشعارات إلى خدمات Google Play، وجهاز %1$@ هذا لا يحتوي عليها.";
 "phoneSettingsNotificationsNotAsked" = "متوقفة. شغّلها لترى كل بطاقة ورد جديدين من %1$@ وInfinitary مغلق.";
 "phoneSettingsNotificationsOff" = "متوقفة في إعدادات جهاز %2$@ هذا، لذا لا يرسل إليه %1$@ شيئًا.";
 "phoneSettingsNotificationsOn" = "مشغّلة. تصل كل بطاقة ورد جديدين من %1$@ إلى جهاز %2$@ هذا وInfinitary مغلق.";

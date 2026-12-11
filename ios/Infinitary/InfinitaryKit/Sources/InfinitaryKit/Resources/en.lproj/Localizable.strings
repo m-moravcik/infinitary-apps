@@ -3149,7 +3149,10 @@
 "phonePromptLocalNetwork" = "Infinitary finds your computer and reads its cards and Activity on your network, and lists the computers here with Remote Login on when you join by an address.";
 "phonePromptPhotosAdd" = "Infinitary saves a picture or video from a card’s file to your photos when you choose to.";
 "phonePushAskLine" = "%1$@ seals each new card and reply for this %2$@ alone. Infinitary’s relay passes it on to Apple and cannot read it.";
+"phonePushAskLineGoogle" = "%1$@ seals each new card and reply for this %2$@ alone. Infinitary’s relay passes it on to Google and cannot read it.";
 "phonePushAskTitle" = "Get a notification for each card?";
+"phonePushCardReady" = "A card is ready";
+"phonePushChannel" = "Cards";
 "phonePushNotNow" = "Not now";
 "phonePushTurnOn" = "Turn on";
 "phoneReachCatchingUp" = "Catching up on what was missed";
@@ -3421,6 +3424,7 @@
 "phoneSettingsLanguageOpen" = "Change in Settings";
 "phoneSettingsLanguageScope" = "Set on Infinitary's page in this %2$@'s Settings. %1$@ keeps its own language, and the crew writes in it.";
 "phoneSettingsNotifications" = "Notifications";
+"phoneSettingsNotificationsNeedPlay" = "Off: notifications need Google Play services, which this %1$@ does not have.";
 "phoneSettingsNotificationsNotAsked" = "Off. Turn them on to see each new card and reply from %1$@ while Infinitary is closed.";
 "phoneSettingsNotificationsOff" = "Off in this %2$@’s Settings, so %1$@ sends it none.";
 "phoneSettingsNotificationsOn" = "On. Each new card and reply from %1$@ reaches this %2$@ while Infinitary is closed.";

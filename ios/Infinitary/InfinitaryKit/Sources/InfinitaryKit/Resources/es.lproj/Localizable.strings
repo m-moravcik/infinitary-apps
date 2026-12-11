@@ -3149,7 +3149,10 @@
 "phonePromptLocalNetwork" = "Infinitary encuentra tu computadora y lee sus tarjetas y su Actividad en tu red, y muestra aquí las computadoras con Sesión remota activada cuando te unes por una dirección.";
 "phonePromptPhotosAdd" = "Infinitary guarda en tus fotos una imagen o un video del archivo de una tarjeta cuando tú lo eliges.";
 "phonePushAskLine" = "%1$@ sella cada tarjeta y respuesta nuevas solo para este %2$@. El relé de Infinitary las pasa a Apple y no puede leerlas.";
+"phonePushAskLineGoogle" = "%1$@ sella cada tarjeta y respuesta nuevas solo para este %2$@. El relé de Infinitary las pasa a Google y no puede leerlas.";
 "phonePushAskTitle" = "¿Recibir una notificación por cada tarjeta?";
+"phonePushCardReady" = "Hay una tarjeta lista";
+"phonePushChannel" = "Tarjetas";
 "phonePushNotNow" = "Ahora no";
 "phonePushTurnOn" = "Activar";
 "phoneReachCatchingUp" = "Poniéndose al día con lo que se perdió";
@@ -3421,6 +3424,7 @@
 "phoneSettingsLanguageOpen" = "Cambiar en Ajustes";
 "phoneSettingsLanguageScope" = "Se elige en la página de Infinitary en los Ajustes de este %2$@. %1$@ conserva su propio idioma, y la tripulación escribe en él.";
 "phoneSettingsNotifications" = "Notificaciones";
+"phoneSettingsNotificationsNeedPlay" = "Desactivadas: las notificaciones necesitan los servicios de Google Play, que este %1$@ no tiene.";
 "phoneSettingsNotificationsNotAsked" = "Desactivadas. Actívalas para ver cada tarjeta y respuesta nuevas de %1$@ mientras Infinitary está cerrado.";
 "phoneSettingsNotificationsOff" = "Desactivadas en los Ajustes de este %2$@, así que %1$@ no le envía ninguna.";
 "phoneSettingsNotificationsOn" = "Activadas. Cada tarjeta y respuesta nuevas de %1$@ llegan a este %2$@ mientras Infinitary está cerrado.";
