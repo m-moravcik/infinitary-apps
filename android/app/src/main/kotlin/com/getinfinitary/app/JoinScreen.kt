@@ -89,6 +89,8 @@ fun JoinScreen(home: PhoneHome) {
     val refused by home.nearby.refused.collectAsState()
     val problem by home.problem.collectAsState()
     val joining by home.joining.collectAsState()
+    val failedTailscaleJoin by home.failedTailscaleJoin.collectAsState()
+    val tailscaleState by home.tailscale.state.collectAsState()
     val offer by home.offer.collectAsState()
     val kept by home.kept.collectAsState()
     // Over a kept computer the first screen adds another: no sample, and Cancel or back returns to the computer shown.
@@ -181,6 +183,11 @@ fun JoinScreen(home: PhoneHome) {
             problem?.let {
                 Spacer(Modifier.size(PhoneTheme.space4))
                 Text(it, style = PhoneFonts.callout, color = palette.warning, textAlign = TextAlign.Center, modifier = Modifier.testTag("join-problem"))
+            }
+            // A link no route answered while Tailscale in this app was off may answer through it: turning it on joins again.
+            if (failedTailscaleJoin != null && !tailscaleState.isRunning && !joining) {
+                Spacer(Modifier.size(PhoneTheme.space3))
+                PhoneButton(PhoneMessages.`phoneTailscaleTurnOnForJoin`(), primary = true, tag = "join-turn-on-tailscale", onClick = home::turnOnTailscaleForJoin)
             }
         }
     }
