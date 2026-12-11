@@ -5,12 +5,13 @@
  *
  *   node scripts/android-journeys.ts <class>[,<class>...]
  *
- * For each class: start `scripts/phone-test-home.ts`, ask it for a join link, `adb reverse` the link's port and the
- * control's port so the emulator reaches them at 127.0.0.1, uninstall the app so no earlier join survives, run the class
- * through Gradle with `joinLink` and `control` as instrumentation arguments, and stop the home. A part that joins a second
- * computer (`secondHome` in scripts/android-test-plan.ts) has the test home start it first, so its link's and control's
- * ports are forwarded too; the journey's own `second-home` then answers with that same computer. The last lines name each
- * class's milliseconds, the recorded times `scripts/android-part-times.json` keeps.
+ * For each class: start `scripts/phone-test-home.ts`, ask it for a join link, `adb reverse` the link's port, the
+ * control's port and its stand-in push relay's port so the emulator reaches them at 127.0.0.1, uninstall the app so no
+ * earlier join survives, run the class through Gradle with `joinLink` and `control` as instrumentation arguments, and
+ * stop the home. A part that joins a second computer (`secondHome` in scripts/android-test-plan.ts) has the test home
+ * start it first, so its link's and control's ports are forwarded too; the journey's own `second-home` then answers
+ * with that same computer. The last lines name each class's milliseconds, the recorded times
+ * `scripts/android-part-times.json` keeps.
  */
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -104,6 +105,9 @@ async function main() {
       // forwards it for every journey that later asks for that link.
       const stalled = (await (await fetch(`${control}/link-with-unreachable`, { method: "POST" })).json()) as { link: string };
       const ports = [...portsOf(link, control), ...portsOf(stalled.link, control)];
+      // The push journey's app posts to the home's stand-in relay as it would to Infinitary's.
+      const { relay } = (await (await fetch(`${control}/push-state`)).json()) as { relay: string };
+      ports.push(Number(new URL(relay).port));
       const row: AndroidPartRow | undefined = ANDROID_PARTS.find((part) => part.test === testClass);
       if (row?.secondHome) {
         const second = (await (await fetch(`${control}/second-home`, { method: "POST" })).json()) as { control: string };

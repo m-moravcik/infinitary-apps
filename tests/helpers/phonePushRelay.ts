@@ -163,6 +163,9 @@ export async function startPhonePushRelay(
       pushes,
       letters: boxes.size,
       problems: [...problems],
+      // Each message the relay would have sent an Android phone through FCM, oldest first, which the Android push
+      // journey hands its app as FCM would deliver it.
+      fcm: [...fcm],
     }),
     /** Each message the relay would have sent an Android phone through FCM, oldest first. */
     fcm: () => [...fcm],
