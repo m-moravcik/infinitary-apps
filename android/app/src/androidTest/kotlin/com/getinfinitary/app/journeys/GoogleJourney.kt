@@ -33,7 +33,8 @@ import java.net.URI
  * end to end too.
  *
  * Completion: the home keeps the person's own client and the sign-in, the row names its account, Google Cloud's steps
- * check again on the return, and Sign out removes it there.
+ * check again on the return, and Sign out removes it there. Then, as the iPhone's talk-drafts part checks, the line under
+ * the message box offers the computer's own update, Update asks first, and the home takes Update and Update later.
  */
 @RunWith(AndroidJUnit4::class)
 class GoogleJourney : Journey() {
@@ -196,6 +197,57 @@ class GoogleJourney : Journey() {
         val signedOut = googleState()
         assertTrue(signedOut.isNull("account"))
         assertFalse(signedOut.getBoolean("kept"))
+
+        closeSettings()
+        checkUpdateFromAfar()
+    }
+
+    /**
+     * INF-4012's direction 1 (docs/android.md, "Updating the computer"), which the iPhone checks inside talk-drafts: the
+     * phone follows and starts the computer's own update. The test home stands in for an updater with a newer version
+     * out, and Update asks first, naming the running work. The phone reads the update as Home is drawn and while it
+     * moves, so the journey opens the app again after each change it makes to the home outside the phone.
+     */
+    private fun checkUpdateFromAfar() {
+        home(
+            "home-update",
+            body = """{"version":"0.7.2-alpha.585","channel":"alpha","offered":"0.7.2-alpha.590","step":"offered","waitingFor":[],"stops":{"tasks":["Check the phone connection"],"jobs":0},"problem":null}""",
+        )
+        launch()
+        reach()
+        updateLineSays("Test Mac mini has 0.7.2-alpha.590 ready.")
+        val update = { By.res("home-update").hasDescendant(By.text("Update Test Mac mini")) }
+        requireVisible(update(), "Update names the computer", 20_000)
+        picture("home-update-offered")
+        tap(update())
+        requireVisible(By.res("home-update-confirm"), "Update asks first")
+        assertTrue("The question names the computer and the version", exists(By.text("Update Test Mac mini to 0.7.2-alpha.590?")))
+        assertTrue("The question names the running work that finishes first", exists(By.textContains("Check the phone connection")))
+        picture("home-update-confirm")
+        tap(By.res("home-update-confirm"))
+        if (!waitUntil(20_000) { textOf(By.res("home-update-line"))?.startsWith("Saving work on Test Mac mini.") == true }) {
+            fail("After Update the line never said the computer saves its work\n${dump()}")
+        }
+        requireVisible(By.res("home-update-later"), "While it saves, Update later is offered")
+        picture("home-update-saving")
+        tap(By.res("home-update-later"))
+        requireVisible(update(), "Update later keeps the version, and Update is offered again", 20_000)
+        val asks = home("home-update-state", method = "GET").getJSONArray("asks")
+        val sent = (0 until asks.length()).map { asks.getString(it) }.filter { it != "inf:home-update:status" }
+        assertEquals("The home took Update, then Update later", listOf("inf:home-update:install", "inf:home-update:later"), sent)
+        // Back on the computer's own updater, nothing is offered from afar.
+        home("home-update", body = "")
+        launch()
+        reach()
+        updateLineSays("This copy is updated at the computer itself, not from afar.")
+        if (!waitForGone(By.res("home-update"))) fail("With nothing offered from afar, Update never left\n${dump()}")
+    }
+
+    private fun updateLineSays(words: String) {
+        var said: String? = null
+        if (!waitUntil(20_000) { textOf(By.res("home-update-line")).also { said = it } == words }) {
+            fail("The line under the message box never said \"$words\": \"$said\"\n${dump()}")
+        }
     }
 
     /**
