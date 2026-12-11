@@ -1,10 +1,12 @@
 package com.getinfinitary.app.journeys
 
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiObject2
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,23 +44,23 @@ class GoogleJourney : Journey() {
     @Test fun signsInAndOut() {
         launchFresh()
         join()
-        tap(By.res("settings-button"))
-        requireVisible(By.res("settings-integrations").hasDescendant(By.text("Google: Not signed in")), "Integrations names Google", 20_000)
-        tap(By.res("settings-integrations"))
+        press(By.res("settings-button"))
+        reveal(By.res("settings-integrations").hasDescendant(By.text("Google: Not signed in")), "Integrations names Google", 20_000)
+        press(By.res("settings-integrations"))
         val setUp = By.res("google-set-up").hasDescendant(By.text("Set up"))
-        requireVisible(setUp, "With no client kept, Sign in is Set up", 20_000)
+        reveal(setUp, "With no client kept, Sign in is Set up", 20_000)
         picture("google-signed-out")
 
         // The setup comes first: a file that is not Google's is refused, and the computer keeps nothing.
-        tap(By.res("google-set-up"))
-        requireVisible(By.res("google-setup-file"), "The setup shows its file field")
+        press(By.res("google-set-up"))
+        reveal(By.res("google-setup-file"), "The setup shows its file field")
         seeText("Set up your own Google connection")
-        requireVisible(By.res("google-setup-page"), "The setup opens Google's page")
-        assertFalse("Nothing to keep yet", waitFor(By.res("google-setup-keep"))!!.isEnabled)
+        reveal(By.res("google-setup-page"), "The setup opens Google's page")
+        assertFalse("Nothing to keep yet", reveal(By.res("google-setup-keep"), "Keep").isEnabled)
         picture("google-setup")
         typeInto(By.res("google-setup-file"), "client_id=1", hidden = true)
-        tap(By.res("google-setup-keep").enabled(true))
-        val problem = requireVisible(By.res("google-setup-problem"), "The computer refuses a file that is not Google's", 20_000)
+        press(By.res("google-setup-keep").enabled(true))
+        val problem = reveal(By.res("google-setup-problem"), "The computer refuses a file that is not Google's", 20_000)
         assertTrue(problem.text, problem.text.startsWith("That isn't a Google client file."))
         val unkept = googleState()
         assertFalse(unkept.getBoolean("kept"))
@@ -67,8 +69,8 @@ class GoogleJourney : Journey() {
         // The client file Google gives is kept on the computer, and the sign-in goes on to Google's notice.
         val own = unkept.getJSONObject("own")
         typeInto(By.res("google-setup-file"), own.getString("file"), hidden = true)
-        tap(By.res("google-setup-keep").enabled(true))
-        requireVisible(By.res("google-accept"), "Google's notice follows the kept file")
+        press(By.res("google-setup-keep").enabled(true))
+        reveal(By.res("google-accept"), "Google's notice follows the kept file")
         seeText("Before you connect Google")
         val unasked = googleState()
         assertEquals("Nothing is asked of the computer before Accept", 0, unasked.getInt("pages"))
@@ -77,14 +79,14 @@ class GoogleJourney : Journey() {
         // INF-7009, the captain's answer 2a ("Keep Gmail and Calendar; Drive waits for a new sign-in"): this first sign-in
         // leaves Drive unticked on Google's page.
         home("google-without-drive")
-        tap(By.res("google-accept"))
+        press(By.res("google-accept"))
 
         // The computer's sign-in opened its page for this phone, which shows it in the phone's browser and listens.
         awaitPage(1)
         val asked = googleState()
         assertEquals("Google's page names the person's own client", own.getString("id"), asked.getString("client"))
         returnToApp()
-        requireVisible(By.res("google-waiting"), "The row waits for the browser")
+        reveal(By.res("google-waiting"), "The row waits for the browser")
         assertFalse("A caught return asks for no address", exists(By.res("google-paste")))
         picture("google-waiting")
         val approved = home("google-approve")
@@ -92,46 +94,46 @@ class GoogleJourney : Journey() {
         // The browser comes back from another sign-in: the computer refuses it, and the sign-in still waits.
         val refusedReturn = browse(approved.getString("other"))
         assertNotEquals("The waiting sign-in refuses another sign-in's return", 200, refusedReturn)
-        requireVisible(By.res("google-waiting"), "The sign-in still waits for its own return")
+        reveal(By.res("google-waiting"), "The sign-in still waits for its own return")
 
         // The browser's own return reaches the computer through the phone; the row names who it is.
         assertEquals("The browser hears the sign-in's own page", 200, browse(approved.getString("address")))
-        val signedIn = requireVisible(account, "The row names the account", 30_000)
+        val signedIn = reveal(account, "The row names the account", 30_000)
         val kept = googleState()
         val who = kept.getString("account")
         assertTrue(signedIn.text, signedIn.text.contains(who))
         assertTrue(kept.getBoolean("withoutDrive"))
         // The row keeps the sign-in and says quietly that Drive, Docs and Sheets were left out, with Sign in again.
         lineSays("Drive, Docs and Sheets not added")
-        val detail = requireVisible(By.res("google-client-detail"), "The row says what the sign-in left out")
+        val detail = reveal(By.res("google-client-detail"), "The row says what the sign-in left out")
         assertTrue(detail.text, detail.text.startsWith("Your Google sign-in on Test Mac mini leaves out Drive, Docs and Sheets."))
-        requireVisible(next.hasDescendant(By.text("Sign in again")), "The row offers Sign in again")
+        reveal(next.hasDescendant(By.text("Sign in again")), "The row offers Sign in again")
         picture("google-signed-in-without-drive")
 
         // Sign in again with every box ticked. The computer goes away as the browser comes back, so the return cannot
         // reach it: the browser is told so, and the phone asks for the address instead, as the computers do.
         home("google-every-box")
-        tap(next)
-        tap(By.res("google-accept"))
+        press(next)
+        press(By.res("google-accept"))
         awaitPage(2)
         returnToApp()
-        requireVisible(By.res("google-waiting"), "The row waits for the browser")
+        reveal(By.res("google-waiting"), "The row waits for the browser")
         val again = home("google-approve")
         home("offline")
         assertEquals("A return that cannot reach the computer says so to the browser", 502, browse(again.getString("address")))
-        requireVisible(By.res("google-paste"), "The phone asks for the address instead", 20_000)
+        reveal(By.res("google-paste"), "The phone asks for the address instead", 20_000)
         home("online")
         reach()
         typeInto(By.res("google-paste"), again.getString("other"))
-        tap(By.res("google-paste-send").enabled(true))
-        requireVisible(By.res("google-paste-refused"), "Another sign-in's address is refused", 20_000)
+        press(By.res("google-paste-send").enabled(true))
+        reveal(By.res("google-paste-refused"), "Another sign-in's address is refused", 20_000)
         assertTrue("The sign-in still waits for its own return", exists(By.res("google-paste")))
         picture("google-paste-refused")
         typeInto(By.res("google-paste"), again.getString("address"))
-        tap(By.res("google-paste-send").enabled(true))
+        press(By.res("google-paste-send").enabled(true))
         // The stand-in's client in Testing brings back the date it stops, a line that outranks the Drive line.
         if (!waitUntil(30_000) { textOf(line)?.startsWith("Stops ") == true }) fail("The row never named the day Google stops\n${dump()}")
-        assertTrue(requireVisible(account, "The row still names the account").text.contains(who))
+        assertTrue(reveal(account, "The row still names the account").text.contains(who))
         assertFalse(googleState().getBoolean("withoutDrive"))
         picture("google-signed-in")
 
@@ -141,15 +143,15 @@ class GoogleJourney : Journey() {
         openIntegrationsAgain()
         lineSays("Mark your client for agents")
         assertTrue(textOf(By.res("google-client-detail"))!!.startsWith("Google's Gmail, Calendar and Drive servers only take a client marked"))
-        requireVisible(next.hasDescendant(By.text("Open Google Cloud")).enabled(true), "Google Cloud's page reads nothing on the computer")
+        reveal(next.hasDescendant(By.text("Open Google Cloud")).enabled(true), "Google Cloud's page reads nothing on the computer")
         picture("google-agent-refused")
         // INF-7536's A4 and A6: the row's button opens Google Cloud; once the person marks the client there and comes
         // back, the phone asks its computer to check again, and the row says Google takes the client.
-        tap(next)
+        press(next)
         leaveAndComeBack { assertTrue("Google's next answer clears the line", home("google-agent-marked").isNull("refused")) }
-        val cleared = requireVisible(By.res("google-client-cleared"), "The row says Google takes the client", 30_000)
+        val cleared = reveal(By.res("google-client-cleared"), "The row says Google takes the client", 30_000)
         assertEquals("Google now takes your client.", cleared.text)
-        requireVisible(next.hasDescendant(By.text("Set up again")), "The client's own line comes back", 20_000)
+        reveal(next.hasDescendant(By.text("Set up again")), "The client's own line comes back", 20_000)
 
         // INF-7536's A5 and A6: the return check still finds Calendar off and the row waits; the computer's own
         // follow-up check then sees it on, and the phone's row says so.
@@ -157,26 +159,69 @@ class GoogleJourney : Journey() {
         assertEquals(listOf("calendar"), (0 until off.length()).map { off.getString(it) })
         openIntegrationsAgain()
         lineSays("Turn on Calendar")
-        requireVisible(next.hasDescendant(By.text("Turn on in Google Cloud")), "The row offers Google Cloud's switch")
+        reveal(next.hasDescendant(By.text("Turn on in Google Cloud")), "The row offers Google Cloud's switch")
         picture("google-service-off")
-        tap(next)
+        press(next)
         leaveAndComeBack {}
         if (!waitUntil(30_000) { textOf(By.res("google-client-detail"))?.startsWith("Google has not switched it on yet") == true }) {
             fail("The row never said it waits for Google\n${dump()}")
         }
         picture("google-service-waiting")
         assertEquals(0, home("google-calendar-on").getJSONArray("off").length())
-        assertEquals("Calendar is on.", requireVisible(By.res("google-client-cleared"), "The follow-up check clears the line", 60_000).text)
+        assertEquals("Calendar is on.", reveal(By.res("google-client-cleared"), "The follow-up check clears the line", 60_000).text)
         picture("google-service-cleared")
 
-        tap(By.res("google-sign-out"))
-        tap(By.res("google-sign-out-confirm"))
+        press(By.res("google-sign-out"))
+        press(By.res("google-sign-out-confirm"))
         // Removing Google forgets the person's own client too (docs/integrations.md), so the row offers Set up again.
-        requireVisible(setUp, "Signed out, the row offers Set up", 20_000)
+        reveal(setUp, "Signed out, the row offers Set up", 20_000)
         val signedOut = googleState()
         assertTrue(signedOut.isNull("account"))
         assertFalse(signedOut.getBoolean("kept"))
     }
+
+    /**
+     * Finds `selector` in the sheet that holds it, scrolling the sheet's page by its accessibility action, as a screen
+     * reader does: a small phone shows only part of the setup and the notice, and a swipe at the page's top would drag
+     * the sheet itself down and close it.
+     */
+    private fun reveal(selector: BySelector, why: String = "$selector", timeout: Long = WAIT_MS): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (true) {
+            waitFor(selector, 1_000)?.let { return it }
+            val page = PAGES.firstOrNull { pageNode(it) != null }
+            if (page != null) {
+                for (forward in listOf(true, false)) {
+                    repeat(MOST_SCROLLS) {
+                        if (!scrollPage(page, forward)) return@repeat
+                        device.waitForIdle()
+                        waitFor(selector, 500)?.let { found -> return found }
+                    }
+                }
+            }
+            if (SystemClock.uptimeMillis() > deadline) {
+                fail("Never showed: $why\n${dump()}")
+            }
+        }
+    }
+
+    private fun press(selector: BySelector, timeout: Long = WAIT_MS): UiObject2 =
+        reveal(selector, "something to press: $selector", timeout).also { it.click() }
+
+    private fun pageNode(tag: String): AccessibilityNodeInfo? {
+        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            node ?: return null
+            if (node.viewIdResourceName == tag) return node
+            for (index in 0 until node.childCount) find(node.getChild(index))?.let { return it }
+            return null
+        }
+        return instrumentation.uiAutomation.windows.firstNotNullOfOrNull { find(it.root) }
+    }
+
+    private fun scrollPage(tag: String, forward: Boolean): Boolean =
+        pageNode(tag)?.performAction(
+            if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
+        ) == true
 
     private fun googleState(): JSONObject = home("google-state", method = "GET")
 
@@ -195,7 +240,7 @@ class GoogleJourney : Journey() {
             if (waitFor(section, 2_000) != null) return
             back()
         }
-        requireVisible(section, "The app comes back from the browser")
+        reveal(section, "The app comes back from the browser")
     }
 
     /**
@@ -228,17 +273,17 @@ class GoogleJourney : Journey() {
             if (waitFor(section, 2_000) != null) return
             back()
         }
-        requireVisible(section, "The app comes back to Integrations")
+        reveal(section, "The app comes back to Integrations")
     }
 
     private fun openIntegrationsAgain() {
         back()
-        requireVisible(By.res("settings-integrations"), "Back from Integrations shows the list")
+        reveal(By.res("settings-integrations"), "Back from Integrations shows the list")
         back()
         if (!waitForGone(By.res("settings-sheet"))) fail("Settings never closed\n${dump()}")
-        tap(By.res("settings-button"))
-        tap(By.res("settings-integrations"), 20_000)
-        requireVisible(account, "The row names the account", 20_000)
+        press(By.res("settings-button"))
+        press(By.res("settings-integrations"), 20_000)
+        reveal(account, "The row names the account", 20_000)
     }
 
     private fun lineSays(words: String) {
@@ -248,7 +293,7 @@ class GoogleJourney : Journey() {
 
     /** Sets a field's words; a hidden field draws dots, so only a shown one is read back. */
     private fun typeInto(field: BySelector, words: String, hidden: Boolean = false) {
-        requireVisible(field, "$field").text = words
+        reveal(field, "$field").text = words
         if (!hidden && !waitUntil(5_000) { textOf(field) == words }) fail("$field never took the words\n${dump()}")
         // The keyboard can cover the buttons under the field on a small screen; Back with no keyboard would close the sheet.
         val keyboard = { instrumentation.uiAutomation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } }
@@ -272,5 +317,8 @@ class GoogleJourney : Journey() {
     private companion object {
         /** Long enough for the browser to take the front once it opens, so Back reaches it and not the app. */
         const val BROWSER_MS = 3_000L
+        /** The pages a Google step can sit in, innermost first: the setup, the notice, then Settings itself. */
+        val PAGES = listOf("google-setup", "google-notice", "settings-sheet")
+        const val MOST_SCROLLS = 12
     }
 }
