@@ -2,7 +2,6 @@ package com.getinfinitary.app
 
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -376,13 +375,11 @@ private fun GoogleNotice(google: PhoneGoogle) {
  */
 private fun open(context: Context, url: String) {
     val uri = Uri.parse(url)
+    // launchUrl sends a plain view intent, which any browser opens, Custom Tabs or not. A phone with no browser at all
+    // keeps the waiting row, with Open again for once one is installed and Stop.
     try {
         CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
     } catch (_: ActivityNotFoundException) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: ActivityNotFoundException) {
-        }
     }
 }
 

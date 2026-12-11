@@ -133,6 +133,33 @@ class PhoneOnScreenTest {
         assertEquals(1001, first.cancelled)
     }
 
+    /**
+     * INF-12007's review: a sign-in whose end never reaches the phone, as across the computer's restart, holds the
+     * connection only while the computer still waits for the browser, 15 minutes (`SIGN_IN_WAIT_MS`); then the row
+     * stops waiting and the usual keep runs out.
+     */
+    @Test fun anAcceptedSignInHoldsTheConnectionOnlyWhileTheComputerWaits() = runTest {
+        val phone = Phone(this)
+        phone.screen.started()
+        phone.greet()
+        val google = PhoneGoogle(phone.session, backgroundScope, wall = { testScheduler.currentTime })
+        google.begin()
+        google.accept()
+        runCurrent()
+        assertTrue(google.state.value.stage is PhoneGoogle.Stage.Waiting)
+        phone.screen.stopped()
+        phone.pass(15 * 60_000L - 5_000)
+        val first = phone.computers.single()
+        assertNull("Held while the computer still waits for the browser", first.cancelled)
+        assertTrue(google.state.value.stage is PhoneGoogle.Stage.Waiting)
+
+        phone.pass(5_000)
+        assertEquals(PhoneGoogle.Stage.Idle, google.state.value.stage)
+        phone.pass(PhoneSession.AWAY_KEEP_MS)
+        assertEquals(1001, first.cancelled)
+        google.close()
+    }
+
     private enum class Step { Start, Stop, FewSeconds, Keep }
 
     /**

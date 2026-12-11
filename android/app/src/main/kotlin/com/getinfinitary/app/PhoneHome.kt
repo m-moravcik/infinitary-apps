@@ -10,6 +10,7 @@ import com.getinfinitary.kit.JoinLink
 import com.getinfinitary.kit.JoinedMac
 import com.getinfinitary.kit.PhoneAddresses
 import com.getinfinitary.kit.PhoneError
+import com.getinfinitary.kit.PhoneGoogle
 import com.getinfinitary.kit.PhoneKeptMacs
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneOnScreen
@@ -95,6 +96,24 @@ class PhoneHome(private val context: Context, private val scope: CoroutineScope,
     /** The session a Leave is under way on, whose closing is the Leave's answer rather than a removal. */
     private var leaving: PhoneSession? = null
     private val onScreen = PhoneOnScreen { (_screen.value as? Screen.Joined)?.session }
+    private var google: Pair<PhoneSession, PhoneGoogle>? = null
+
+    /**
+     * Google's row under Settings, Integrations, kept with the session rather than a window, so a waiting sign-in, its
+     * listener and its return check outlive a rotation or theme change that makes the window again; the sample has no
+     * computer to sign in on (docs/android.md, "Google in Settings").
+     */
+    fun google(session: PhoneSession): PhoneGoogle? {
+        if (session.isSample) return null
+        google?.takeIf { it.first === session }?.let { return it.second }
+        closeGoogle()
+        return PhoneGoogle(session, scope).also { google = session to it }
+    }
+
+    private fun closeGoogle() {
+        google?.second?.close()
+        google = null
+    }
 
     init {
         _kept.value = store.read()
@@ -111,6 +130,8 @@ class PhoneHome(private val context: Context, private val scope: CoroutineScope,
     private fun open(mac: JoinedMac) {
         (_screen.value as? Screen.Joined)?.session?.takeIf { it.mac.value.pin != mac.pin }?.stop()
         val session = sessions.getOrPut(mac.pin) { session(mac) }
+        // A sign-in waiting on another computer ends with that computer's connection.
+        if (google?.first !== session) closeGoogle()
         _screen.value = Screen.Joined(session)
         if (onScreen.shown) session.start()
         lookAtOthers()
@@ -135,6 +156,7 @@ class PhoneHome(private val context: Context, private val scope: CoroutineScope,
         val mac = session.mac.value
         session.stop()
         sessions.remove(mac.pin)
+        if (google?.first === session) closeGoogle()
         val next = _kept.value.forget(mac.pin)
         runCatching { store.write(next) }
         _kept.value = next
@@ -326,6 +348,7 @@ class PhoneHome(private val context: Context, private val scope: CoroutineScope,
         runCatching { store.write(next) }
         _kept.value = next
         sessions.remove(pin)?.stop()
+        if (google?.first?.mac?.value?.pin == pin) closeGoogle()
         val shown = (_screen.value as? Screen.Joined)?.session
         if (shown == null || shown.isSample || shown.mac.value.pin == pin) {
             next.shown?.let { open(it) } ?: run { _screen.value = Screen.Join }

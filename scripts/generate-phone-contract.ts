@@ -558,6 +558,8 @@ try {
     ktConst("clientFileBytes", clientFileLimit),
     "    /** Seconds between the computer's follow-up checks after a check that finds Google refusing (`GOOGLE_FOLLOW_UP_WAITS_MS`). */",
     `    val followUpWaits: List<Double> = listOf(${integrationWords.GOOGLE_FOLLOW_UP_WAITS_MS.map((ms) => ktDouble(ms / 1000)).join(", ")})`,
+    "    /** Milliseconds a sign-in waits for the browser before the computer ends it (`SIGN_IN_WAIT_MS`). */",
+    `    const val signInWaitMs = ${integrationWords.SIGN_IN_WAIT_MS}L`,
     ktConst("kind", "google"), ktConst("name", google),
     "    data class Item(val name: String?, val text: String)",
     "    data class Group(val heading: String, val items: List<Item>)",

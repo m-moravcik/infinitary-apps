@@ -282,6 +282,8 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
      */
     private var pressedOn: PhoneGoogleClientState? = null
     private var following: Job? = null
+    /** Ends a wait the computer has stopped, when no word of that end can reach the phone, such as after its restart. */
+    private var waitLimit: Job? = null
 
     init {
         session.onSignInPage = { heard(it) }
@@ -426,6 +428,14 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
         session.holdsWhileAway = true
         asking += 1
         val mine = asking
+        waitLimit?.cancel()
+        waitLimit = scope.launch {
+            delay(PhoneGoogleWords.signInWaitMs)
+            if (mine != asking || current.stage !is Stage.Waiting) return@launch
+            waitLimit = null
+            finish()
+            refresh()
+        }
         scope.launch {
             try {
                 val answer = session.ask(
@@ -506,6 +516,7 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
     /** Stops listening, as the row leaves for good. */
     fun close() {
         following?.cancel()
+        waitLimit?.cancel(); waitLimit = null
         listener?.stop(); listener = null
         session.holdsWhileAway = false
         if (session.onSignInPage != null) { session.onSignInPage = null; session.onSignInEnded = null }
@@ -557,6 +568,7 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
     }
 
     private fun finish() {
+        waitLimit?.cancel(); waitLimit = null
         listener?.stop(); listener = null
         session.holdsWhileAway = false
         current = current.copy(stage = Stage.Idle, showing = null)

@@ -342,6 +342,14 @@ export function googleMcpEnablePage(
  */
 export const GOOGLE_FOLLOW_UP_WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000] as const;
 
+/**
+ * How long a sign-in waits for the person's browser to come back before it
+ * ends on its own. `integrationsSignInTimedOut` names the 15 minutes in
+ * every language, so the two change together; the phone stops waiting with
+ * it (docs/android.md, "Google in Settings").
+ */
+export const SIGN_IN_WAIT_MS = 15 * 60_000;
+
 /** A client file as the person drops or pastes it: Google's JSON is a few hundred bytes. */
 export const integrationClientFileSchema = z
   .string()

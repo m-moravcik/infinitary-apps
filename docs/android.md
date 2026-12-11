@@ -202,7 +202,8 @@ Settings → Integrations has the computer's Google row, the iPhone's (`docs/ios
 The sign-in runs on the computer and its keys stay there.
 On `inf:app:sign-in-page` the phone listens on the same port of its own loopback address (`PhoneSignInReturnListener`) and opens the page in a Custom Tab, the phone's own browser over the app, since Google refuses its sign-in in an app's own web view; a phone with no browser that offers Custom Tabs opens it in the browser it has.
 The listener passes only GET, as its path, to `inf:integrations:sign-in-return` and answers the browser with the page the computer said; when it cannot listen, or the return could not reach the computer, the row asks for the address the browser ended on.
-The browser sends the app away, so while a sign-in waits the session keeps its connection past its away wait (`holdsWhileAway`), and the return reaches the computer however long the person takes.
+The browser sends the app away, so while a sign-in waits the session keeps its connection past its away wait (`holdsWhileAway`), until the computer stops waiting for the browser after 15 minutes (`SIGN_IN_WAIT_MS`, carried as `PhoneGoogleWords.signInWaitMs`); the row stops waiting then too, since a computer that restarted never says the sign-in ended.
+The row belongs to the joined session in `PhoneHome`, not to a window, so a waiting sign-in outlives a rotation or theme change that makes the window again.
 Back from Google Cloud the app's next resume asks the computer to check Google again, as the iPhone's scene does.
 
 #### Updating the computer

@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiObject2
+import com.getinfinitary.kit.PhoneSession
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +27,8 @@ import java.net.URI
  *
  * Data: the test home signs in to a stand-in Google (tests/helpers/phoneGoogle.ts), whose page the test approves as the
  * person's browser would. Unlike the iPhone's simulator, the emulator has its own loopback address, so the phone catches
- * the return there: the test plays the browser and asks the phone's listener for the address Google sent it back to. The
+ * the return there: the test plays the browser and asks the phone's listener for the address Google sent it back to,
+ * once with the app away longer than the connection is usually kept and after the window was made again. The
  * second sign-in loses the computer as the browser comes back, so the phone asks for the address and the pasted way runs
  * end to end too.
  *
@@ -96,8 +98,18 @@ class GoogleJourney : Journey() {
         assertNotEquals("The waiting sign-in refuses another sign-in's return", 200, refusedReturn)
         reveal(By.res("google-waiting"), "The sign-in still waits for its own return")
 
-        // The browser's own return reaches the computer through the phone; the row names who it is.
-        assertEquals("The browser hears the sign-in's own page", 200, browse(approved.getString("address")))
+        // Turning the phone makes the window again; the waiting sign-in and the Integrations page are still there.
+        device.setOrientationLeft()
+        reveal(By.res("google-waiting"), "The sign-in still waits after the window is made again", 20_000)
+        device.setOrientationNatural()
+        reveal(By.res("google-waiting"), "The sign-in still waits once the phone is upright again", 20_000)
+
+        // The browser's own return reaches the computer through the phone, though the app has been away longer than the
+        // connection is usually kept; back in the app, the row names who it is.
+        leaveAndComeBack {
+            SystemClock.sleep(PhoneSession.AWAY_KEEP_MS + 5_000)
+            assertEquals("The browser hears the sign-in's own page", 200, browse(approved.getString("address")))
+        }
         val signedIn = reveal(account, "The row names the account", 30_000)
         val kept = googleState()
         val who = kept.getString("account")

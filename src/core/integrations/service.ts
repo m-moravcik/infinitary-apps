@@ -17,6 +17,7 @@ import {
   integrationNoticeRefusal,
   integrationRenameWords,
   integrationRule,
+  SIGN_IN_WAIT_MS,
 } from "@shared/integrations";
 import { type Fence, fenced, fencedAnswer } from "@shared/outsideData";
 import type { PanelIntegrationUse } from "@shared/personal/contracts";
@@ -111,13 +112,6 @@ type Placed = PlacedCall & { row: Row; view: IntegrationView; spec: IntegrationA
 
 /** A connection's reference as `reconcileRows` gives it. */
 const CONNECTION_REF = /^c-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/**
- * How long a sign-in waits for the person's browser to come back before it
- * ends on its own. `integrationsSignInTimedOut` names the 15 minutes in
- * every language, so the two change together.
- */
-export const SIGN_IN_WAIT_MS = 15 * 60_000;
 
 /** A fence's random value: 64 bits, which nobody who wrote the fenced words could guess. */
 const FENCE_VALUE_BYTES = 8;
