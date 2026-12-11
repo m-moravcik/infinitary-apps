@@ -54,7 +54,7 @@ class GoogleJourney : Journey() {
         // The setup comes first: a file that is not Google's is refused, and the computer keeps nothing.
         press(By.res("google-set-up"))
         reveal(By.res("google-setup-file"), "The setup shows its file field")
-        seeText("Set up your own Google connection")
+        reveal(By.text("Set up your own Google connection"), "The setup names itself")
         reveal(By.res("google-setup-page"), "The setup opens Google's page")
         assertFalse("Nothing to keep yet", reveal(By.res("google-setup-keep"), "Keep").isEnabled)
         picture("google-setup")
@@ -71,7 +71,7 @@ class GoogleJourney : Journey() {
         typeInto(By.res("google-setup-file"), own.getString("file"), hidden = true)
         press(By.res("google-setup-keep").enabled(true))
         reveal(By.res("google-accept"), "Google's notice follows the kept file")
-        seeText("Before you connect Google")
+        reveal(By.text("Before you connect Google"), "The notice names itself")
         val unasked = googleState()
         assertEquals("Nothing is asked of the computer before Accept", 0, unasked.getInt("pages"))
         assertTrue(unasked.getBoolean("kept"))
