@@ -210,7 +210,8 @@ class PhoneHome(
                     read = {
                         PhoneTailscaleReading.of(tailscale.enabled.value, tailscale.state.value, PhonePrivateNetwork.holds(PhonePrivateNetwork.ownAddresses()))
                     },
-                    send = { reading -> session.change(PhoneRequest.`devicesPhoneTailscale`, listOf(reading.argument)) },
+                    // The contract counts the report as a read, as the iPhone sends it, so a view-only phone reports too.
+                    send = { reading -> session.read(PhoneRequest.`devicesPhoneTailscale`.raw, listOf(reading.argument)) },
                 )
             }
         }
