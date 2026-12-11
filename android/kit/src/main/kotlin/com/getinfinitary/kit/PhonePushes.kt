@@ -116,21 +116,6 @@ class PhonePushes(private val effects: PhonePushEffects) {
     /** The connection ended, or the phone stopped showing that computer. */
     fun left() { hand = null; reaching = null; update() }
 
-    /**
-     * The phone forgot a computer, by Leave or Forget: a stop letter is made with its key before the key goes, and its
-     * alerts go. Forgetting the last one gives up the token too.
-     */
-    suspend fun forgot(computer: String) {
-        if (computer == reaching) left()
-        val start = keep() ?: return
-        val rest = start.computers.filter { it.pin != computer }
-        val forgotten = start.computers.filter { it.pin == computer }.map { it.key }
-        if (rest.isEmpty()) reset(stopping(forgotten, start))
-        else if (!commit(stopping(forgotten, start).copy(computers = rest))) return
-        removeUnkept()
-        writeLetters()
-    }
-
     /** FCM handed a token, a new one or the one it holds: one with no lasting grant asks the relay for one. */
     suspend fun tokenArrived(token: String) {
         if (!PhonePushSeal.isToken(token)) return
