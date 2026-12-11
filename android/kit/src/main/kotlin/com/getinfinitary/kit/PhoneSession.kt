@@ -187,6 +187,16 @@ class PhoneSession(
 
     /** What the computer's welcome said it takes; each is a contract change name or folded into a major. */
     var homeReadsSkips = false; private set
+    private val _homeTakesPushes = MutableStateFlow<Boolean?>(null)
+    /**
+     * Whether the computer takes this phone's card alert registration: its welcome lists `phone-push-fcm`. Null before
+     * the first welcome; false names the computer for an update in Settings (docs/android.md, "Card alerts").
+     */
+    val homeTakesPushes: StateFlow<Boolean?> = _homeTakesPushes.asStateFlow()
+    /** The computer's welcome lists `phone-push-withdraw`, so the registration says this phone takes withdrawals. */
+    var homeTakesWithdrawals = false; private set
+    /** Called each time the computer comes in reach, once its first reads answered. */
+    var onReached: (() -> Unit)? = null
     var cardNotes = false; private set
     private var homeKeepsDrafts = false
     /** The computer's contract major is below this phone's, so a reads-only phone names the computer as the side to update. */
@@ -710,6 +720,8 @@ class PhoneSession(
         val grants = _servesPanels.value && PhonePanelRequest.settingsChange in changes && _access.value == "full"
         if (grants != panelChangesOn) { panelChangesOn = grants; onPanelGrant?.invoke() }
         if (catchUp == "reload") resyncOnReach = true
+        _homeTakesPushes.value = PhoneContract.phonePushFcm in changes
+        homeTakesWithdrawals = PhoneContract.phonePushWithdraw in changes
         setContact(PhoneReach.Reaching)
         // A replay brings every push the phone missed, so what it holds is current once the replay is read; only reads a
         // cut left unanswered go again, unawaited. A change whose result was lost still waits on the full reads.
@@ -881,6 +893,7 @@ class PhoneSession(
             readDrafts()
             handUsage()
             if (resyncOnReach) { resyncOnReach = false; onPanelResync?.invoke() }
+            onReached?.invoke()
             serving?.let { address ->
                 val preferred = PhoneAddresses.preferred(_mac.value.addresses + address).take(25)
                 if (preferred != _mac.value.addresses) updateMac(_mac.value.copy(addresses = preferred))
@@ -1174,6 +1187,12 @@ class PhoneSession(
         val value = read(PhoneCardRequest.`thread`.raw, listOf(JsonPrimitive(id)))
         syncedThreads = syncedThreads + (id to value)
         saw(PhoneSnapshot.Thread(id, value))
+    }
+
+    /** Hands the computer this phone's card alert registration, or null to stop; true when the computer kept it. */
+    suspend fun handPush(registration: PhonePushRegistration?): Boolean {
+        val answer = invoke(PhoneRequest.`devicesPush`.raw, changes = false, listOf(registration?.argument ?: JsonNull))
+        return answer["kept"].flag
     }
 
     /** Leave: the computer forgets this phone, which waits for its answer while in reach. */
