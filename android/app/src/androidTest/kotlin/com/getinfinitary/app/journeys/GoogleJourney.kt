@@ -33,8 +33,9 @@ import java.net.URI
  * end to end too.
  *
  * Completion: the home keeps the person's own client and the sign-in, the row names its account, Google Cloud's steps
- * check again on the return, and Sign out removes it there. Then, as the iPhone's talk-drafts part checks, the line under
- * the message box offers the computer's own update, Update asks first, and the home takes Update and Update later.
+ * check again on the return, and Sign out removes it there. Then, as the iPhone's talk-drafts part checks, an older
+ * computer the phone only reads offers its own update under the message box, Update asks first, and the home takes
+ * Update and Update later.
  */
 @RunWith(AndroidJUnit4::class)
 class GoogleJourney : Journey() {
@@ -73,7 +74,9 @@ class GoogleJourney : Journey() {
         val own = unkept.getJSONObject("own")
         typeInto(By.res("google-setup-file"), own.getString("file"), hidden = true)
         press(By.res("google-setup-keep").enabled(true))
-        reveal(By.res("google-accept"), "Google's notice follows the kept file")
+        // The computer keeps the file before the notice shows, and a scroll pass can spend itself on the setup's page
+        // while it leaves, so this wait outlasts one pass on a small screen.
+        reveal(By.res("google-accept"), "Google's notice follows the kept file", 30_000)
         reveal(By.text("Before you connect Google"), "The notice names itself")
         val unasked = googleState()
         assertEquals("Nothing is asked of the computer before Accept", 0, unasked.getInt("pages"))
@@ -203,18 +206,17 @@ class GoogleJourney : Journey() {
     }
 
     /**
-     * INF-4012's direction 1 (docs/android.md, "Updating the computer"), which the iPhone checks inside talk-drafts: the
-     * phone follows and starts the computer's own update. The test home stands in for an updater with a newer version
-     * out, and Update asks first, naming the running work. The phone reads the update as Home is drawn and while it
-     * moves, so the journey opens the app again after each change it makes to the home outside the phone.
+     * INF-4012's direction 1 (docs/android.md, "Updating the computer"), which the iPhone checks inside talk-drafts:
+     * reading only, the phone still brings the older computer up to date. The test home stands in for an updater with a
+     * newer version out, and Update asks first, naming the running work. A phone that only reads re-reads the update
+     * every few seconds, so the line follows each change to the home in place.
      */
     private fun checkUpdateFromAfar() {
         home(
             "home-update",
             body = """{"version":"0.7.2-alpha.585","channel":"alpha","offered":"0.7.2-alpha.590","step":"offered","waitingFor":[],"stops":{"tasks":["Check the phone connection"],"jobs":0},"problem":null}""",
         )
-        launch()
-        reach()
+        switchHome("older-home")
         updateLineSays("Test Mac mini has 0.7.2-alpha.590 ready.")
         val update = { By.res("home-update").hasDescendant(By.text("Update Test Mac mini")) }
         requireVisible(update(), "Update names the computer", 20_000)
@@ -234,13 +236,26 @@ class GoogleJourney : Journey() {
         requireVisible(update(), "Update later keeps the version, and Update is offered again", 20_000)
         val asks = home("home-update-state", method = "GET").getJSONArray("asks")
         val sent = (0 until asks.length()).map { asks.getString(it) }.filter { it != "inf:home-update:status" }
-        assertEquals("The home took Update, then Update later", listOf("inf:home-update:install", "inf:home-update:later"), sent)
-        // Back on the computer's own updater, nothing is offered from afar.
+        assertEquals("The older home took Update, then Update later", listOf("inf:home-update:install", "inf:home-update:later"), sent)
         home("home-update", body = "")
-        launch()
-        reach()
+        // Back on the computer's own updater, nothing is offered from afar; the phone reads it on its next poll.
         updateLineSays("This copy is updated at the computer itself, not from afar.")
         if (!waitForGone(By.res("home-update"))) fail("With nothing offered from afar, Update never left\n${dump()}")
+    }
+
+    /**
+     * Turns the test home into another computer and waits until this phone has reached it: the home counts the phone in
+     * reach once more, and the phone's reach line leaves. The reach line keeps saying In reach through its grace while
+     * the phone redials, so it cannot tell the new home from the old one.
+     */
+    private fun switchHome(command: String) {
+        val before = readings().getInt("connections")
+        home(command)
+        if (!waitUntil(OUT_OF_REACH_MS + REACH_MS) { readings().getInt("connections") > before }) {
+            fail("After $command, the phone never reached the test home again\n${dump()}")
+        }
+        reach()
+        if (!waitForGone(By.res("reach-line"), REACH_MS)) fail("The computer never came back in reach\n${dump()}")
     }
 
     private fun updateLineSays(words: String) {
