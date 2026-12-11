@@ -199,6 +199,54 @@ class PhoneSession(
     /** The computer works out the person's own themes for the phone (`own-themes-worked`). */
     val homeWorksOwnThemes: StateFlow<Boolean> = _homeWorksOwnThemes.asStateFlow()
 
+    /**
+     * A sign-in page the computer would open for its view, heard live, and a sign-in there that stopped waiting, heard
+     * live or replayed (docs/android.md, "Google in Settings").
+     */
+    var onSignInPage: ((PhoneSignInPage) -> Unit)? = null
+    var onSignInEnded: ((String) -> Unit)? = null
+    /** The computer takes a sign-in's return from this phone (`sign-in-return`), said in its welcome or folded into major 16. */
+    var homeTakesSignInReturn = false; private set
+
+    /**
+     * A sign-in waits on the browser, which opens over the app and so sends it away: the connection stays while it
+     * waits, so the browser's return reaches the computer, and the away wait starts once it ends (docs/android.md,
+     * "Google in Settings").
+     */
+    var holdsWhileAway = false
+        set(value) {
+            field = value
+            if (!value && awayHeld) { awayHeld = false; away() }
+        }
+    private var awayHeld = false
+
+    /**
+     * The computer answers its own update's requests (`home-update`), said in its welcome or implied by the major that
+     * folded it in; `homeUpdate` is its last answer (docs/android.md, "Updating the computer").
+     */
+    var homeUpdates = false; private set
+    private val _homeUpdate = MutableStateFlow<PhoneHomeUpdate?>(null)
+    val homeUpdate: StateFlow<PhoneHomeUpdate?> = _homeUpdate.asStateFlow()
+    private val _homeRestarting = MutableStateFlow(false)
+    /**
+     * The connection ended just as the computer was about to restart for its update: the line says Restarting, never
+     * Out of reach, and after `PhoneHomeUpdate.RESTART_PATIENCE_MS` says it has not come back. It never claims the update
+     * worked.
+     */
+    val homeRestarting: StateFlow<Boolean> = _homeRestarting.asStateFlow()
+    private val _homeNotBack = MutableStateFlow(false)
+    val homeNotBack: StateFlow<Boolean> = _homeNotBack.asStateFlow()
+    private var homeRestartTimer: Job? = null
+    private val _homeUpdateLine = MutableStateFlow<String?>(null)
+    /** The line under the message box about the computer's update, naming it; null when there is nothing to say. */
+    val homeUpdateLine: StateFlow<String?> = _homeUpdateLine.asStateFlow()
+    private val _homeUpdatePolls = MutableStateFlow(false)
+    /**
+     * The phone reads the update again every few seconds only while it moves on by itself, or while the versions
+     * differ, when bringing the computer up to date is the way back to changes.
+     */
+    val homeUpdatePolls: StateFlow<Boolean> = _homeUpdatePolls.asStateFlow()
+
     private fun refreshChangesOff() {
         _changesOff.value = changeRefusal
         _canMessage.value = canChange || messagesWhileReading
@@ -335,6 +383,7 @@ class PhoneSession(
     /** The app's reopen and a change of network start the loop or, while it runs, look again at once. */
     fun start() {
         awayEnd?.cancel(); awayEnd = null
+        awayHeld = false
         if (removed) return
         if (loop != null) { lookAgain(); return }
         generation += 1
@@ -349,6 +398,7 @@ class PhoneSession(
      * A `start` before then keeps it and checks that it still answers.
      */
     fun away() {
+        if (holdsWhileAway) { awayHeld = true; return }
         if (awayEnd != null) return
         awayEnd = scope.launch {
             delay(AWAY_KEEP_MS)
@@ -359,6 +409,7 @@ class PhoneSession(
 
     fun stop() {
         awayEnd?.cancel(); awayEnd = null
+        awayHeld = false
         showHeld()
         generation += 1
         loop?.cancel(); loop = null
@@ -572,9 +623,68 @@ class PhoneSession(
     }
 
     private fun setContact(value: PhoneReach) {
+        val was = contact
         contact = value
         refreshChangesOff()
         settleReach()
+        if (value != was) noteHomeContact(was)
+    }
+
+    /**
+     * A connection that ends while the computer is about to restart is the restart; one that comes back ends it, and
+     * the update is read again, so what the phone says next is what the computer answers.
+     */
+    private fun noteHomeContact(was: PhoneReach) {
+        if (contact == PhoneReach.InReach) {
+            homeRestartTimer?.cancel(); homeRestartTimer = null
+            // What the computer said before it restarted no longer holds: nothing shows until it answers again.
+            if (_homeRestarting.value) _homeUpdate.value = null
+            _homeRestarting.value = false; _homeNotBack.value = false
+            if (homeUpdates) scope.launch { runCatching { readHomeUpdate() } }
+            refreshHomeUpdateLine()
+            return
+        }
+        refreshHomeUpdateLine()
+        if (was != PhoneReach.InReach || _homeRestarting.value || _homeUpdate.value?.aboutToRestart != true) return
+        _homeRestarting.value = true
+        refreshHomeUpdateLine()
+        homeRestartTimer = scope.launch {
+            delay(PhoneHomeUpdate.RESTART_PATIENCE_MS)
+            if (_homeRestarting.value) { _homeNotBack.value = true; refreshHomeUpdateLine() }
+        }
+    }
+
+    private fun refreshHomeUpdateLine() {
+        val name = _mac.value.name
+        _homeUpdateLine.value = when {
+            _homeNotBack.value -> PhoneMessages.`viewHomeUpdateNotBack`(`name` = name)
+            _homeRestarting.value -> PhoneMessages.`viewHomeUpdateRestarting`(`name` = name)
+            !homeUpdates || contact != PhoneReach.InReach -> null
+            else -> _homeUpdate.value?.line(name)
+        }
+        _homeUpdatePolls.value = homeUpdates && contact == PhoneReach.InReach &&
+            (_homeUpdate.value?.underWay == true || _access.value != "full")
+    }
+
+    /** Reads the computer's own update; a computer that does not answer it leaves nothing to read. */
+    suspend fun readHomeUpdate() {
+        if (!homeUpdates) return
+        _homeUpdate.value = PhoneHomeUpdate.read(ask(PhoneRequest.`homeUpdate`))
+        refreshHomeUpdateLine()
+    }
+
+    /** Update: the computer saves its crew's work and installs the offered version, as its own Version row does. */
+    suspend fun installHomeUpdate() {
+        if (!homeUpdates) throw PhoneError.Unavailable
+        _homeUpdate.value = PhoneHomeUpdate.read(ask(PhoneRequest.`homeUpdateInstall`))
+        refreshHomeUpdateLine()
+    }
+
+    /** Update later: the computer keeps its version, as its own update notice's button does. */
+    suspend fun laterHomeUpdate() {
+        if (!homeUpdates) throw PhoneError.Unavailable
+        _homeUpdate.value = PhoneHomeUpdate.read(ask(PhoneRequest.`homeUpdateLater`))
+        refreshHomeUpdateLine()
     }
 
     /** The words follow `contact`, except that In reach stays until the computer was last heard `PATIENCE_MS` ago. */
@@ -671,6 +781,9 @@ class PhoneSession(
         val grants = _servesPanels.value && PhonePanelRequest.settingsChange in changes && _access.value == "full"
         if (grants != panelChangesOn) { panelChangesOn = grants; onPanelGrant?.invoke() }
         if (catchUp == "reload") resyncOnReach = true
+        homeTakesSignInReturn = folded || PhoneGoogleWords.signInReturn in changes
+        homeUpdates = PhoneHomeUpdate.supported(frame["protocolVersion"].text, changes)
+        if (!homeUpdates) _homeUpdate.value = null
         setContact(PhoneReach.Reaching)
         // A replay brings every push the phone missed, so what it holds is current once the replay is read; only reads a
         // cut left unanswered go again, unawaited. A change whose result was lost still waits on the full reads.
@@ -756,6 +869,9 @@ class PhoneSession(
                     saw(PhoneSnapshot.Thread(id, payload), show = !holding)
                 }
                 channel == "inf:event" && payload != null -> event(payload, replayed, holding, socket)
+                // A page opens only as it is asked; an ending still ends the wait after a reconnect.
+                channel == "inf:app:sign-in-page" && !replayed -> PhoneSignInPage.read(payload)?.let { onSignInPage?.invoke(it) }
+                channel == "inf:app:sign-in-ended" -> payload["id"].text?.let { onSignInEnded?.invoke(it) }
                 channel == "inf:computers:presence" && sceneObservations -> PhoneComputerPresence.list(payload)?.let { list ->
                     if (holding) held?.computers = list else _computers.value = list
                     if (!replayed && !holding) supersede(PhoneRequest.`computers`.raw)
@@ -995,6 +1111,14 @@ class PhoneSession(
     suspend fun change(channel: PhoneRequest, args: List<JsonElement>): JsonElement = invoke(channel.raw, changes = true, args)
 
     /**
+     * A read or change of the computer's by its contract name. `waits` false is for an answer that comes only once
+     * something outside the computer happened, such as a sign-in's once the browser is back, so its wait never counts
+     * toward the computer having stopped answering.
+     */
+    suspend fun ask(channel: PhoneRequest, args: List<JsonElement> = emptyList(), waits: Boolean = true): JsonElement =
+        invoke(channel.raw, changes = channel.changes, args, waits)
+
+    /**
      * A change shown at the tap: `kind` is drawn over the computer's snapshot at once and kept until the computer's own
      * snapshot holds it; a refusal takes it back and says why, and `restore` puts back what the tap cleared.
      * `taps` plays the soft tap once the computer accepted it, as the iPhone does for a footer choice or a reply.
@@ -1178,17 +1302,19 @@ class PhoneSession(
         }
     }
 
-    private suspend fun invoke(channel: String, changes: Boolean, args: List<JsonElement>): JsonElement {
+    private suspend fun invoke(channel: String, changes: Boolean, args: List<JsonElement>, waits: Boolean = true): JsonElement {
         val socket = socket
         if (contact != PhoneReach.InReach || socket == null || removed) throw PhoneError.Unavailable
-        if (changes && !(messagesWhileReading && plainWords(channel, args))) changeRefusal?.let { throw PhoneError.Refused(it) }
+        if (changes && !(messagesWhileReading && plainWords(channel, args)) && !(homeUpdates && homeUpdateAsk(channel, args))) {
+            changeRefusal?.let { throw PhoneError.Refused(it) }
+        }
         nextId += 1
         val id = nextId
         val text = PhoneJson.write(PhoneJson.obj("t" to JsonPrimitive("invoke"), "id" to JsonPrimitive(id), "channel" to JsonPrimitive(channel), "args" to JsonArray(args)))
         if (overLimit(text, minOf(PhoneContract.maxFrameBytes, PhoneSocket.MOST_BYTES))) throw PhoneError.Refused(PhoneMessages.`phoneComposerTooLong`())
         return suspendCancellableCoroutine { continuation ->
             calls[id] = changes to continuation
-            waitingSince[id] = now()
+            if (waits) waitingSince[id] = now()
             // A cancelled read stops waiting at once and its late answer finds no call; a change keeps waiting, since
             // its outcome is the computer's to report.
             continuation.invokeOnCancellation { if (!changes) { calls.remove(id); waitingSince.remove(id) } }
@@ -1294,7 +1420,15 @@ class PhoneSession(
             PhoneContract.planStepsInBody, PhoneContract.sentPictures, PhoneContract.sentFiles, PhoneContract.pastCardFiles,
             // A panel that reads the computer's settings is sent to a phone that says it reads them.
             PhoneContract.settingsCurrent,
+            PhoneGoogleWords.signInReturn,
         )
+
+        /**
+         * Update and Update later of the computer's own update, with no arguments: the other changes a reading-only phone
+         * sends, the shape the computer's `READ_ONLY_ASKS` lets through (src/shared/contractFeatures.ts).
+         */
+        internal fun homeUpdateAsk(channel: String, args: List<JsonElement>): Boolean =
+            args.isEmpty() && (channel == PhoneRequest.`homeUpdateInstall`.raw || channel == PhoneRequest.`homeUpdateLater`.raw)
 
         /** Plain words to the first mate, the one change a computer that hears them takes from a phone reading only. */
         internal fun plainWords(channel: String, args: List<JsonElement>): Boolean {

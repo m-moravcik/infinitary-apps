@@ -207,6 +207,8 @@ fun MessageBox(session: PhoneSession, draft: MessageDraft, focus: String?, haze:
             else -> messageLine ?: changesOff
         }
         line?.let { Text(it, style = PhoneFonts.caption, color = if (problem != null) palette.warning else palette.secondary, modifier = Modifier.testTag("message-line")) }
+        // The computer's own update, while the versions differ or it moves on (docs/android.md, "Updating the computer").
+        if (!session.isSample) HomeUpdateControls(session)
     }
 }
 

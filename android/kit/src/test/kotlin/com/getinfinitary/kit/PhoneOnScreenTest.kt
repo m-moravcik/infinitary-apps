@@ -110,6 +110,29 @@ class PhoneOnScreenTest {
         assertEquals("The return asks for what it missed since its last read", "e1", hello["cursor"]["epoch"].text)
     }
 
+    /**
+     * Google's page opens in a Custom Tab over the app, which sends the app away for as long as the person takes to
+     * sign in; the browser's return reaches the computer only on the connection the waiting sign-in keeps
+     * (docs/android.md, "Google in Settings").
+     */
+    @Test fun aSignInWaitingOnTheBrowserKeepsTheConnectionAndTheKeepStartsWhenItEnds() = runTest {
+        val phone = Phone(this)
+        phone.screen.started()
+        phone.greet()
+        phone.session.holdsWhileAway = true
+        phone.screen.stopped()
+        phone.pass(PhoneSession.AWAY_KEEP_MS * 4)
+        val first = phone.computers.single()
+        assertNull("Kept for two minutes while the sign-in waits", first.cancelled)
+        assertEquals(PhoneReach.InReach, phone.session.reach.value)
+
+        phone.session.holdsWhileAway = false
+        phone.pass(PhoneSession.AWAY_KEEP_MS - 1_000)
+        assertNull("The keep starts when the sign-in ends", first.cancelled)
+        phone.pass(1_000)
+        assertEquals(1001, first.cancelled)
+    }
+
     private enum class Step { Start, Stop, FewSeconds, Keep }
 
     /**
