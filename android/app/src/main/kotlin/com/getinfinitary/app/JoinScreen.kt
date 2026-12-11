@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -187,7 +189,12 @@ fun JoinScreen(home: PhoneHome) {
             // A link no route answered while Tailscale in this app was off may answer through it: turning it on joins again.
             if (failedTailscaleJoin != null && !tailscaleState.isRunning && !joining) {
                 Spacer(Modifier.size(PhoneTheme.space3))
-                PhoneButton(PhoneMessages.`phoneTailscaleTurnOnForJoin`(), primary = true, tag = "join-turn-on-tailscale", onClick = home::turnOnTailscaleForJoin)
+                // On a short screen the offer lands below the fold under the problem it answers, so it scrolls into view.
+                val offerInView = remember { BringIntoViewRequester() }
+                LaunchedEffect(Unit) { offerInView.bringIntoView() }
+                Box(Modifier.bringIntoViewRequester(offerInView)) {
+                    PhoneButton(PhoneMessages.`phoneTailscaleTurnOnForJoin`(), primary = true, tag = "join-turn-on-tailscale", onClick = home::turnOnTailscaleForJoin)
+                }
             }
         }
     }
