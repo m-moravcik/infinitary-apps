@@ -133,6 +133,7 @@ import { startHomeUpdateChecker } from "./update/homeUpdateChecker";
 import { homeOrgTelemetry } from "./usageReport/homeUsageReport";
 import { adoptBundledGit } from "./workspace/bundledGit";
 import { sshHostName } from "./workspace/sshHostName";
+import type { WorkspaceServiceOptions } from "./workspace/workspaceService";
 
 /**
  * The core composition root (daemon study D1,
@@ -277,11 +278,18 @@ export async function createServices(
     appPath: host.app.appDir,
   });
   const namingRule = () => runbooks.naming();
-  const workspace = homeCopyKeeper(paths, namingRule, knownHosts, (repoDir, taskId) =>
-    branchWorkGoesInto(
-      taskId ? tasks.get(taskId) : undefined,
-      repos.list().find((repo) => resolve(repo.path) === resolve(repoDir)),
-    ),
+  // Set once the forges exist: the account a git operation on a project's remote runs as.
+  let gitAccountOf: WorkspaceServiceOptions["gitAccountOf"] = () => undefined;
+  const workspace = homeCopyKeeper(
+    paths,
+    namingRule,
+    knownHosts,
+    (repoDir, taskId) =>
+      branchWorkGoesInto(
+        taskId ? tasks.get(taskId) : undefined,
+        repos.list().find((repo) => resolve(repo.path) === resolve(repoDir)),
+      ),
+    (repoDir, address) => gitAccountOf?.(repoDir, address),
   );
   const { settings, pluginRecords, runbooks, repos, fseventsdWatched } = await startHomeRunbooks({
     db,
@@ -310,6 +318,19 @@ export async function createServices(
   const forgeSignIns = forges.signIns;
   const forgeFor = forges.forgeFor;
   knownForgeHosts = () => forgeSignIns.knownHosts();
+  gitAccountOf = (repoDir, address) => {
+    const rows = forgeSignIns.accountsOn(address.host);
+    if (rows.length < 2) return undefined;
+    const repo = repos.list().find((entry) => resolve(entry.path) === resolve(repoDir));
+    const slot = forgeSignIns.accountFor(
+      address.host,
+      address.owner,
+      address.name,
+      repo?.forgeAccount ?? null,
+    );
+    const row = rows.find((entry) => entry.account === slot);
+    return row?.id ? { id: row.id, ...(row.login ? { login: row.login } : {}) } : undefined;
+  };
   // The host's one clock and one interval (P5, docs/architecture.md §17):
   // the watchdog, the idle ladder, the sweeps and the schedules register
   // on it, and the stores they compare against read its clock. Dev/e2e may

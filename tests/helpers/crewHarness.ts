@@ -260,8 +260,6 @@ type RecordUsageInput = {
 };
 
 export type SetupExtras = {
-  /** The account that serves a task's repository on a host signed in with several (docs/forge.md). */
-  forgeAccountOf?: import("@core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["forgeAccountOf"];
   /** The integrations a task reaches (docs/integrations.md); absent, none. */
   integrations?: import("@core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["integrations"];
   realRouter?: (
@@ -702,7 +700,6 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       : {}),
     ...(extras.accounts ? { accounts: extras.accounts } : {}),
     ...(extras.integrations ? { integrations: extras.integrations } : {}),
-    ...(extras.forgeAccountOf ? { forgeAccountOf: extras.forgeAccountOf } : {}),
     ...(extras.accountlessServes ? { accountlessServes: extras.accountlessServes } : {}),
     ...(extras.accountlessModels ? { accountlessModels: extras.accountlessModels } : {}),
     ...(extras.machines ? { machines: extras.machines } : {}),

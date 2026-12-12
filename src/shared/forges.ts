@@ -571,6 +571,13 @@ export function forgeSignInGate(host: string, account?: string): string {
   return account ? `forge-sign-in:${host}:${account}` : `forge-sign-in:${host}`;
 }
 
+/** The Settings row a card for one account lands on, by the host's number for the person. */
+export const FORGE_ACCOUNT_ITEM = "forge-account:";
+
+export function forgeAccountItem(host: string, id: string): string {
+  return `${FORGE_ACCOUNT_ITEM}${host}:${id}`;
+}
+
 export function forgeSignInCardId(host: string, deviceId?: string): string {
   return ["card-forge", host, deviceId].filter((part) => part !== undefined).join("-");
 }

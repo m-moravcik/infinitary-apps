@@ -289,11 +289,16 @@ describe("host cards", () => {
       "GitHub (bob)",
       1,
       {
-        account: true,
+        account: "2",
       },
     );
     expect(card.actions.map((action) => action.effect)).toEqual([
-      { kind: "open", target: "settings", section: "integrations" },
+      {
+        kind: "open",
+        target: "settings",
+        section: "integrations",
+        item: "forge-account:github.com:2",
+      },
     ]);
     expect(card.body).toContain("the other accounts keep working");
   });

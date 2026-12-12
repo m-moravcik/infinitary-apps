@@ -5,9 +5,8 @@ import { forgeSignInCardId, forgeSignInGate } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
-import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
+import { type ForgeAccountRef, ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import type { CrewCore } from "./crewCore";
-import type { ForgeAccountChoice } from "./crewSupervisorOptions";
 import { lostStepWords, type StartStep } from "./lostStarts";
 import { namedModelOf, namedModelWords } from "./namedModel";
 import { placedCutOffStartRefusal } from "./taskPlacement";
@@ -83,23 +82,10 @@ function readStartNotice(raw: string | null | undefined): string | undefined {
  * writes.
  */
 export class StartSettle {
-  /** The account a start's repository was served by when the start began, so a refusal holds behind that one. */
-  private readonly chosen = new Map<string, ForgeAccountChoice>();
-
   constructor(
     private readonly core: CrewCore,
     private readonly lostAt: ReadonlyMap<string, { step?: StartStep; device?: string }>,
   ) {}
-
-  /**
-   * Fixes the account serving the task's repository before git runs, so a default swapped, an
-   * override changed or an organization answer lapsing while it runs never moves the hold.
-   */
-  bindChoice(taskId: string): void {
-    const account = this.core.options.forgeAccountOf?.(taskId);
-    if (account) this.chosen.set(taskId, account);
-    else this.chosen.delete(taskId);
-  }
 
   /**
    * The one settle of a start that began no crewmate (INF-3307's audit,
@@ -111,7 +97,7 @@ export class StartSettle {
    */
   settleFailedStart(taskId: string, caught: unknown, machine: string, swept: boolean): void {
     if (caught instanceof ForgeAuthRequiredError) {
-      this.holdForSignIn(taskId, machine, caught.host, caught.place);
+      this.holdForSignIn(taskId, machine, caught.host, caught.place, caught.account);
       return;
     }
     this.core.options.tasks.starts.returnStart(taskId, {
@@ -128,9 +114,16 @@ export class StartSettle {
    * and the card asking for it goes up: on this computer the app's own
    * sign-in for `host`, on another that computer's own. Both a start
    * refused for it and an Automatic start no computer took for want of it
-   * (INF-9012) wait here, until the sign-in resumes them.
+   * (INF-9012) wait here, until the sign-in resumes them. `account` is the
+   * one the refused git operation ran as; without it the hold is the host's.
    */
-  holdForSignIn(taskId: string, machine: string, host: string, place: string): void {
+  holdForSignIn(
+    taskId: string,
+    machine: string,
+    host: string,
+    place: string,
+    account?: ForgeAccountRef,
+  ): void {
     if (machine !== LOCAL_MACHINE_ID) {
       this.core.placement.holdForDeviceForge(taskId, machine, host);
       const waiting = this.core.options.tasks.get(taskId);
@@ -140,12 +133,6 @@ export class StartSettle {
           host,
         });
     } else {
-      // The account the start was bound to; the live choice only where none was (a refusal that
-      // came from outside a start).
-      const bound = this.chosen.get(taskId);
-      this.chosen.delete(taskId);
-      const account =
-        bound?.host === host ? bound : this.core.options.forgeAccountOf?.(taskId, host);
       this.core.options.tasks.starts.returnStart(taskId, {
         kind: "held",
         gate: {
@@ -160,7 +147,7 @@ export class StartSettle {
         host,
         account?.login ? `${place} (${account.login})` : place,
         0,
-        { reauth: false, ...(account ? { account: true } : {}) },
+        { reauth: false, ...(account ? { account: account.id } : {}) },
       );
     }
     this.core.cards.scheduleBroadcast();

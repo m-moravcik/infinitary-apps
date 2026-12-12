@@ -586,11 +586,16 @@ export function startHomeForges(options: {
       // holds it, so a default swapped while the card is up never points it at someone else.
       const idOf = (forgeHost: string, account?: string) =>
         forgeSignIns.accountsOn(forgeHost).find((row) => row.account === account)?.id;
-      const cardIdOf = (forgeHost: string, account?: string) =>
-        forgeSignInCardId(
+      // Every card of a host with several accounts is the person's own, the default's included, so a
+      // default swapped while one is up never lets another person's recovery clear it.
+      const cardIdOf = (forgeHost: string, account?: string) => {
+        const id = idOf(forgeHost, account);
+        const many = forgeSignIns.accountsOn(forgeHost).length > 1;
+        return forgeSignInCardId(
           forgeHost,
-          account ? `account-${idOf(forgeHost, account) ?? account}` : undefined,
+          account ? `account-${id ?? account}` : many && id ? `account-${id}` : undefined,
         );
+      };
       const onSignInReady = (forgeHost: string, forgeName?: string, account?: string) => {
         supervisor.cards.hostCards.clearAuthDecisionCard(cardIdOf(forgeHost, account));
         // A task held behind this account's sign-in (even the default's) has its own card.
@@ -643,7 +648,9 @@ export function startHomeForges(options: {
             {
               cli: forgeSignIns.wayOf(change.host, change.account) === "cli",
               // Where a host has several accounts, signing in again is done on the account's own row, so it can never replace another person's.
-              ...(several ? { account: true } : {}),
+              ...(several && idOf(change.host, change.account)
+                ? { account: idOf(change.host, change.account) as string }
+                : {}),
             },
           );
         } else if (change.to === "ok") {

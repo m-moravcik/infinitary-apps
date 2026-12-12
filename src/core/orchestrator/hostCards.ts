@@ -10,6 +10,7 @@ import { NEEDS_REAUTH_CONSEQUENCE, restoreAccountEffect } from "@shared/credenti
 import { HERE } from "@shared/deviceNames";
 import { deviceForgeSignInBody } from "@shared/deviceSetup";
 import {
+  forgeAccountItem,
   forgeCliRefusedText,
   forgeRefusedText,
   forgeSignInTitle,
@@ -669,8 +670,8 @@ export function forgeSignInCard(
   options: {
     reauth?: boolean;
     cli?: boolean;
-    /** The card is for an account beyond the host's default: its sign-in is made in Integrations, on that account's own row. */
-    account?: boolean;
+    /** The host's number for the person the card is for: their sign-in is made in Integrations, on their own row. */
+    account?: string;
     there?: { deviceId: string; project: string; place: PlaceWords };
   } = {},
 ): HostCard {
@@ -697,9 +698,10 @@ export function forgeSignInCard(
     });
   }
   const reauth = options.reauth ?? true;
-  // An account's card, whether the host refused it or a task waits behind it, opens that account's own
-  // sign-in again in Integrations: a host-wide sign-in from here could replace the default.
-  if (options.account)
+  // An account's card, whether the host refused it or a task waits behind it, lands on that account's
+  // own row in Integrations, where its sign-in again is offered even when the host still answers:
+  // a host-wide sign-in from here could replace the default.
+  if (options.account !== undefined)
     return hostCard({
       id,
       title: forgeSignInTitle(name, reauth),
@@ -712,7 +714,12 @@ export function forgeSignInCard(
           id: "sign-in",
           label: INTEGRATIONS_WORDS.open,
           variant: "primary",
-          effect: { kind: "open", target: "settings", section: "integrations" },
+          effect: {
+            kind: "open",
+            target: "settings",
+            section: "integrations",
+            item: forgeAccountItem(host, options.account),
+          },
         },
       ],
     });

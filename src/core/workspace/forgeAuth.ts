@@ -1,6 +1,16 @@
 import { forgeOf, forgePlace, GITHUB_COM, type KnownForgeHost } from "@shared/forge";
 import { signInHost, signsInTo } from "@shared/forgeKinds";
 
+/** The person a git operation was run as: the host's number for them, and their login for words. */
+export type ForgeAccountRef = { id: string; login?: string };
+
+/** A git failure carries the account its operation ran as, so the refusal names that account and no later guess. */
+export function taggedWithAccount<T>(caught: T, account: ForgeAccountRef | undefined): T {
+  if (account && caught && typeof caught === "object")
+    (caught as { forgeAccount?: ForgeAccountRef }).forgeAccount = account;
+  return caught;
+}
+
 /** A host refusal that the app's own sign-in for that host can recover. */
 export class ForgeAuthRequiredError extends Error {
   constructor(
@@ -9,6 +19,8 @@ export class ForgeAuthRequiredError extends Error {
     readonly host: string = GITHUB_COM,
     /** The person's word for it: "GitHub", or the host's own address. */
     readonly place: string = "GitHub",
+    /** The account the refused operation ran as; absent when the host has one or none was chosen. */
+    readonly account?: ForgeAccountRef,
   ) {
     super(message);
     this.name = "ForgeAuthRequiredError";
@@ -40,7 +52,7 @@ export function forgeAuthRequired(
     !known.some((entry) => entry.host === where.host && entry.kind === where.kind)
   )
     return undefined;
-  const failure = caught as { stderr?: unknown; message?: unknown };
+  const failure = caught as { stderr?: unknown; message?: unknown; forgeAccount?: ForgeAccountRef };
   const message = [failure?.stderr, failure?.message]
     .filter((part): part is string => typeof part === "string")
     .join("\n");
@@ -58,5 +70,6 @@ export function forgeAuthRequired(
     `${place} requires sign-in to fetch this project.`,
     where.host,
     place,
+    failure.forgeAccount,
   );
 }

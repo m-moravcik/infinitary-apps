@@ -80,7 +80,14 @@ if [ -f "$dir/$host/copies" ] && [ -n "$repo" ]; then
   case $common in
     */.git) main=${common%/.git} ;;
   esac
-  for key in "$top" "$main"; do
+  # A task's worktree names the registered checkout it was made from, which an adopted linked
+  # checkout makes neither its own top directory nor the main checkout.
+  pinned=
+  gitdir=$(git rev-parse --absolute-git-dir 2>/dev/null)
+  if [ -n "$gitdir" ] && [ -f "$gitdir/infinitary-checkout" ]; then
+    pinned=$(head -n 1 "$gitdir/infinitary-checkout")
+  fi
+  for key in "$pinned" "$top" "$main"; do
     [ -n "$key" ] || continue
     hit=$(KEY=$key awk -F '\t' '
       function norm(p) {
@@ -152,6 +159,9 @@ elif [ -n "$want" ]; then
     account=
   fi
 fi
+
+# A swap of the default account that was not finished leaves the host half moved: no account answers.
+[ -f "$dir/$host/swap.journal" ] && exit 1
 
 file=$dir/$host/sign-in.json
 if [ -n "$account" ]; then

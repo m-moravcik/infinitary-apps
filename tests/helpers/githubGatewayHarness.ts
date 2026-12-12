@@ -389,6 +389,8 @@ export async function fixture(
     directions?: Pick<StandingDirections, "standing">;
     /** The account number a forge signs as when several accounts share the host; absent means one account. */
     actorNow?: () => string;
+    /** Collects each account the forge was bound to sign a send as, with the requests the server had seen by then. */
+    bound?: { id: string; requestsBefore: number }[];
     beforeValidationWrite?: (
       taskId: string,
       request: string,
@@ -654,7 +656,10 @@ export async function fixture(
     // A prototype copy keeps the forge's methods and adds only the account it signs as.
     forgeFor: () =>
       options.actorNow
-        ? Object.assign(Object.create(forge), { actor: options.actorNow, bindActor: () => {} })
+        ? Object.assign(Object.create(forge), {
+            actor: options.actorNow,
+            bindActor: (id: string) => options.bound?.push({ id, requestsBefore: seen.length }),
+          })
         : forge,
     accountForge: (host = "github.com") =>
       new GitHubForge(

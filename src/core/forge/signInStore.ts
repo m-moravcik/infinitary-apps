@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+  accessSync,
   appendFileSync,
   chmodSync,
+  constants,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -143,6 +145,7 @@ export class ForgeSignInStore {
 
   /** The accounts beyond a host's default that have a sign-in file, oldest first. */
   accounts(host: string): string[] {
+    if (this.unfinished(host)) return [];
     const dir = join(this.dirFor(host), ACCOUNTS_DIR);
     if (!existsSync(dir)) return [];
     return readdirSync(dir, { withFileTypes: true })
@@ -240,11 +243,10 @@ export class ForgeSignInStore {
       // a target it cannot place or remove after it has already moved another file.
       for (const target of [...place.map(([, to]) => to), ...remove])
         if (!this.reachable(hostDir, target)) throw new Error(`${target} cannot be replaced.`);
-      writeJournal(join(hostDir, SWAP_JOURNAL), {
-        place,
-        remove,
-        drop: [this.dirFor(host, account), staging],
-      });
+      const drop = [this.dirFor(host, account), staging];
+      for (const dir of drop)
+        if (!this.droppable(dir)) throw new Error(`${dir} cannot be removed.`);
+      writeJournal(join(hostDir, SWAP_JOURNAL), { place, remove, drop });
     } catch (caught) {
       rmSync(staging, { recursive: true, force: true });
       throw caught;
@@ -252,12 +254,32 @@ export class ForgeSignInStore {
     this.recover(host);
   }
 
+  /**
+   * A swap whose journal is still on disk is not finished: the host serves no sign-in (here, and
+   * to git, whose helper refuses while the journal stands) until `recover` completes it, so no
+   * half-moved pair is ever read.
+   */
+  private unfinished(host: string): boolean {
+    return existsSync(join(this.dirFor(host), SWAP_JOURNAL));
+  }
+
   /** A file or nothing at `target`, under folders (or nothing) all the way up to the host's own. */
   private reachable(hostDir: string, target: string): boolean {
     if (existsSync(target) && !statSync(target).isFile()) return false;
-    for (let up = dirname(target); up.startsWith(`${hostDir}${sep}`); up = dirname(up))
-      if (existsSync(up) && !statSync(up).isDirectory()) return false;
-    return true;
+    let nearest: string | undefined;
+    for (let up = dirname(target); up.startsWith(`${hostDir}${sep}`); up = dirname(up)) {
+      if (existsSync(up)) {
+        if (!statSync(up).isDirectory()) return false;
+        nearest ??= up;
+      }
+    }
+    // Placing or removing a file changes the nearest folder that exists.
+    return nearest === undefined || writable(nearest);
+  }
+
+  /** A folder the journal drops can be removed: it and the folder holding it take changes. */
+  private droppable(dir: string): boolean {
+    return !existsSync(dir) || (writable(dir) && writable(dirname(dir)));
   }
 
   /** Finishes a swap a stop interrupted: forward when its journal is written, else the staging is cleared. */
@@ -384,6 +406,7 @@ export class ForgeSignInStore {
 
   /** The sign-in, nothing when there is none, `unreadable` when the file is there but broken. */
   read(host: string, account?: string): ForgeSignInRecord | "unreadable" | undefined {
+    if (this.unfinished(host)) return undefined;
     const file = join(this.dirFor(host, account), SIGN_IN_FILE);
     if (!existsSync(file)) return undefined;
     try {
@@ -569,6 +592,15 @@ export class ForgeSignInStore {
 }
 
 /** Whether a file is there: true where it cannot be told, so an unreadable record is never read as none. */
+function writable(dir: string): boolean {
+  try {
+    accessSync(dir, constants.W_OK | constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function filePresent(path: string): boolean {
   try {
     return statSync(path, { throwIfNoEntry: false }) !== undefined;

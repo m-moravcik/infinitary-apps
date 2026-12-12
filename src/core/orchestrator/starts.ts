@@ -418,7 +418,6 @@ export class CrewStarts {
     if (this.core.tasks.has(taskId)) {
       throw new Error(`Task ${taskId} already has a running crewmate.`);
     }
-    this.settle.bindChoice(taskId);
     const crewmate = this.core.sessions.nameCrewmate();
     const record = this.core.options.tasks.get(taskId);
     if (record && TaskService.isClosed(record))

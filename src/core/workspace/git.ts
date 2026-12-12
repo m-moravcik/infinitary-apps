@@ -1,8 +1,17 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { appendFile, open, readFile, realpath, rename, rm, stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import {
+  appendFile,
+  open,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { cutText } from "@shared/textCut";
 import { RENAMED_FROM_LIMIT, UNPUSHED_LIMIT, type Unpushed } from "@shared/workCopies";
@@ -128,6 +137,21 @@ export async function preserveWorktreeRemotes(
       continue;
     await inheritWorktreeRemotes(repo, dir, remote, branch);
   }
+}
+
+/** The file in a linked worktree's own git folder that names the registered checkout it was made from. */
+export const CHECKOUT_PIN = "infinitary-checkout";
+
+/**
+ * Records which registered checkout a task's worktree was made from, in the worktree's own git
+ * folder (git removes it with the worktree). The credential helper reads it, because a worktree
+ * of an adopted linked checkout is neither that checkout's top directory nor the common
+ * directory's main checkout, and so could not otherwise be told from another project's.
+ */
+export async function pinWorktreeCheckout(repo: string, dir: string): Promise<void> {
+  const gitDir = await git(dir, ["rev-parse", "--absolute-git-dir"]);
+  const where = await realpath(repo).catch(() => resolve(repo));
+  await writeFile(join(gitDir, CHECKOUT_PIN), `${where.replaceAll("\\", "/")}\n`);
 }
 
 /** Bind a task's default fetch/push to its own remote, supported by system Git 2.43. */

@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -583,6 +584,50 @@ describe("a swap a stop interrupted", () => {
       expect(existsSync(join(host, "accounts.swap"))).toBe(false);
     }
   });
+
+  // A parent that takes no changes lets the files move and then stops the account's folder being
+  // dropped, so the swap is refused before it begins rather than finished halfway.
+  it.skipIf(process.getuid?.() === 0)(
+    "refuses a swap whose source folder cannot be dropped, before any file moves",
+    () => {
+      for (const act of ["makeDefault", "promote"] as const) {
+        const { store, host } = twoAccounts(`infinitary-swap-undroppable-${act}-`);
+        const accounts = join(host, "accounts");
+        chmodSync(accounts, 0o500);
+        try {
+          expect(() => store[act]("github.com", "200")).toThrow();
+        } finally {
+          chmodSync(accounts, 0o700);
+        }
+        expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
+        expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
+        expect(existsSync(join(host, "swap.journal"))).toBe(false);
+        expect(existsSync(join(host, "accounts.swap"))).toBe(false);
+      }
+    },
+  );
+
+  it.skipIf(process.getuid?.() === 0)(
+    "serves no sign-in on a host whose journaled swap cannot be finished, and finishes it once it can",
+    () => {
+      const { root, store, host } = twoAccounts("infinitary-swap-withheld-");
+      const { kept } = journaled(store, host);
+      mkdirSync(kept, { recursive: true });
+      const accounts = join(host, "accounts");
+      chmodSync(accounts, 0o500);
+      try {
+        new ForgeSignInStore(root).recoverAll();
+        // The files were placed and the source folder could not be dropped: nothing is served.
+        expect(store.read("github.com")).toBeUndefined();
+        expect(store.accounts("github.com")).toEqual([]);
+        expect(store.hosts()).toContain("github.com");
+      } finally {
+        chmodSync(accounts, 0o700);
+      }
+      new ForgeSignInStore(root).recoverAll();
+      expectSwapped(store, host);
+    },
+  );
 
   it("opens every other host when one host's interrupted swap cannot be finished", () => {
     const { root, store, host } = twoAccounts("infinitary-swap-isolated-");

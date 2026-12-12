@@ -15,6 +15,7 @@ import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { ForgeSignInStore } from "./forge";
 import { configureBundledGit, configureGitSignIn, hostEnv } from "./hostEnv";
 import { resolveBundledGit } from "./workspace/bundledGit";
+import { pinWorktreeCheckout } from "./workspace/git";
 
 /**
  * Git that never prompts, and answers GitHub only with the app's own
@@ -397,6 +398,69 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     host.auths.length = 0;
     await lsRemote(host.port, globalConfig, home, "pexelo-sk/other", byAlice);
     expect(host.auths.map((auth) => auth.split(":")[1])).toEqual(["gho_pexelo"]);
+  }, 20_000);
+
+  it("answers a task's worktree as the registered checkout it was made from, even when that checkout is another project's linked worktree, and nobody while a swap is unfinished", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const name = "127.0.0.1";
+    store.write(name, {
+      token: "gho_alice",
+      scopes: [],
+      login: "alice",
+      userId: "100",
+      createdAt: 1,
+    });
+    store.write(
+      name,
+      { token: "gho_pexelo", scopes: [], login: "pexelo-sk", userId: "200", createdAt: 2 },
+      "200",
+    );
+    const identity = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@example.test",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@example.test",
+      GIT_CONFIG_GLOBAL: "/dev/null",
+    };
+    const git = (cwd: string, ...args: string[]) =>
+      execFileSync("git", args, { cwd, env: identity, stdio: "pipe" });
+    // One repository, its main checkout registered to the default account and a linked checkout of
+    // it, adopted as a second project, registered to the other account on the same remote address.
+    const main = realpathSync(scratchDir("infinitary-git-main-"));
+    git(main, "init", "--quiet", "-b", "main");
+    git(main, "commit", "--quiet", "--allow-empty", "-m", "first");
+    const adopted = join(realpathSync(home), "adopted");
+    git(main, "worktree", "add", "--quiet", adopted, "-b", "adopted");
+    const task = join(realpathSync(home), "task");
+    git(adopted, "worktree", "add", "--quiet", task, "-b", "task");
+    store.setCopies(
+      name,
+      new Map([
+        [main, { account: ".", addresses: ["acme/tool"] }],
+        [adopted, { account: "200", addresses: ["acme/tool"] }],
+      ]),
+    );
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    const passwordIn = async (cwd: string) => {
+      host.auths.length = 0;
+      await lsRemote(host.port, globalConfig, home, "acme/tool", cwd);
+      return host.auths.map((auth) => auth.split(":")[1]);
+    };
+    expect(await passwordIn(adopted)).toEqual(["gho_pexelo"]);
+    expect(await passwordIn(main)).toEqual(["gho_alice"]);
+    await pinWorktreeCheckout(adopted, task);
+    expect(await passwordIn(task)).toEqual(["gho_pexelo"]);
+    // A swap that began and could not finish leaves the host half moved: git is answered by no one.
+    writeFileSync(join(store.root, name, "swap.journal"), "{}");
+    expect(await passwordIn(task)).toEqual([]);
   }, 20_000);
 
   it("answers as a promoted GitHub CLI account by its own login and number, whoever the CLI has active", async () => {

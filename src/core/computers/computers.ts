@@ -32,7 +32,11 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { copyKeeper } from "../workspace/copyKeeper";
 import { REMOTE_TIMEOUT_MS } from "../workspace/git";
-import type { WorkspacePaths, WorkspaceService } from "../workspace/workspaceService";
+import type {
+  WorkspacePaths,
+  WorkspaceService,
+  WorkspaceServiceOptions,
+} from "../workspace/workspaceService";
 import type { ComputerCopiesSide } from "./copies";
 import { type DeviceComputerOptions, deviceComputer } from "./deviceComputer";
 import { type HomeComputerOptions, homeComputer } from "./homeComputer";
@@ -281,6 +285,7 @@ export function homeCopyKeeper(
   namingRule: () => NamingRule | null,
   knownHosts: () => readonly KnownForgeHost[],
   workingBranch?: (repoDir: string, taskId?: string) => string | null | undefined,
+  gitAccountOf?: WorkspaceServiceOptions["gitAccountOf"],
 ): WorkspaceService {
   return copyKeeper(paths, {
     namingRule,
@@ -288,6 +293,7 @@ export function homeCopyKeeper(
     pool: {},
     fetchTimeoutMs: REMOTE_TIMEOUT_MS,
     ...(workingBranch ? { workingBranch } : {}),
+    ...(gitAccountOf ? { gitAccountOf } : {}),
   });
 }
 

@@ -23,12 +23,17 @@ import { PERSONAL_WORKSPACE_NAME } from "../paths";
 import { openInMemoryDatabase } from "../storage/db";
 import { ProjectStore } from "../storage/projectStore";
 import { SettingsStore } from "../storage/settingsStore";
+import { cloneProject } from "./clone";
 import { APP_GIT_IDENTITY, git } from "./git";
 import { RepoRegistry } from "./repoRegistry";
 import { seedProject } from "./seedProject";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
+vi.mock("./clone", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./clone")>();
+  return { ...actual, cloneProject: vi.fn(actual.cloneProject) };
+});
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
@@ -129,6 +134,25 @@ describe("RepoRegistry.setup initial history", () => {
       ),
     ).toBeUndefined();
     expect(await registry.accounts.forAddress(HTTPS, "github.com", "", "")).toBeUndefined();
+  });
+
+  // INA-3: a pasted link follows the owner rule; a project already holding the address never lends
+  // its pick, and the new project stays Automatic.
+  it("clones a pasted link as the owner rule's account, whatever a project holding that address picked, and saves no pick", async () => {
+    const { repo: holder } = await registry.setup({ kind: "init", name: "holder" });
+    registry.accounts.setCheck(() => true);
+    registry.configure(holder.id, { origin: HTTPS, forgeAccount: "100" });
+    registry.accounts.setAutomatic(async () => "200");
+    const asked: (Record<string, string> | undefined)[] = [];
+    vi.mocked(cloneProject).mockImplementationOnce(async (_origin, dir, options) => {
+      asked.push(options.env);
+      execFileSync("git", ["init", "-q", dir]);
+      return { empty: true };
+    });
+    const { repo } = await registry.setup({ kind: "clone", origin: HTTPS, name: "pasted" });
+    expect(asked).toEqual([{ INFINITARY_GIT_ACCOUNT: "200" }]);
+    expect(registry.get(repo.id)?.forgeAccount).toBeUndefined();
+    expect(registry.get(holder.id)?.forgeAccount).toBe("100");
   });
 
   it("checks a pick against the host a new address gives, and drops it when the host changes", async () => {

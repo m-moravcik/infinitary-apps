@@ -114,9 +114,11 @@ describe("the GitHub gateway for an unsafe data reader", () => {
     expect(seen).toHaveLength(0);
   });
 
-  it("sends a kept write when the account that asked still signs it", async () => {
+  it("sends a kept write when the account that asked still signs it, bound to that account before the request leaves", async () => {
+    const bound: { id: string; requestsBefore: number }[] = [];
     const { service, writeAs, seen, presentReaderAsk, tasks } = await fixture({
       actorNow: () => "100",
+      bound,
     });
     const comment = {
       method: "POST" as const,
@@ -126,6 +128,7 @@ describe("the GitHub gateway for an unsafe data reader", () => {
     await writeAs("task-reader").run(comment);
     const [ask] = presentReaderAsk.mock.calls.map(([, kept]) => kept.id as string);
 
+    const before = seen.length;
     const sent = await service.sendTaken(
       "task-reader",
       tasks.delivery.takeWriteAsk("task-reader", ask ?? ""),
@@ -134,6 +137,8 @@ describe("the GitHub gateway for an unsafe data reader", () => {
 
     expect(sent.ok).toBe(true);
     expect(seen.map(({ method, path }) => `${method} ${path}`)).toContain(`POST ${comment.path}`);
+    // The approved person's number is what the send is bound to, before the server sees the POST.
+    expect(bound).toEqual([{ id: "100", requestsBefore: before }]);
   });
 
   // INF-7712's approved plan, part 5: a reword takes the place of the

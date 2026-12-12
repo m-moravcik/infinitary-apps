@@ -294,14 +294,6 @@ export type AccountAttachment = {
   activateOneActive?(toAccountKey: string, fromAccountKey?: string): Promise<boolean>;
 };
 
-/** The verified account a task's repository is served by on its host. */
-export type ForgeAccountChoice = {
-  host: string;
-  slot: string | undefined;
-  id: string;
-  login: string | null;
-};
-
 export type CrewSupervisorOptions = {
   /**
    * The rules a repository's own files declare, for a merge card's line on
@@ -460,13 +452,6 @@ export type CrewSupervisorOptions = {
    * in tests that open sessions with no real git, the shell carries none.
    */
   commitName?: (cwd: string, taskId: string) => Promise<CommitName>;
-  /**
-   * The account that serves a task's repository on a host signed in with several, so a start git
-   * refused holds behind that account's sign-in and no other's: `slot` is where its files are now
-   * (absent for the default), `id` the host's number for the person. Absent where the host has one,
-   * or where `host` is not the repository's. Without `host`, the repository's own.
-   */
-  forgeAccountOf?: (taskId: string, host?: string) => ForgeAccountChoice | undefined;
   workspace: WorkspaceService;
   repos: RepoRegistry;
   /** Resolve a project's contribution destination before starting code work, on either computer. */

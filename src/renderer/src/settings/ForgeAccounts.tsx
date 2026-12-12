@@ -1,7 +1,14 @@
-import { accountOrderKey, FORGE_SECTION_WORDS, type ForgeSignInView } from "@shared/forges";
+import {
+  accountOrderKey,
+  FORGE_ACCOUNT_ITEM,
+  FORGE_SECTION_WORDS,
+  type ForgeSignInView,
+} from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useShellStore } from "../app/store";
 import { Badge, Button } from "../design";
+import { focusWithRing } from "../design/focus";
 import { CommitIdentity } from "./CommitIdentity";
 import { forgeRowView, KeyAside } from "./ForgeSection";
 
@@ -32,6 +39,28 @@ export function ForgeAccounts({
   const [keying, setKeying] = useState(false);
   const [keyingAgain, setKeyingAgain] = useState<string | undefined>();
   const server = accounts[0]?.server;
+  // A card for one account lands on that person's row, where signing in again is offered even
+  // while the host's own answer is healthy: git can refuse a credential the host's API accepts.
+  const landed = useShellStore((s) =>
+    s.settingsItem?.section === "integrations" &&
+    s.settingsItem.item.startsWith(`${FORGE_ACCOUNT_ITEM}${host}:`)
+      ? s.settingsItem.item.slice(`${FORGE_ACCOUNT_ITEM}${host}:`.length)
+      : null,
+  );
+  const [repair, setRepair] = useState<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (landed === null || !accounts.some((row) => row.id === landed)) return;
+    useShellStore.getState().clearSettingsItem();
+    setRepair(landed);
+  }, [landed, accounts]);
+  useEffect(() => {
+    if (repair === null) return;
+    const row = list.current?.querySelector<HTMLElement>(`li[data-forge-account-id="${repair}"]`);
+    row?.scrollIntoView?.({ block: "nearest" });
+    const again = row?.querySelector<HTMLElement>("[data-forge-account-sign-in-again]");
+    if (again) focusWithRing(again);
+  }, [repair]);
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setProblem(null);
@@ -58,33 +87,43 @@ export function ForgeAccounts({
   return (
     <div className="fm-connect-aside fm-forges-aside" data-forge-accounts={host}>
       {accounts.length > 1 && (
-        <ul className="fm-forges-accounts" aria-label={m.settingsIntegrationsAddAccount()}>
+        <ul
+          ref={list}
+          className="fm-forges-accounts"
+          aria-label={m.settingsIntegrationsAddAccount()}
+        >
           {accounts.map((row, index) => (
-            <li key={row.account ?? "default"} data-forge-account={row.account ?? ""}>
+            <li
+              key={row.account ?? "default"}
+              data-forge-account={row.account ?? ""}
+              data-forge-account-id={row.id ?? ""}
+            >
               <span className="fm-forges-name">{row.login ?? row.account ?? row.name}</span>{" "}
               <span className="fm-forges-sub" data-forge-account-state={row.state}>
                 {forgeRowView(row).label}
               </span>{" "}
-              {forgeRowView(row).reauth && (addable || !!server) && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    !addable && server && row.way !== "cli"
-                      ? setKeyingAgain(accountOrderKey(row))
-                      : startSignIn(() =>
-                          window.infinitary.forges.account({
-                            kind: "add-code",
-                            host,
-                            account: accountOrderKey(row),
-                          }),
-                        )
-                  }
-                >
-                  {m.settingsIntegrationsSignInAgain()}
-                </Button>
-              )}
+              {(forgeRowView(row).reauth || (row.id !== undefined && row.id === repair)) &&
+                (addable || !!server) && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    data-forge-account-sign-in-again=""
+                    disabled={busy}
+                    onClick={() =>
+                      !addable && server && row.way !== "cli"
+                        ? setKeyingAgain(accountOrderKey(row))
+                        : startSignIn(() =>
+                            window.infinitary.forges.account({
+                              kind: "add-code",
+                              host,
+                              account: accountOrderKey(row),
+                            }),
+                          )
+                    }
+                  >
+                    {m.settingsIntegrationsSignInAgain()}
+                  </Button>
+                )}
               {index === 0 ? (
                 <Badge tone="outline">{m.settingsIntegrationsDefaultAccount()}</Badge>
               ) : (
