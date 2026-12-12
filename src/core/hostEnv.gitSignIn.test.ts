@@ -1,5 +1,5 @@
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -198,6 +198,44 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await passwordFor("acme/tool")).toContain("gho_pexelo");
     expect(await passwordFor("alice/notes")).toEqual(["gho_alice"]);
     expect(await passwordFor("other/thing")).toEqual(["gho_alice"]);
+  });
+
+  it("answers as a promoted GitHub CLI account by its own login and number, whoever the CLI has active", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const name = "127.0.0.1";
+    // A stand-in for GitHub CLI: bob is its active user; a token answers `api user` as the person it
+    // belongs to, read from GH_TOKEN as the program does on *.ghe.com.
+    const program = join(home, "gh");
+    writeFileSync(
+      program,
+      [
+        "#!/bin/sh",
+        'case "$1 $2" in',
+        '  "auth token") user=bob; while [ $# -gt 0 ]; do [ "$1" = --user ] && user=$2; shift; done; echo "gho_cli_$user" ;;',
+        '  "api user") case "$GH_TOKEN" in gho_cli_alice) echo 100 ;; gho_cli_bob) echo 200 ;; esac ;;',
+        "esac",
+        "",
+      ].join("\n"),
+    );
+    chmodSync(program, 0o755);
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const cli = { way: "cli" as const, program, scopes: [], createdAt: 1 };
+    store.write(name, { ...cli, login: "alice", userId: "100" });
+    store.write(name, { ...cli, login: "bob", userId: "200" }, "200");
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+    });
+    await lsRemote(host.port, globalConfig, home, "alice/notes");
+    expect(host.auths.map((auth) => auth.split(":")[1])).toEqual(["gho_cli_alice"]);
+
+    // A credential that belongs to another person than the account's number is never handed to Git.
+    store.write(name, { ...cli, login: "bob", userId: "100" });
+    host.auths.length = 0;
+    await lsRemote(host.port, globalConfig, home, "alice/notes");
+    expect(host.auths).toEqual([]);
   });
 
   // Clone, fetch and push each go out as the repository's own account, a promoted default included,

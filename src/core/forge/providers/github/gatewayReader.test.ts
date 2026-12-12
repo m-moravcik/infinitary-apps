@@ -114,6 +114,28 @@ describe("the GitHub gateway for an unsafe data reader", () => {
     expect(seen).toHaveLength(0);
   });
 
+  it("sends a kept write when the account that asked still signs it", async () => {
+    const { service, writeAs, seen, presentReaderAsk, tasks } = await fixture({
+      actorNow: () => "100",
+    });
+    const comment = {
+      method: "POST" as const,
+      path: "/repos/octo/meter/issues/1/comments",
+      body: '{"body":"Thanks, we can reproduce this."}',
+    };
+    await writeAs("task-reader").run(comment);
+    const [ask] = presentReaderAsk.mock.calls.map(([, kept]) => kept.id as string);
+
+    const sent = await service.sendTaken(
+      "task-reader",
+      tasks.delivery.takeWriteAsk("task-reader", ask ?? ""),
+      "once",
+    );
+
+    expect(sent.ok).toBe(true);
+    expect(seen.map(({ method, path }) => `${method} ${path}`)).toContain(`POST ${comment.path}`);
+  });
+
   // INF-7712's approved plan, part 5: a reword takes the place of the
   // waiting row it names, and is refused for anything but that row's call.
   it("keeps a reword in the place of the waiting write it names, and refuses any other", async () => {
