@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "5e3946ed0339e309"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -71,6 +71,12 @@ Si des comptes sont limités à certains projets, **Ajouter un projet** les affi
 ## Votre connexion GitHub, GitLab ou Bitbucket {#your-github-gitlab-or-bitbucket-sign-in}
 
 Pour cloner un projet et proposer ses changements, Infinitary utilise votre connexion à GitHub, GitLab ou Bitbucket.
+
+Si vous utilisez plusieurs comptes GitHub, par exemple un compte personnel et un compte d'organisation, ajoutez le second dans **Réglages → Intégrations** avec **Ajouter un autre compte**, avec un code ou via GitHub CLI.
+Chaque projet utilise le compte dont l'identifiant est le propriétaire de son dépôt, ou l'unique compte qui appartient à son organisation, et sinon votre premier compte.
+Lorsque deux comptes ou plus sont connectés, les réglages d'un projet affichent un choix de compte, où vous pouvez attribuer un compte à ce projet.
+Git, les pull requests et le nom des commits de ce projet utilisent alors ce compte.
+Dans **Réglages → Intégrations**, vous pouvez définir un autre compte par défaut, déconnecter un compte ou lui donner sa propre **identité des commits**.
 
 Si vous n’êtes pas connecté quand vous appuyez sur **Dépôt GitHub**, **Dépôt GitLab** ou **Dépôt Bitbucket**, la ligne affiche **Se connecter à GitHub**, **Se connecter à GitLab** ou **Se connecter à Bitbucket** au lieu de vos projets.
 Ce bouton ouvre **Réglages → Intégrations**, où se trouvent vos connexions ; voir [Intégrations](/fr/integrations/).

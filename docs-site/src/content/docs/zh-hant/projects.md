@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "5e3946ed0339e309"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -71,6 +71,12 @@ description: 如何把專案加入 Infinitary、在一個專案裡放進多個�
 ## 你在 GitHub、GitLab 或 Bitbucket 的登入 {#your-github-gitlab-or-bitbucket-sign-in}
 
 要複製專案並提出它的變更，Infinitary 會使用你在 GitHub、GitLab 或 Bitbucket 的登入。
+
+如果你使用多個 GitHub 帳戶，例如一個個人帳戶和一個組織帳戶，請在**設定 → 整合**中用**新增另一個帳戶**新增第二個，可透過代碼或 GitHub CLI。
+每個專案使用登入名稱與其儲存庫擁有者相同的帳戶，或屬於其組織的唯一帳戶，否則使用你的第一個帳戶。
+當有兩個或更多帳戶已登入時，專案設定會顯示帳戶選擇，你可以為該專案固定一個帳戶。
+該專案的 Git、拉取請求和提交姓名隨後都會使用該帳戶。
+在**設定 → 整合**中，你可以將另一個帳戶設為預設、登出某個帳戶，或為它設定專屬的**提交身分**。
 
 如果你按下 **GitHub 存放庫**、**GitLab 存放庫** 或 **Bitbucket 存放庫** 時還沒有登入，這一列會顯示 **登入 GitHub**、**登入 GitLab** 或 **登入 Bitbucket**，而不是你的專案。
 這個按鈕會打開 **設定 → 整合**，你的登入都在那裡；請參閱[整合](/zh-hant/integrations/)。

@@ -144213,6 +144213,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${name} actions`;
   }
+  function settingsIntegrationsAddAccount() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة حساب آخر`;
+      case "de":
+        return `Weiteres Konto hinzufügen`;
+      case "es":
+        return `Añadir otra cuenta`;
+      case "fr":
+        return `Ajouter un autre compte`;
+      case "ja":
+        return `別のアカウントを追加`;
+      case "ko":
+        return `다른 계정 추가`;
+      case "pt-BR":
+        return `Adicionar outra conta`;
+      case "ru":
+        return `Добавить другой аккаунт`;
+      case "vi":
+        return `Thêm tài khoản khác`;
+      case "zh-Hans":
+        return `添加另一个账户`;
+      case "zh-Hant":
+        return `新增另一個帳戶`;
+      case "en-XA":
+        return `[Åðð áñöţĥéŕ áççöûñţ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Add another account‬`;
+    }
+    return `Add another account`;
+  }
   function settingsIntegrationsAs(input2) {
     const account = input2.account;
     switch (currentLanguage()) {
@@ -144495,6 +144526,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Data`;
   }
+  function settingsIntegrationsDefaultAccount() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتراضي`;
+      case "de":
+        return `Standard`;
+      case "es":
+        return `Predeterminada`;
+      case "fr":
+        return `Par défaut`;
+      case "ja":
+        return `既定`;
+      case "ko":
+        return `기본`;
+      case "pt-BR":
+        return `Padrão`;
+      case "ru":
+        return `Основной`;
+      case "vi":
+        return `Mặc định`;
+      case "zh-Hans":
+        return `默认`;
+      case "zh-Hant":
+        return `預設`;
+      case "en-XA":
+        return `[Ðéƒáûļţ ~~~]`;
+      case "ar-XB":
+        return `‮Default‬`;
+    }
+    return `Default`;
+  }
   function settingsIntegrationsIntro() {
     switch (currentLanguage()) {
       case "ar":
@@ -144525,6 +144587,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮What your first mate and your crew can reach outside your projects. Each row is one connection, signed in as you.‬`;
     }
     return `What your first mate and your crew can reach outside your projects. Each row is one connection, signed in as you.`;
+  }
+  function settingsIntegrationsMakeDefault() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جعله افتراضيًا`;
+      case "de":
+        return `Zum Standard machen`;
+      case "es":
+        return `Hacer predeterminada`;
+      case "fr":
+        return `Définir par défaut`;
+      case "ja":
+        return `既定にする`;
+      case "ko":
+        return `기본으로 설정`;
+      case "pt-BR":
+        return `Tornar padrão`;
+      case "ru":
+        return `Сделать основным`;
+      case "vi":
+        return `Đặt làm mặc định`;
+      case "zh-Hans":
+        return `设为默认`;
+      case "zh-Hant":
+        return `設為預設`;
+      case "en-XA":
+        return `[Ṁáķé ðéƒáûļţ ~~~~]`;
+      case "ar-XB":
+        return `‮Make default‬`;
+    }
+    return `Make default`;
   }
   function settingsIntegrationsMcpAdd() {
     switch (currentLanguage()) {
@@ -159801,6 +159894,101 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Use default‬`;
     }
     return `Use default`;
+  }
+  function settingsProjectsForgeAccount(input2) {
+    const host = input2.host;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حساب ${host}`;
+      case "de":
+        return `${host}-Konto`;
+      case "es":
+        return `Cuenta de ${host}`;
+      case "fr":
+        return `Compte ${host}`;
+      case "ja":
+        return `${host} のアカウント`;
+      case "ko":
+        return `${host} 계정`;
+      case "pt-BR":
+        return `Conta do ${host}`;
+      case "ru":
+        return `Аккаунт ${host}`;
+      case "vi":
+        return `Tài khoản ${host}`;
+      case "zh-Hans":
+        return `${host} 账户`;
+      case "zh-Hant":
+        return `${host} 帳戶`;
+      case "en-XA":
+        return `[${host} áççöûñţ ~~~]`;
+      case "ar-XB":
+        return `${host}‮ account‬`;
+    }
+    return `${host} account`;
+  }
+  function settingsProjectsForgeAccountAutomatic(input2) {
+    const login = input2.login;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تلقائي (${login})`;
+      case "de":
+        return `Automatisch (${login})`;
+      case "es":
+        return `Automático (${login})`;
+      case "fr":
+        return `Automatique (${login})`;
+      case "ja":
+        return `自動 (${login})`;
+      case "ko":
+        return `자동 (${login})`;
+      case "pt-BR":
+        return `Automático (${login})`;
+      case "ru":
+        return `Автоматически (${login})`;
+      case "vi":
+        return `Tự động (${login})`;
+      case "zh-Hans":
+        return `自动（${login}）`;
+      case "zh-Hant":
+        return `自動（${login}）`;
+      case "en-XA":
+        return `[Åûţöɱáţîç (${login}) ~~~~]`;
+      case "ar-XB":
+        return `‮Automatic (‬${login}‮)‬`;
+    }
+    return `Automatic (${login})`;
+  }
+  function settingsProjectsForgeAccountDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحساب المسجَّل الدخول الذي يستخدمه هذا المستودع لطلبات السحب والفحوص وgit. يختار الخيار التلقائي الحساب الذي يحمل اسم مالك المستودع، وإلا فالحساب الافتراضي.`;
+      case "de":
+        return `Welches angemeldete Konto dieses Repository für Pull Requests, Checks und Git verwendet. Automatisch wählt das Konto mit dem Namen des Repository-Eigentümers, sonst das Standardkonto.`;
+      case "es":
+        return `Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git. Automático elige la cuenta que se llama como el propietario del repositorio y, si no hay, la cuenta predeterminada.`;
+      case "fr":
+        return `Le compte connecté que ce dépôt utilise pour les pull requests, les vérifications et git. Automatique choisit le compte nommé comme le propriétaire du dépôt, sinon le compte par défaut.`;
+      case "ja":
+        return `このリポジトリがプルリクエスト、チェック、git に使うサインイン済みのアカウントです。自動では、リポジトリの所有者と同じ名前のアカウントを選び、なければ既定のアカウントを使います。`;
+      case "ko":
+        return `이 저장소가 풀 리퀘스트, 검사, git에 사용하는 로그인된 계정입니다. 자동은 저장소 소유자와 이름이 같은 계정을 고르고, 없으면 기본 계정을 씁니다.`;
+      case "pt-BR":
+        return `Qual conta conectada este repositório usa para pull requests, verificações e git. Automático escolhe a conta com o nome do proprietário do repositório e, na falta dela, a conta padrão.`;
+      case "ru":
+        return `Какой вошедший аккаунт этот репозиторий использует для pull request, проверок и git. Автоматически выбирается аккаунт с именем владельца репозитория, иначе аккаунт по умолчанию.`;
+      case "vi":
+        return `Tài khoản đã đăng nhập mà kho mã này dùng cho pull request, kiểm tra và git. Tự động chọn tài khoản trùng tên với chủ sở hữu kho, nếu không có thì dùng tài khoản mặc định.`;
+      case "zh-Hans":
+        return `此仓库在拉取请求、检查和 git 中使用的已登录账户。自动会选择与仓库所有者同名的账户，没有则使用默认账户。`;
+      case "zh-Hant":
+        return `此儲存庫在拉取請求、檢查和 git 中使用的已登入帳戶。自動會選擇與儲存庫擁有者同名的帳戶，沒有則使用預設帳戶。`;
+      case "en-XA":
+        return `[Ŵĥîçĥ šîĝñéð-îñ áççöûñţ ţĥîš ŕéþöšîţöŕý ûšéš ƒöŕ þûļļ ŕéǫûéšţš, çĥéçķš áñð ĝîţ. Åûţöɱáţîç þîçķš ţĥé áççöûñţ ñáɱéð ļîķé ţĥé ŕéþöšîţöŕý'š öŵñéŕ, éļšé ţĥé ðéƒáûļţ áççöûñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Which signed-in account this repository uses for pull requests, checks and git. Automatic picks the account named like the repository's owner, else the default account.‬`;
+    }
+    return `Which signed-in account this repository uses for pull requests, checks and git. Automatic picks the account named like the repository's owner, else the default account.`;
   }
   function settingsProjectsGroupNameDescription(input2) {
     const key = input2.key;
@@ -215504,6 +215692,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsImageGenerationSaveFailed,
     settingsIntegrationsActionCount,
     settingsIntegrationsActionsLabel,
+    settingsIntegrationsAddAccount,
     settingsIntegrationsAs,
     settingsIntegrationsAskerLine,
     settingsIntegrationsCheckNow,
@@ -215513,7 +215702,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsIntegrationsCommandTitle,
     settingsIntegrationsCopying,
     settingsIntegrationsData,
+    settingsIntegrationsDefaultAccount,
     settingsIntegrationsIntro,
+    settingsIntegrationsMakeDefault,
     settingsIntegrationsMcpAdd,
     settingsIntegrationsPauseDetail,
     settingsIntegrationsPaused,
@@ -215981,6 +216172,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsFolderPickerFailed,
     settingsProjectsFolderSave,
     settingsProjectsFolderUseDefault,
+    settingsProjectsForgeAccount,
+    settingsProjectsForgeAccountAutomatic,
+    settingsProjectsForgeAccountDescription,
     settingsProjectsGroupNameDescription,
     settingsProjectsIntro,
     settingsProjectsLabel,
@@ -221591,6 +221785,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsImageGenerationSaveFailed": [],
     "settingsIntegrationsActionCount": ["count"],
     "settingsIntegrationsActionsLabel": ["name"],
+    "settingsIntegrationsAddAccount": [],
     "settingsIntegrationsAs": ["account"],
     "settingsIntegrationsAskerLine": ["asker"],
     "settingsIntegrationsCheckNow": [],
@@ -221600,7 +221795,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsIntegrationsCommandTitle": [],
     "settingsIntegrationsCopying": [],
     "settingsIntegrationsData": [],
+    "settingsIntegrationsDefaultAccount": [],
     "settingsIntegrationsIntro": [],
+    "settingsIntegrationsMakeDefault": [],
     "settingsIntegrationsMcpAdd": [],
     "settingsIntegrationsPauseDetail": [],
     "settingsIntegrationsPaused": [],
@@ -222068,6 +222265,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsFolderPickerFailed": [],
     "settingsProjectsFolderSave": [],
     "settingsProjectsFolderUseDefault": [],
+    "settingsProjectsForgeAccount": ["host"],
+    "settingsProjectsForgeAccountAutomatic": ["login"],
+    "settingsProjectsForgeAccountDescription": [],
     "settingsProjectsGroupNameDescription": ["key"],
     "settingsProjectsIntro": [],
     "settingsProjectsLabel": [],
@@ -241210,6 +241410,8 @@ ${startersHtml()}`;
     host: string().min(1).max(253),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: string().min(1).max(64),
+    /** Another account on the host, by its id (its lower-case login); absent for the host's default account. */
+    account: string().min(1).max(100).optional(),
     /** Who the host says the person is; null until it has answered once. */
     login: string().max(100).nullable(),
     state: forgeSignInStateSchema,
@@ -241274,7 +241476,9 @@ ${startersHtml()}`;
   const forgeKeySignInSchema = object({
     kind: string().min(1).max(32),
     address: string().min(1).max(2e3),
-    key: string().min(1).max(1024)
+    key: string().min(1).max(1024),
+    /** Keep this sign-in beside the host's others as another account, rather than replacing the default. */
+    addAccount: boolean().optional()
   }).strict();
   const forgeBrowserSignInSchema = object({
     kind: string().min(1).max(32),
@@ -241313,6 +241517,36 @@ ${startersHtml()}`;
       host: string().max(253).nullable()
     }).strict()
   ]);
+  discriminatedUnion("kind", [
+    object({ kind: literal("add-code"), host: string().min(1).max(253) }).strict(),
+    object({ kind: literal("add-key"), input: forgeKeySignInSchema }).strict(),
+    object({
+      kind: literal("add-cli"),
+      host: string().min(1).max(253),
+      /** The GitHub CLI account to keep, by login; none asks for the one it has active. */
+      user: string().min(1).max(100).optional()
+    }).strict(),
+    object({ kind: literal("cli-users"), host: string().min(1).max(253) }).strict(),
+    object({
+      kind: literal("make-default"),
+      host: string().min(1).max(253),
+      account: string().min(1).max(100)
+    }).strict(),
+    object({
+      kind: literal("sign-out"),
+      host: string().min(1).max(253),
+      /** Absent signs out the default, and the oldest other account takes its place. */
+      account: string().min(1).max(100).optional()
+    }).strict(),
+    object({
+      kind: literal("commit-identity"),
+      host: string().min(1).max(253),
+      account: string().min(1).max(100).optional(),
+      identity: commitIdentitySchema.nullable(),
+      revision: string().length(64)
+    }).strict()
+  ]);
+  object({ users: array(string().max(100)) }).strict();
   const FORGE_HOST_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
   const forgeChangeRowSchema = object({
     host: string().min(1).max(253),
@@ -242251,10 +242485,16 @@ ${startersHtml()}`;
      * is brought up to date with, and is offered onto. Null clears it, and
      * an empty setting keeps the host's default branch.
      */
-    workingBranch: workingBranchSchema.nullable().optional()
+    workingBranch: workingBranchSchema.nullable().optional(),
+    /**
+     * Settings → Projects' GitHub account (docs/forge.md, "Several accounts on
+     * one host"): the signed-in account, by its id (its lower-case login),
+     * that serves this repository; null returns to the automatic choice.
+     */
+    forgeAccount: string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/).nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
+    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -242349,6 +242589,8 @@ ${startersHtml()}`;
      * offered onto; absent, the host's default branch.
      */
     workingBranch: workingBranchSchema.optional(),
+    /** The signed-in account the repository itself picked to serve it, by id; absent for the automatic choice. */
+    forgeAccount: string().max(100).optional(),
     /**
      * Whether a runbook that is on at the home offers batched pull requests,
      * so the project may newly choose them (`deliveryChoices`); absent from an

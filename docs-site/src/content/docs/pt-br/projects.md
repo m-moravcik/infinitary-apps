@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "5e3946ed0339e309"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -71,6 +71,12 @@ Se houver contas limitadas a projetos selecionados, **Adicionar projeto** as lis
 ## Seu login do GitHub, do GitLab ou do Bitbucket {#your-github-gitlab-or-bitbucket-sign-in}
 
 Para clonar um projeto e oferecer as mudanças dele, o Infinitary usa seu login do GitHub, do GitLab ou do Bitbucket.
+
+Se você usa mais de uma conta do GitHub, como uma pessoal e outra de uma organização, adicione a segunda em **Configurações → Integrações** com **Adicionar outra conta**, com um código ou pelo GitHub CLI.
+Cada projeto usa a conta cujo login é o dono do repositório, ou a única conta que pertence à organização dele, e caso contrário a sua primeira conta.
+Quando duas ou mais contas estão conectadas, as configurações de um projeto mostram uma escolha de conta, em que você pode fixar uma conta para esse projeto.
+O Git, os pull requests e o nome dos commits desse projeto passam então a usar essa conta.
+Em **Configurações → Integrações** você pode tornar outra conta a padrão, sair de uma conta ou dar a ela sua própria **identidade dos commits**.
 
 Se você não tiver feito login quando pressionar **Repositório do GitHub**, **Repositório do GitLab** ou **Repositório do Bitbucket**, a linha mostra **Fazer login no GitHub**, **Fazer login no GitLab** ou **Fazer login no Bitbucket** em vez dos seus projetos.
 Esse botão abre **Ajustes → Integrações**, onde ficam seus logins; veja [Integrações](/pt-br/integrations/).

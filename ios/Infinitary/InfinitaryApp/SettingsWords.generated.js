@@ -22805,6 +22805,8 @@ ${events}` : prompt;
     host: string().min(1).max(253),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: string().min(1).max(64),
+    /** Another account on the host, by its id (its lower-case login); absent for the host's default account. */
+    account: string().min(1).max(100).optional(),
     /** Who the host says the person is; null until it has answered once. */
     login: string().max(100).nullable(),
     state: forgeSignInStateSchema,
@@ -22869,7 +22871,9 @@ ${events}` : prompt;
   const forgeKeySignInSchema = object({
     kind: string().min(1).max(32),
     address: string().min(1).max(2e3),
-    key: string().min(1).max(1024)
+    key: string().min(1).max(1024),
+    /** Keep this sign-in beside the host's others as another account, rather than replacing the default. */
+    addAccount: boolean().optional()
   }).strict();
   const forgeBrowserSignInSchema = object({
     kind: string().min(1).max(32),
@@ -22908,6 +22912,36 @@ ${events}` : prompt;
       host: string().max(253).nullable()
     }).strict()
   ]);
+  discriminatedUnion("kind", [
+    object({ kind: literal("add-code"), host: string().min(1).max(253) }).strict(),
+    object({ kind: literal("add-key"), input: forgeKeySignInSchema }).strict(),
+    object({
+      kind: literal("add-cli"),
+      host: string().min(1).max(253),
+      /** The GitHub CLI account to keep, by login; none asks for the one it has active. */
+      user: string().min(1).max(100).optional()
+    }).strict(),
+    object({ kind: literal("cli-users"), host: string().min(1).max(253) }).strict(),
+    object({
+      kind: literal("make-default"),
+      host: string().min(1).max(253),
+      account: string().min(1).max(100)
+    }).strict(),
+    object({
+      kind: literal("sign-out"),
+      host: string().min(1).max(253),
+      /** Absent signs out the default, and the oldest other account takes its place. */
+      account: string().min(1).max(100).optional()
+    }).strict(),
+    object({
+      kind: literal("commit-identity"),
+      host: string().min(1).max(253),
+      account: string().min(1).max(100).optional(),
+      identity: commitIdentitySchema.nullable(),
+      revision: string().length(64)
+    }).strict()
+  ]);
+  object({ users: array(string().max(100)) }).strict();
   const FORGE_HOST_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
   const forgeChangeRowSchema = object({
     host: string().min(1).max(253),
@@ -23810,10 +23844,16 @@ ${events}` : prompt;
      * is brought up to date with, and is offered onto. Null clears it, and
      * an empty setting keeps the host's default branch.
      */
-    workingBranch: workingBranchSchema.nullable().optional()
+    workingBranch: workingBranchSchema.nullable().optional(),
+    /**
+     * Settings → Projects' GitHub account (docs/forge.md, "Several accounts on
+     * one host"): the signed-in account, by its id (its lower-case login),
+     * that serves this repository; null returns to the automatic choice.
+     */
+    forgeAccount: string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/).nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
+    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -23908,6 +23948,8 @@ ${events}` : prompt;
      * offered onto; absent, the host's default branch.
      */
     workingBranch: workingBranchSchema.optional(),
+    /** The signed-in account the repository itself picked to serve it, by id; absent for the automatic choice. */
+    forgeAccount: string().max(100).optional(),
     /**
      * Whether a runbook that is on at the home offers batched pull requests,
      * so the project may newly choose them (`deliveryChoices`); absent from an

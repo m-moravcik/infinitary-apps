@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "5e3946ed0339e309"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -71,6 +71,12 @@ description: Infinitary에 프로젝트를 추가하고, 한 프로젝트에 저
 ## GitHub, GitLab, Bitbucket 로그인 {#your-github-gitlab-or-bitbucket-sign-in}
 
 프로젝트를 복제하고 변경을 올리려고 Infinitary는 GitHub, GitLab, Bitbucket 로그인을 써요.
+
+개인 계정과 조직 계정처럼 GitHub 계정을 둘 이상 쓴다면 **설정 → 통합**에서 **다른 계정 추가**로 두 번째 계정을 코드나 GitHub CLI로 추가하세요.
+각 프로젝트는 저장소 소유자의 로그인과 같은 계정이나 해당 조직에 속한 하나뿐인 계정을 쓰고, 그렇지 않으면 첫 번째 계정을 씁니다.
+계정 둘 이상이 로그인되어 있으면 프로젝트 설정에 계정 선택이 나타나고, 그 프로젝트에 계정 하나를 고정할 수 있습니다.
+그러면 그 프로젝트의 Git, 풀 리퀘스트, 커밋 이름이 그 계정을 사용합니다.
+**설정 → 통합**에서는 다른 계정을 기본으로 설정하거나, 계정을 로그아웃하거나, 계정별 **커밋 작성자 정보**를 정할 수 있습니다.
 
 **GitHub 저장소**, **GitLab 저장소**, **Bitbucket 저장소**를 눌렀을 때 로그인되어 있지 않으면, 그 줄에 프로젝트 대신 **GitHub에 로그인**, **GitLab에 로그인**, **Bitbucket에 로그인**이 보여요.
 그 버튼은 로그인 정보가 있는 **설정 → 연동**을 열어요. [연동](/ko/integrations/)을 보세요.
