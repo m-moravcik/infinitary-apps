@@ -116,12 +116,7 @@ export class StartSettle {
    * refused for it and an Automatic start no computer took for want of it
    * (INF-9012) wait here, until the sign-in resumes them.
    */
-  holdForSignIn(
-    taskId: string,
-    machine: string,
-    host: string,
-    place: string,
-  ): void {
+  holdForSignIn(taskId: string, machine: string, host: string, place: string): void {
     if (machine !== LOCAL_MACHINE_ID) {
       this.core.placement.holdForDeviceForge(taskId, machine, host);
       const waiting = this.core.options.tasks.get(taskId);
