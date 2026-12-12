@@ -306,7 +306,7 @@ A sign-in kept before the number was known sits in a folder named by its lower-c
 `ForgeSignInStore` (`signInStore.ts`) is the only writer.
 A sign-in for a person already kept (`sameAccount`: the same number, else the same login) renews that account, and signing in again on an account refuses a different person; a new login added with `add` becomes another account; without `add` it replaces the default.
 Making an account the default, and signing out the default, swap two accounts' files in one step the store finishes forward only: both accounts' `sign-in.json` and `commit-identity.json` are copied into `accounts.swap/`, a check that every place they go to can take a file is made, and then `swap.journal` is written once (the one point of completion).
-  Before the journal a stop leaves both sign-ins as they were and the start clears the staging; from it on the start finishes the rest, each step a rename of a still-staged file, so no step is made twice and the pair of sign-ins and their commit names is never half swapped.
+Before the journal a stop leaves both sign-ins as they were and the start clears the staging; from it on the start finishes the rest, each step a rename of a still-staged file, so no step is made twice and the pair of sign-ins and their commit names is never half swapped.
 Signing out the default promotes the oldest account that can be read by the same step, the old default's files dropped with it.
 An account asked of GitHub CLI by name keeps its login as `cliUser`, so it is asked for that user's token wherever its file ends up, a promoted default included; on a host with several accounts the host is asked who GitHub CLI's token is, and a token for another person is refused.
 

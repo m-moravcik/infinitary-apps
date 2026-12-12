@@ -97,15 +97,7 @@ export class StartSettle {
    */
   settleFailedStart(taskId: string, caught: unknown, machine: string, swept: boolean): void {
     if (caught instanceof ForgeAuthRequiredError) {
-      this.holdForSignIn(
-        taskId,
-        machine,
-        caught.host,
-        caught.place,
-        machine === LOCAL_MACHINE_ID
-          ? this.core.options.forgeAccountOf?.(taskId, caught.host)
-          : undefined,
-      );
+      this.holdForSignIn(taskId, machine, caught.host, caught.place);
       return;
     }
     this.core.options.tasks.starts.returnStart(taskId, {
@@ -129,8 +121,6 @@ export class StartSettle {
     machine: string,
     host: string,
     place: string,
-    /** On this computer where the host has several accounts: the one that serves the task's repository. */
-    account?: { slot: string | undefined; id: string; login: string | null },
   ): void {
     if (machine !== LOCAL_MACHINE_ID) {
       this.core.placement.holdForDeviceForge(taskId, machine, host);
@@ -141,6 +131,8 @@ export class StartSettle {
           host,
         });
     } else {
+      // Where the host has several accounts here, the one that serves the task's repository.
+      const account = this.core.options.forgeAccountOf?.(taskId, host);
       this.core.options.tasks.starts.returnStart(taskId, {
         kind: "held",
         gate: {
