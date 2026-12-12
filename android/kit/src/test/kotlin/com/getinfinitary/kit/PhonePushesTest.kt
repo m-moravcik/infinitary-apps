@@ -173,6 +173,7 @@ class PhonePushesTest {
      */
     @Test fun aTokenOrGrantHandedToAProcessStartedInTheBackgroundStillAsksAndLetters() = runTest {
         val outside = Outside(PhonePushHeld(listOf(studio), token = "fcm:" + "b2xkLXRva2Vu".repeat(8), grant = grant(20)))
+        outside.token = token
         PhonePushes(outside.effects).tokenArrived(token)
         val (path, ask) = outside.posted.single()
         assertEquals(PhonePushes.REGISTER, path)
@@ -182,7 +183,10 @@ class PhonePushesTest {
         PhonePushes(outside.effects).grantArrived(grant)
         val (letterPath, letter) = outside.posted.last()
         assertEquals(PhonePushes.LETTER, letterPath)
-        assertEquals(grant, PhonePushSeal.openLetter(letter["sealed"].text!!, studio.key)!!["grant"].text)
+        // Review INF-12205 F13: a second fresh process gets the grant, and the letter pairs it with the token it was made for.
+        val renewed = PhonePushSeal.openLetter(letter["sealed"].text!!, studio.key)!!
+        assertEquals(listOf(token, grant), listOf(renewed["token"].text, renewed["grant"].text))
+        assertEquals(token, outside.held!!.token)
     }
 
     @Test fun forgettingAComputerLeavesItAStopLetterAndLetsGoOfTheTokenWithTheLast() = runTest {

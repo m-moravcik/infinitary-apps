@@ -128,11 +128,15 @@ class PhonePushes(private val effects: PhonePushEffects) {
         if (needsGrant(held, token)) askRelay() else { handOver(); writeLetters() }
     }
 
-    /** The relay's grant arrived through FCM: it is kept and handed on, and each kept computer gets a renew letter. */
+    /**
+     * The relay's grant arrived through FCM: it is kept and handed on, and each kept computer gets a renew letter. A
+     * process FCM started for the grant holds no token of its own, and the kept one may predate the token the grant was
+     * made for, so it reads FCM's current token before falling back to the kept one.
+     */
     suspend fun grantArrived(grant: String) {
         if (_permission.value == null) refresh()
         val start = keep() ?: return
-        val named = askedFor ?: token ?: start.token ?: return
+        val named = askedFor ?: token ?: effects.token()?.takeIf(PhonePushSeal::isToken) ?: start.token ?: return
         if (!commit(start.copy(token = named, grant = grant))) return
         askedFor = null
         handOver()
