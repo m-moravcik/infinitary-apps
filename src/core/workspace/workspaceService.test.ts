@@ -9,6 +9,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { BATCH_BRANCH_PREFIX } from "@shared/batches";
 import { describe, expect, it, vi } from "vitest";
@@ -1578,5 +1580,42 @@ describe("landTaskWork (forge-agnostic local landing)", () => {
       );
       expect(await git(task.repoDir, ["rev-parse", "main"])).toBe(main);
     });
+  });
+});
+
+// INA-3: where a host holds several accounts, the account a git operation runs as is read once
+// and reaches git's credential helper in that process's own environment.
+describe("the account a fetch runs as", () => {
+  it("hands git the account chosen for the project's remote, and nothing where none is chosen", async () => {
+    const challenge = createServer((_req, res) => {
+      res.writeHead(401, { "WWW-Authenticate": 'Basic realm="git"' }).end();
+    });
+    await new Promise<void>((done) => challenge.listen(0, "127.0.0.1", done));
+    try {
+      const host = `127.0.0.1:${(challenge.address() as AddressInfo).port}`;
+      const seen = join(scratchDir("infinitary-ws-account-"), "seen");
+      const asked: unknown[] = [];
+      const userData = scratchDir("infinitary-ws-");
+      const workspace = new WorkspaceService(appPathsFor(userData), {
+        namingRule: () => BUNDLED_NAMING,
+        knownHosts: () => [{ host: "127.0.0.1", kind: "github" }],
+        gitAccountOf: (_repo, address) => {
+          asked.push(address);
+          return { id: "200", login: "pexelo-sk" };
+        },
+      });
+      const repo = await workspace.ensureDefaultRepo();
+      await git(repo, ["remote", "add", "origin", `http://${host}/acme/tool.git`]);
+      await git(repo, [
+        "config",
+        "credential.helper",
+        `!f() { echo "$INFINITARY_GIT_ACCOUNT" >> "${seen}"; }; f`,
+      ]);
+      await workspace.createTaskWorktree("abcd1234");
+      expect(asked[0]).toEqual({ host: "127.0.0.1", owner: "acme", name: "tool" });
+      expect(readFileSync(seen, "utf8").split("\n").filter(Boolean)[0]).toBe("200");
+    } finally {
+      challenge.close();
+    }
   });
 });
