@@ -17,6 +17,7 @@ import type { FirstmateAgentOptions } from "../orchestrator/firstmateAgent";
 import type { AppPaths } from "../paths";
 import type { TrackingStore } from "../releaseTracking";
 import type { TaskService } from "../tasks/taskService";
+import type { GitAccountOf } from "../workspace/gitAccount";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { createAccountChoice, ORGANIZATIONS_REFRESH_MS } from "./accountChoice";
 import { type Forge, ForgeError, type ForgeLocation } from "./forge";
@@ -61,6 +62,8 @@ export type HomeForges = {
   signIns: ForgeSignIns;
   /** Each project's forge, by its host's kind; a kind with none here is a plain Git host. */
   forgeFor: ReturnType<typeof createForgeResolver>;
+  /** The account a git operation on `owner/name` from a working copy runs as; undefined where its host has one account. */
+  gitAccountOf: GitAccountOf;
   /** A host's own GitHub or GitLab, with no project: what the gateway reads and writes as the account. */
   accountForge: (host?: string, account?: string) => Forge;
   /**
@@ -510,6 +513,13 @@ export function startHomeForges(options: {
   return {
     signIns: forgeSignIns,
     forgeFor,
+    gitAccountOf: (repoDir, address) => {
+      const rows = forgeSignIns.accountsOn(address.host);
+      if (rows.length < 2) return undefined;
+      const slot = accountChoice.accountForCopy(address.host, repoDir, address.owner, address.name);
+      const row = rows.find((entry) => entry.account === slot);
+      return row?.id ? { id: row.id, ...(row.login ? { login: row.login } : {}) } : undefined;
+    },
     accountForge: (forgeHost = GITHUB_COM, account) => {
       const kind =
         changeRequestHostAt(forgeHost)?.kind ??
@@ -656,7 +666,14 @@ export function startHomeForges(options: {
         } else if (change.to === "ok") {
           onSignInReady(change.host, change.name, change.account);
         } else if (change.to === "none") {
-          supervisor.cards.hostCards.clearAuthDecisionCard(cardId);
+          if (change.person)
+            for (const id of cardsAfterSignOut(
+              change.host,
+              change.person,
+              forgeSignIns.accountsOn(change.host).length,
+            ))
+              supervisor.cards.hostCards.clearAuthDecisionCard(id);
+          else supervisor.cards.hostCards.clearAuthDecisionCard(cardId);
         }
         if (change.account) return;
         if (change.host === GITHUB_COM && change.to === "ok") void starRead.read();
@@ -680,6 +697,17 @@ export function startHomeForges(options: {
       setInterval(() => onAccountsChanged(), ORGANIZATIONS_REFRESH_MS).unref();
     },
   };
+}
+
+/**
+ * The cards a sign-out takes down. The accounts have already moved, so the slot no longer names who
+ * left: the card that goes is the leaving person's own, and the host's own card only once no one remains.
+ */
+export function cardsAfterSignOut(host: string, person: string, remaining: number): string[] {
+  return [
+    forgeSignInCardId(host, `account-${person}`),
+    ...(remaining === 0 ? [forgeSignInCardId(host)] : []),
+  ];
 }
 
 /**

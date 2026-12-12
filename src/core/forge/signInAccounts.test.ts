@@ -13,6 +13,7 @@ import { join } from "node:path";
 import type { ForgesView } from "@shared/forges";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { cardsAfterSignOut } from "./homeForges";
 import {
   chooseAccount,
   commitIdentityRevision,
@@ -373,6 +374,45 @@ describe("signing out the default", () => {
   });
 });
 
+describe("a default's sign-out names who left", () => {
+  // INA-3: the accounts have moved by the time a card is taken down, so the change itself says who left.
+  it("carries the leaving person's number, not the number of whoever takes the default's place", async () => {
+    const root = join(scratchDir("infinitary-signout-person-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write("github.com", record("tok_alice", "alice", "100"));
+    store.write("github.com", record("tok_bob", "bob", "200"), "200");
+    const changes: { person?: string; account?: string; to: string }[] = [];
+    const signIns = new ForgeSignIns({
+      store,
+      providers: [github({ token: "tok_alice" })],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => 1_000,
+      onHealthChange: (change) => changes.push(change),
+    });
+    await signIns.checkNow("github.com");
+    changes.length = 0;
+    signIns.signOut("github.com");
+    expect(changes.filter((change) => change.to === "none")).toEqual([
+      expect.objectContaining({ person: "100" }),
+    ]);
+    expect(cardsAfterSignOut("github.com", "100", 1)).toEqual([
+      "card-forge-github.com-account-100",
+    ]);
+    expect(cardsAfterSignOut("github.com", "100", 0)).toEqual([
+      "card-forge-github.com-account-100",
+      "card-forge-github.com",
+    ]);
+  });
+});
+
 /**
  * The captain's pick "Use stable IDs and keep saved overrides" (#585): an
  * account is the host's number for the person, so a renamed login keeps its
@@ -621,6 +661,40 @@ describe("a swap a stop interrupted", () => {
         expect(store.read("github.com")).toBeUndefined();
         expect(store.accounts("github.com")).toEqual([]);
         expect(store.hosts()).toContain("github.com");
+      } finally {
+        chmodSync(accounts, 0o700);
+      }
+      new ForgeSignInStore(root).recoverAll();
+      expectSwapped(store, host);
+    },
+  );
+
+  // INA-3: an unfinished swap is unavailable for changes, not signed out: its journal and staged
+  // copies are all that recover the two accounts it was moving.
+  it.skipIf(process.getuid?.() === 0)(
+    "refuses to sign in, sign out or edit on a host whose swap is unfinished, keeping what recovers it",
+    () => {
+      const { root, store, host } = twoAccounts("infinitary-swap-refuses-");
+      const { kept } = journaled(store, host);
+      mkdirSync(kept, { recursive: true });
+      const accounts = join(host, "accounts");
+      chmodSync(accounts, 0o500);
+      try {
+        const signIns = new ForgeSignIns({
+          store: new ForgeSignInStore(root),
+          providers: [github({ token: "tok_alice" })],
+          projectsOn: () => 0,
+          push: () => {},
+          now: () => 1_000,
+        });
+        expect(() => signIns.signOut("github.com")).toThrow(/unfinished/);
+        expect(() => signIns.signOut("github.com", "200")).toThrow(/unfinished/);
+        expect(() => signIns.makeDefault("github.com", "200")).toThrow();
+        expect(() =>
+          store.replace("github.com", { token: "tok_new", scopes: [], createdAt: 2 }),
+        ).toThrow(/unfinished/);
+        expect(existsSync(join(host, "swap.journal"))).toBe(true);
+        expect(existsSync(join(host, "accounts.swap"))).toBe(true);
       } finally {
         chmodSync(accounts, 0o700);
       }

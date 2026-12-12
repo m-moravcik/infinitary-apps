@@ -219,6 +219,8 @@ export type ForgeHealthChange = {
   name: string;
   from: ForgeSignInState | "none";
   to: ForgeSignInState | "none";
+  /** The host's number for the person the change is about, read before a sign-out moved any account. */
+  person?: string;
 };
 
 type Health = { state: ForgeSignInState; login: string | null };
@@ -819,6 +821,8 @@ export class ForgeSignIns {
     record: ForgeSignInRecord,
     again?: string,
   ): { account: string | undefined; before: ForgeSignInState | "none" } | undefined {
+    // An unfinished switch serves no one, so this host is neither empty nor replaceable.
+    if (!this.options.store.settled(host)) return undefined;
     if (again !== undefined) {
       // `.` is the host's default account, whichever person holds it now; `#<number>` names the
       // person by the host's number, wherever that account sits now (a default swapped meanwhile).
@@ -876,6 +880,8 @@ export class ForgeSignIns {
   signOut(host: string, account?: string): void {
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
     const before = this.health.get(slot(host, account))?.state ?? "none";
+    const leaving = this.options.store.read(host, account);
+    const person = leaving && leaving !== "unreadable" ? leaving.userId : undefined;
     const others = this.options.store.accounts(host);
     if (account === undefined && others.length > 0) {
       // The default goes and the oldest account that remains takes its place,
@@ -906,7 +912,7 @@ export class ForgeSignIns {
     }
     this.ended = null;
     this.record(host, before, "none", "signed out", account);
-    this.changed(host, before, "none", account);
+    this.changed(host, before, "none", account, person);
     this.pushView();
   }
 
@@ -1437,11 +1443,13 @@ export class ForgeSignIns {
     from: ForgeSignInState | "none",
     to: ForgeSignInState | "none",
     account?: string,
+    person?: string,
   ): void {
     if (from === to) return;
     this.options.onHealthChange?.({
       host,
       ...(account ? { account } : {}),
+      ...(person ? { person } : {}),
       name: this.provider(host)?.name ?? host,
       from,
       to,

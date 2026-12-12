@@ -168,6 +168,7 @@ export class ForgeSignInStore {
    */
   makeDefault(host: string, account: string): void {
     this.recover(host);
+    this.requireSettled(host);
     const incoming = this.read(host, account);
     const outgoing = this.read(host);
     if (!incoming || incoming === "unreadable")
@@ -192,6 +193,7 @@ export class ForgeSignInStore {
    */
   promote(host: string, account: string): void {
     this.recover(host);
+    this.requireSettled(host);
     const incoming = this.read(host, account);
     if (!incoming || incoming === "unreadable")
       throw new Error(`No readable account ${account} on ${host}.`);
@@ -261,6 +263,26 @@ export class ForgeSignInStore {
    */
   private unfinished(host: string): boolean {
     return existsSync(join(this.dirFor(host), SWAP_JOURNAL));
+  }
+
+  /**
+   * Whether the host holds no unfinished swap, after one more try at finishing it. A host that does
+   * serves no one, and nothing may be signed in, out or edited on it: its journal and staged copies
+   * are all that recovers the two accounts a swap was moving.
+   */
+  settled(host: string): boolean {
+    if (!this.unfinished(host)) return true;
+    try {
+      this.recover(host);
+    } catch {
+      // Still blocked: the host stays withheld.
+    }
+    return !this.unfinished(host);
+  }
+
+  private requireSettled(host: string): void {
+    if (!this.settled(host))
+      throw new Error(`The switch of ${host}'s default account is unfinished.`);
   }
 
   /** A file or nothing at `target`, under folders (or nothing) all the way up to the host's own. */
@@ -483,6 +505,7 @@ export class ForgeSignInStore {
     expected: string,
     account?: string,
   ): void {
+    this.requireSettled(host);
     const record = this.read(host, account);
     if (!record || record === "unreadable" || commitIdentityRevision(record) !== expected)
       throw new Error(
@@ -502,6 +525,7 @@ export class ForgeSignInStore {
   }
 
   replace(host: string, record: ForgeSignInRecord, account?: string): void {
+    this.requireSettled(host);
     const previous = this.read(host, account);
     const sameOwner = previous && previous !== "unreadable" && sameAccount(previous, record);
     // A new sign-in invalidates outstanding editor and health reads, even when
@@ -559,6 +583,7 @@ export class ForgeSignInStore {
 
   /** Delete the default account's own files, keeping the host's accounts and routes. */
   removeDefaultFiles(host: string): void {
+    this.requireSettled(host);
     const dir = this.dirFor(host);
     rmSync(join(dir, SIGN_IN_FILE), { force: true });
     rmSync(join(dir, COMMIT_IDENTITY_FILE), { force: true });
@@ -570,6 +595,7 @@ export class ForgeSignInStore {
    * that signs a default out first promotes the next account (`signOut`).
    */
   remove(host: string, account?: string): void {
+    this.requireSettled(host);
     rmSync(this.dirFor(host, account), { recursive: true, force: true });
   }
 

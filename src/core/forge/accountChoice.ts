@@ -45,6 +45,12 @@ export type AccountChoice = {
    * serves, so the helper never falls back to its own guess. Undefined where one account or none is signed in.
    */
   accountForClone: (host: string, owner: string, name: string) => Promise<string | undefined>;
+  /**
+   * The account a git operation on `owner/name` runs as from the working copy at `path`: the registered
+   * repository's own choice (its pick, else its origin's owner) when the address is one of its own, the
+   * address's route otherwise, as the git helper answers by the same copy. Undefined is the default.
+   */
+  accountForCopy: (host: string, path: string, owner: string, name: string) => string | undefined;
   /** Reads each account's organizations again, where a host has several; resolves once each has answered. */
   refresh: (host?: string) => Promise<void>;
   /** The repositories on a host as the git helper's routes file keeps them: `owner/name` in lower case to the account (`.` the default). */
@@ -211,8 +217,30 @@ export function createAccountChoice(options: {
     return entry ? (entry.account ?? entry.id ?? ".") : undefined;
   };
 
+  const pathKey = (path: string): string => {
+    try {
+      return realpathSync(path);
+    } catch {
+      return path;
+    }
+  };
+
+  const accountForCopy: AccountChoice["accountForCopy"] = (host, path, owner, name) => {
+    const who = `${owner}/${name}`.toLowerCase();
+    const repo = options
+      .repos()
+      .find(
+        (entry) => entry.host?.name === host && entry.path && pathKey(entry.path) === pathKey(path),
+      );
+    if (!repo || !addressesOf(repo).some((at) => `${at.owner}/${at.name}`.toLowerCase() === who))
+      return accountFor(host, owner, name);
+    const origin = forgeOf(repo.origin);
+    return accountFor(host, origin.owner, origin.name, repo.forgeAccount ?? null);
+  };
+
   return {
     accountFor,
+    accountForCopy,
     accountForClone,
     refresh,
     copies: (host) => {

@@ -36,20 +36,24 @@ import {
   inheritWorktreeRemotes,
   isGitRepo,
   nearestAncestor,
-  pinWorktreeCheckout,
   REMOTE_TIMEOUT_MS,
   readFilesTree,
   releaseTaskRemote,
   taskRemoteName,
 } from "./git";
-import { accountEnv, accountForGit, type GitAccountOptions } from "./gitAccount";
+import {
+  accountEnv,
+  accountForGit,
+  fetchBranchAsAccount,
+  type GitAccountOptions,
+} from "./gitAccount";
 import { countChangeLines, type LineTotals } from "./lineCount";
 import { landBesideFolder } from "./localLand";
 import { composedName, requireNamedRange } from "./naming";
 import {
   defaultTaskBranch,
   markedTaskBranch,
-  markTaskBranch,
+  markTaskWorktree,
   nameTaskBranch,
   type TaskBranchStem,
   taskBranches,
@@ -792,8 +796,7 @@ export class WorkspaceService {
         }
       }
       if (remote) await inheritWorktreeRemotes(repo, cwd, remote);
-      await pinWorktreeCheckout(repo, cwd);
-      await markTaskBranch(repo, branch, taskId);
+      await markTaskWorktree(repo, branch, taskId, cwd);
       return { taskId, cwd, branch, repoDir: repo };
     }
     if (existsSync(cwd)) {
@@ -833,7 +836,7 @@ export class WorkspaceService {
       }
       if (source === "new") await git(repo, ["worktree", "add", ...add]);
       if (remote) await inheritWorktreeRemotes(repo, cwd, remote);
-      await markTaskBranch(repo, branch, taskId);
+      await markTaskWorktree(repo, branch, taskId, cwd);
       return {
         taskId,
         cwd,
@@ -872,10 +875,7 @@ export class WorkspaceService {
     remoteName = "origin",
   ): Promise<DispatchBase> {
     if (!(await resolveCommit(repo, head)))
-      await git(repo, ["fetch", "--quiet", "--no-tags", remoteName, `refs/heads/${branch}`], {
-        timeoutMs: this.options.fetchTimeoutMs ?? REMOTE_TIMEOUT_MS,
-        env: { GIT_TERMINAL_PROMPT: "0" },
-      }).catch(() => {});
+      await fetchBranchAsAccount(repo, remoteName, branch, this.options);
     if (!(await resolveCommit(repo, head)))
       throw new Error(
         `The approved version ${head} of ${branch} is not in this project and could not be fetched, so there is nothing to start from.`,

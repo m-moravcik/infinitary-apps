@@ -11,11 +11,15 @@ import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { BUNDLED_NAMING } from "../../tests/helpers/namingRunbook";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { ForgeSignInStore } from "./forge";
 import { configureBundledGit, configureGitSignIn, hostEnv } from "./hostEnv";
+import { appPathsFor } from "./paths";
 import { resolveBundledGit } from "./workspace/bundledGit";
-import { pinWorktreeCheckout } from "./workspace/git";
+import { ForgeAuthRequiredError } from "./workspace/forgeAuth";
+import { git as gitIn } from "./workspace/git";
+import { WorkspaceService } from "./workspace/workspaceService";
 
 /**
  * Git that never prompts, and answers GitHub only with the app's own
@@ -434,8 +438,6 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     git(main, "commit", "--quiet", "--allow-empty", "-m", "first");
     const adopted = join(realpathSync(home), "adopted");
     git(main, "worktree", "add", "--quiet", adopted, "-b", "adopted");
-    const task = join(realpathSync(home), "task");
-    git(adopted, "worktree", "add", "--quiet", task, "-b", "task");
     store.setCopies(
       name,
       new Map([
@@ -456,7 +458,11 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     };
     expect(await passwordIn(adopted)).toEqual(["gho_pexelo"]);
     expect(await passwordIn(main)).toEqual(["gho_alice"]);
-    await pinWorktreeCheckout(adopted, task);
+    // The task's worktree is made by the app, as a start makes it: the first from this checkout.
+    const workspace = new WorkspaceService(appPathsFor(scratchDir("infinitary-git-ws-")), {
+      namingRule: () => BUNDLED_NAMING,
+    });
+    const task = (await workspace.createTaskWorktree("task0001", adopted)).cwd;
     expect(await passwordIn(task)).toEqual(["gho_pexelo"]);
     // A swap that began and could not finish leaves the host half moved: git is answered by no one.
     writeFileSync(join(store.root, name, "swap.journal"), "{}");
@@ -677,6 +683,45 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       expect(await run(dir, "fetch", "--quiet", "origin"), `fetch ${path}`).toBe(0);
     }
     expect([...new Set(writers)]).toEqual(["alice", "pexelo-sk"]);
+  }, 20_000);
+
+  // INA-3: a start that fetches an approved version is refused as the account its fetch ran as.
+  it("refuses an approved-version fetch as the account it ran as, naming that account", async () => {
+    const host = await challengingHost();
+    const { home } = setup(false, host.port);
+    const name = "127.0.0.1";
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write(name, record("gho_alice", "alice", "100"));
+    store.write(name, record("gho_pexelo", "pexelo-sk", "200"), "200");
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    const workspace = new WorkspaceService(appPathsFor(scratchDir("infinitary-git-ws-")), {
+      namingRule: () => BUNDLED_NAMING,
+      knownHosts: () => [{ host: name, kind: "github" }],
+      gitAccountOf: () => ({ id: "200", login: "pexelo-sk" }),
+    });
+    const repo = await workspace.ensureDefaultRepo();
+    await gitIn(repo, ["remote", "add", "origin", `https://127.0.0.1:${host.port}/acme/tool.git`]);
+    await gitIn(repo, ["config", "http.sslVerify", "false"]);
+    const refused = await workspace
+      .approvedBaseAt(repo, "0".repeat(40), "feature", "origin")
+      .catch((caught: unknown) => caught);
+    expect(refused).toBeInstanceOf(ForgeAuthRequiredError);
+    expect((refused as ForgeAuthRequiredError).account).toEqual({ id: "200", login: "pexelo-sk" });
+    // The credential Git was given is that account's own, not the default's.
+    expect(host.auths.map((auth) => auth.split(":")[1])).toContain("gho_pexelo");
+    expect(host.auths.map((auth) => auth.split(":")[1])).not.toContain("gho_alice");
   }, 20_000);
 
   it("gives a host with no sign-in here nothing, and fails without waiting on a prompt", async () => {

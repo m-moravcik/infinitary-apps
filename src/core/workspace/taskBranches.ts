@@ -1,5 +1,5 @@
 import { BATCH_BRANCH_PREFIX } from "@shared/batches";
-import { git } from "./git";
+import { git, pinWorktreeCheckout } from "./git";
 
 /**
  * A task's branch (docs/architecture.md, "A task's branch"): how a new one
@@ -179,6 +179,20 @@ export async function markTaskBranch(
   taskId: string,
 ): Promise<void> {
   await git(repoDir, ["config", `branch.${branch}.${MARK}`, taskId]);
+}
+
+/**
+ * Marks the branch of a task's worktree and pins the checkout it was made from. Every way a
+ * worktree comes to a task (new, pooled, reused) ends here, so none lacks the pin.
+ */
+export async function markTaskWorktree(
+  repoDir: string,
+  branch: string,
+  taskId: string,
+  worktree: string,
+): Promise<void> {
+  await pinWorktreeCheckout(repoDir, worktree);
+  await markTaskBranch(repoDir, branch, taskId);
 }
 
 /** Takes the task's mark off `branch`, which stays as an ordinary branch (`adoptTaskBranch`). */

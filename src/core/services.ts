@@ -318,19 +318,7 @@ export async function createServices(
   const forgeSignIns = forges.signIns;
   const forgeFor = forges.forgeFor;
   knownForgeHosts = () => forgeSignIns.knownHosts();
-  gitAccountOf = (repoDir, address) => {
-    const rows = forgeSignIns.accountsOn(address.host);
-    if (rows.length < 2) return undefined;
-    const repo = repos.list().find((entry) => resolve(entry.path) === resolve(repoDir));
-    const slot = forgeSignIns.accountFor(
-      address.host,
-      address.owner,
-      address.name,
-      repo?.forgeAccount ?? null,
-    );
-    const row = rows.find((entry) => entry.account === slot);
-    return row?.id ? { id: row.id, ...(row.login ? { login: row.login } : {}) } : undefined;
-  };
+  gitAccountOf = forges.gitAccountOf;
   // The host's one clock and one interval (P5, docs/architecture.md §17):
   // the watchdog, the idle ladder, the sweeps and the schedules register
   // on it, and the stores they compare against read its clock. Dev/e2e may

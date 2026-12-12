@@ -144,6 +144,7 @@ fi
 # A clone the app makes for an account that found the repository names that account in its own
 # environment, so the choice reaches only that process, never another git run on the same address.
 want=${INFINITARY_GIT_ACCOUNT:-}
+expect=
 if [ "$want" = . ]; then
   # The default itself, chosen on purpose: no route and no owner guess may replace it.
   account=
@@ -151,11 +152,11 @@ elif [ -n "$want" ]; then
   case $want in
     .* | *[!A-Za-z0-9._-]*) exit 1 ;;
   esac
+  # The person's number is checked against the very record the credential is read from, below.
+  expect=$want
   if [ -f "$dir/$host/accounts/$want/sign-in.json" ]; then
     account=$want
   else
-    held=$(sed -n 's/.*"userId":"\([^"\\]*\)".*/\1/p' "$dir/$host/sign-in.json" 2>/dev/null | head -n 1)
-    [ "$held" = "$want" ] || exit 1
     account=
   fi
 fi
@@ -168,22 +169,29 @@ if [ -n "$account" ]; then
   file=$dir/$host/accounts/$account/sign-in.json
 fi
 [ -f "$file" ] || exit 1
-way=$(sed -n 's/.*"way":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+# One read of the record answers everything below, so an account swap between two reads cannot pair
+# one person's number with another's credential.
+record=$(cat "$file" 2>/dev/null) || exit 1
+if [ -n "$expect" ]; then
+  held=$(printf '%s\n' "$record" | sed -n 's/.*"userId":"\([^"\\]*\)".*/\1/p' | head -n 1)
+  [ "$held" = "$expect" ] || exit 1
+fi
+way=$(printf '%s\n' "$record" | sed -n 's/.*"way":"\([^"\\]*\)".*/\1/p' | head -n 1)
 if [ "$way" = cli ]; then
   # A sign-in through GitHub CLI holds no token: ask the program it names.
-  program=$(sed -n 's/.*"program":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+  program=$(printf '%s\n' "$record" | sed -n 's/.*"program":"\([^"\\]*\)".*/\1/p' | head -n 1)
   case $program in
     /*) ;;
     *) exit 1 ;;
   esac
   [ -x "$program" ] || exit 1
-  login=$(sed -n 's/.*"cliUser":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+  login=$(printf '%s\n' "$record" | sed -n 's/.*"cliUser":"\([^"\\]*\)".*/\1/p' | head -n 1)
   # A verified account (it has the host's number) is asked for by its own login even when it is the
   # default, so a promoted account never answers with whichever user GitHub CLI has active.
-  verified=$(sed -n 's/.*"userId":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+  verified=$(printf '%s\n' "$record" | sed -n 's/.*"userId":"\([^"\\]*\)".*/\1/p' | head -n 1)
   if [ -z "$login" ] && { [ -n "$account" ] || [ -n "$verified" ]; }; then
     # Another account on the host: ask GitHub CLI for that login's token, not its active one.
-    login=$(sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+    login=$(printf '%s\n' "$record" | sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' | head -n 1)
     [ -n "$login" ] || exit 1
   fi
   if [ -n "$login" ]; then
@@ -200,11 +208,11 @@ if [ "$way" = cli ]; then
     [ "$who" = "$verified" ] || exit 1
   fi
 else
-  token=$(sed -n 's/.*"token":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+  token=$(printf '%s\n' "$record" | sed -n 's/.*"token":"\([^"\\]*\)".*/\1/p' | head -n 1)
 fi
 [ -n "$token" ] || exit 1
 
-user=$(sed -n 's/.*"gitUser":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+user=$(printf '%s\n' "$record" | sed -n 's/.*"gitUser":"\([^"\\]*\)".*/\1/p' | head -n 1)
 [ -n "$user" ] || user=x-access-token
 
 case $prompt in

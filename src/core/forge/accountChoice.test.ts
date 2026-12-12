@@ -173,6 +173,29 @@ describe("the account an organization's repository uses", () => {
     expect(choice.routes("github.com").get("acme/app")).toBe("200");
   });
 
+  // INA-3: Git from a registered working copy follows that project's own account on every address it holds.
+  it("answers a git operation from a working copy by its project's own account, on its fork and upstream addresses too", () => {
+    const first = {
+      ...REPO,
+      path: "/work/first",
+      forgeAccount: "200",
+      contribution: { upstream: { origin: "git@github.com:other/up.git" }, fork: null },
+    };
+    const second = { ...REPO, path: "/work/second", forgeAccount: "100" };
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => [first as never, second as never],
+      organizations: async () => [],
+    });
+    expect(choice.accountForCopy("github.com", "/work/first", "acme", "app")).toBe("200");
+    expect(choice.accountForCopy("github.com", "/work/second", "acme", "app")).toBeUndefined();
+    // The upstream is reached with the project's pick, not the default its owner would give.
+    expect(choice.accountForCopy("github.com", "/work/first", "other", "up")).toBe("200");
+    // An address the working copy's project does not hold is routed by address, never by its pick.
+    expect(choice.accountForCopy("github.com", "/work/second", "bob", "tool")).toBe("200");
+    expect(choice.accountForCopy("github.com", "/work/unknown", "acme", "app")).toBe("200");
+  });
+
   // The API, the Git routes and Settings stop using an organization answer together.
   it("keeps deciding on the earlier answers until every account has answered again, then publishes once", async () => {
     let clock = 1_000;

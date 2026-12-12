@@ -13,6 +13,20 @@ import { CommitIdentity } from "./CommitIdentity";
 import { forgeRowView, KeyAside } from "./ForgeSection";
 
 /**
+ * How an account signs in again, by the flow it was made with: a GitHub CLI account has no code or
+ * key flow, github.com takes a code, and a server of one's own takes a key made there.
+ * Undefined where this computer offers none.
+ */
+export function repairWayOf(
+  row: Pick<ForgeSignInView, "way">,
+  host: { addable: boolean; server: boolean; githubCli: boolean },
+): "cli" | "code" | "key" | undefined {
+  if (row.way === "cli") return host.githubCli ? "cli" : undefined;
+  if (host.addable) return "code";
+  return host.server ? "key" : undefined;
+}
+
+/**
  * The accounts on a host beside its first (default) one, as rows under the
  * host's row: who each is, a way to make it the default or sign it out, and
  * a way to add another (docs/forge.md, "Several accounts on one host").
@@ -39,6 +53,8 @@ export function ForgeAccounts({
   const [keying, setKeying] = useState(false);
   const [keyingAgain, setKeyingAgain] = useState<string | undefined>();
   const server = accounts[0]?.server;
+  const repairWay = (row: ForgeSignInView) =>
+    repairWayOf(row, { addable, server: !!server, githubCli });
   // A card for one account lands on that person's row, where signing in again is offered even
   // while the host's own answer is healthy: git can refuse a credential the host's API accepts.
   const landed = useShellStore((s) =>
@@ -86,7 +102,7 @@ export function ForgeAccounts({
     });
   return (
     <div className="fm-connect-aside fm-forges-aside" data-forge-accounts={host}>
-      {accounts.length > 1 && (
+      {(accounts.length > 1 || repair !== null) && (
         <ul
           ref={list}
           className="fm-forges-accounts"
@@ -103,23 +119,31 @@ export function ForgeAccounts({
                 {forgeRowView(row).label}
               </span>{" "}
               {(forgeRowView(row).reauth || (row.id !== undefined && row.id === repair)) &&
-                (addable || !!server) && (
+                repairWay(row) && (
                   <Button
                     size="sm"
                     variant="secondary"
                     data-forge-account-sign-in-again=""
                     disabled={busy}
-                    onClick={() =>
-                      !addable && server && row.way !== "cli"
-                        ? setKeyingAgain(accountOrderKey(row))
-                        : startSignIn(() =>
-                            window.infinitary.forges.account({
-                              kind: "add-code",
-                              host,
-                              account: accountOrderKey(row),
-                            }),
-                          )
-                    }
+                    onClick={() => {
+                      const way = repairWay(row);
+                      if (way === "cli")
+                        return startSignIn(() =>
+                          window.infinitary.forges.account({
+                            kind: "add-cli",
+                            host,
+                            ...(row.login ? { user: row.login } : {}),
+                          }),
+                        );
+                      if (way === "key") return setKeyingAgain(accountOrderKey(row));
+                      startSignIn(() =>
+                        window.infinitary.forges.account({
+                          kind: "add-code",
+                          host,
+                          account: accountOrderKey(row),
+                        }),
+                      );
+                    }}
                   >
                     {m.settingsIntegrationsSignInAgain()}
                   </Button>

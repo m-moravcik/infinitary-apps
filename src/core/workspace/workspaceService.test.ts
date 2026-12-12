@@ -1619,3 +1619,20 @@ describe("the account a fetch runs as", () => {
     }
   });
 });
+
+// INA-3: a task worktree names the registered checkout it was made from, so authenticated Git from
+// it answers as that project's account, whichever way the worktree came to the task.
+describe("the checkout a task worktree is pinned to", () => {
+  it("is written by a fresh worktree and by one reused for the same task", async () => {
+    const workspace = new WorkspaceService(appPathsFor(scratchDir("infinitary-ws-pin-")), {
+      namingRule: () => BUNDLED_NAMING,
+    });
+    const repo = realpathSync(await workspace.ensureDefaultRepo());
+    for (const again of [false, true]) {
+      const task = await workspace.createTaskWorktree("pin00001");
+      const gitDir = await git(task.cwd, ["rev-parse", "--absolute-git-dir"]);
+      expect(readFileSync(join(gitDir, "infinitary-checkout"), "utf8")).toBe(`${repo}\n`);
+      if (!again) rmSync(join(gitDir, "infinitary-checkout"));
+    }
+  });
+});
