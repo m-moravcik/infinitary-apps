@@ -155,13 +155,117 @@ export function commitIdentityRevision(record: ForgeSignInRecord): string {
     .digest("hex");
 }
 
-/** A host’s private directory owns both its sign-in and optional attribution. */
+/** An account's id on a host: its lower-case login, which names its folder and never a path. */
+const ACCOUNT_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+
+export function isAccountId(account: string): boolean {
+  return ACCOUNT_ID.test(account) && !account.includes("..");
+}
+
+/** The folder under a host's, where every account beyond the default is kept. */
+export const ACCOUNTS_DIR = "accounts";
+/** One `owner/name<TAB>account` line per repository on a host that uses an account other than the default; `.` is the default. */
+export const ROUTES_FILE = "routes";
+const COMMIT_IDENTITY_FILE = "commit-identity.json";
+
+/**
+ * A host’s private directory owns both its sign-in and optional attribution.
+ * The default account lives in the host's directory itself, as it always
+ * has, so an older build reads it untouched; every other account lives in
+ * `accounts/<login>/` beneath it with the same two files, which an older
+ * build never reads. This class is the one writer of all of it.
+ */
 export class ForgeSignInStore {
   constructor(readonly root: string) {}
 
-  dirFor(host: string): string {
+  dirFor(host: string, account?: string): string {
     if (!isForgeHostName(host)) throw new Error(`not a host name: ${host}`);
-    return join(this.root, host);
+    if (account === undefined) return join(this.root, host);
+    if (!isAccountId(account)) throw new Error(`not an account: ${account}`);
+    return join(this.root, host, ACCOUNTS_DIR, account);
+  }
+
+  /** The accounts beyond a host's default that have a sign-in file, oldest first. */
+  accounts(host: string): string[] {
+    const dir = join(this.dirFor(host), ACCOUNTS_DIR);
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && isAccountId(entry.name))
+      .map((entry) => entry.name)
+      .filter((account) => this.present(host, account))
+      .map((account) => {
+        const record = this.read(host, account);
+        return { account, at: record && record !== "unreadable" ? record.createdAt : 0 };
+      })
+      .sort((a, b) => a.at - b.at || a.account.localeCompare(b.account))
+      .map((entry) => entry.account);
+  }
+
+  /**
+   * Make an account the host's default: its files and the default's swap
+   * places, the old default keeping its own folder under its login. Throws
+   * where either cannot be told apart.
+   */
+  makeDefault(host: string, account: string): void {
+    const incoming = this.read(host, account);
+    const outgoing = this.read(host);
+    if (!incoming || incoming === "unreadable") throw new Error(`No account ${account} on ${host}.`);
+    if (outgoing && outgoing !== "unreadable") {
+      if (!outgoing.login || !isAccountId(outgoing.login.toLowerCase()))
+        throw new Error(`The default account on ${host} has no login to keep it under.`);
+    }
+    const hostDir = this.dirFor(host);
+    const there = this.dirFor(host, account);
+    const holding = join(hostDir, `${ACCOUNTS_DIR}.swap-${process.pid}`);
+    mkdirSync(holding, { recursive: true, mode: 0o700 });
+    const files = [SIGN_IN_FILE, COMMIT_IDENTITY_FILE];
+    const move = (from: string, to: string) => {
+      for (const name of files) {
+        if (existsSync(join(from, name))) renameSync(join(from, name), join(to, name));
+      }
+    };
+    move(there, holding);
+    if (outgoing && outgoing !== "unreadable") {
+      const kept = this.dirFor(host, (outgoing.login as string).toLowerCase());
+      mkdirSync(kept, { recursive: true, mode: 0o700 });
+      move(hostDir, kept);
+    }
+    move(holding, hostDir);
+    rmSync(holding, { recursive: true, force: true });
+    if (!outgoing || outgoing === "unreadable") rmSync(there, { recursive: true, force: true });
+    else if (!this.present(host, account)) rmSync(there, { recursive: true, force: true });
+  }
+
+  /** The repositories a host's non-default accounts serve, `owner/name` in lower case to the account (`.` the default). */
+  routes(host: string): Map<string, string> {
+    const routes = new Map<string, string>();
+    try {
+      for (const line of readFileSync(join(this.dirFor(host), ROUTES_FILE), "utf8").split("\n")) {
+        const [path, account] = line.split("\t");
+        if (path && account) routes.set(path, account);
+      }
+    } catch {
+      // No routes file: every repository answers by its owner, else the default.
+    }
+    return routes;
+  }
+
+  /** Replace a host's routes whole; none removes the file. */
+  setRoutes(host: string, routes: ReadonlyMap<string, string>): void {
+    const dir = this.dirFor(host);
+    const file = join(dir, ROUTES_FILE);
+    if (routes.size === 0) {
+      rmSync(file, { force: true });
+      return;
+    }
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const lines = [...routes]
+      .filter(([path, account]) => /^[^\s\t]+$/.test(path) && (account === "." || isAccountId(account)))
+      .map(([path, account]) => `${path}\t${account}\n`)
+      .join("");
+    const temp = `${file}.${process.pid}.tmp`;
+    writeFileSync(temp, lines, { mode: 0o600 });
+    renameSync(temp, file);
   }
 
   /** The hosts with a directory, whatever state their file is in. */
@@ -174,8 +278,8 @@ export class ForgeSignInStore {
   }
 
   /** The sign-in, nothing when there is none, `unreadable` when the file is there but broken. */
-  read(host: string): ForgeSignInRecord | "unreadable" | undefined {
-    const file = join(this.dirFor(host), SIGN_IN_FILE);
+  read(host: string, account?: string): ForgeSignInRecord | "unreadable" | undefined {
+    const file = join(this.dirFor(host, account), SIGN_IN_FILE);
     if (!existsSync(file)) return undefined;
     try {
       const parsed = JSON.parse(readFileSync(file, "utf8")) as Partial<ForgeSignInRecord>;
@@ -218,12 +322,16 @@ export class ForgeSignInStore {
     }
   }
 
-  commitIdentity(host: string, current?: ForgeSignInRecord): CommitIdentity | null {
+  commitIdentity(
+    host: string,
+    current?: ForgeSignInRecord,
+    account?: string,
+  ): CommitIdentity | null {
     try {
       const saved = JSON.parse(
-        readFileSync(join(this.dirFor(host), "commit-identity.json"), "utf8"),
+        readFileSync(join(this.dirFor(host, account), COMMIT_IDENTITY_FILE), "utf8"),
       );
-      const record = current ?? this.read(host);
+      const record = current ?? this.read(host, account);
       if (!record || record === "unreadable" || typeof saved.generation !== "string")
         throw new Error();
       if (attributionGeneration(record) !== saved.generation) return null;
@@ -234,13 +342,18 @@ export class ForgeSignInStore {
     }
   }
 
-  setCommitIdentity(host: string, identity: CommitIdentity | null, expected: string): void {
-    const record = this.read(host);
+  setCommitIdentity(
+    host: string,
+    identity: CommitIdentity | null,
+    expected: string,
+    account?: string,
+  ): void {
+    const record = this.read(host, account);
     if (!record || record === "unreadable" || commitIdentityRevision(record) !== expected)
       throw new Error(
         `The connection to ${host} changed. Open its current settings before saving.`,
       );
-    const file = join(this.dirFor(host), "commit-identity.json");
+    const file = join(this.dirFor(host, account), COMMIT_IDENTITY_FILE);
     if (identity === null) rmSync(file, { force: true });
     else {
       const value = {
@@ -253,23 +366,27 @@ export class ForgeSignInStore {
     }
   }
 
-  replace(host: string, record: ForgeSignInRecord): void {
-    const previous = this.read(host);
+  replace(host: string, record: ForgeSignInRecord, account?: string): void {
+    const previous = this.read(host, account);
     const sameAccount =
       previous && previous !== "unreadable" && record.login && previous.login === record.login;
     // A new sign-in invalidates outstanding editor and health reads, even when
     // its verified account still owns the identity. Both changes publish atomically.
     const { attributionGeneration: _oldOwner, ...fresh } = record;
-    this.write(host, {
-      ...fresh,
-      generation: randomUUID(),
-      ...(sameAccount ? { attributionGeneration: attributionGeneration(previous) } : {}),
-    });
+    this.write(
+      host,
+      {
+        ...fresh,
+        generation: randomUUID(),
+        ...(sameAccount ? { attributionGeneration: attributionGeneration(previous) } : {}),
+      },
+      account,
+    );
   }
 
   /** Whether a sign-in file is here for a host, readable or not, without reading what it holds. */
-  present(host: string): boolean {
-    return filePresent(join(this.dirFor(host), SIGN_IN_FILE));
+  present(host: string, account?: string): boolean {
+    return filePresent(join(this.dirFor(host, account), SIGN_IN_FILE));
   }
 
   /**
@@ -290,9 +407,9 @@ export class ForgeSignInStore {
   }
 
   /** Write the one file, whole, never readable by anyone else even mid-write. */
-  write(host: string, record: ForgeSignInRecord): void {
+  write(host: string, record: ForgeSignInRecord, account?: string): void {
     mkdirSync(this.root, { recursive: true, mode: 0o700 });
-    const dir = this.dirFor(host);
+    const dir = this.dirFor(host, account);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const file = join(dir, SIGN_IN_FILE);
     const temp = `${file}.${process.pid}.tmp`;
@@ -304,8 +421,20 @@ export class ForgeSignInStore {
     renameSync(temp, file);
   }
 
-  remove(host: string): void {
-    rmSync(this.dirFor(host), { recursive: true, force: true });
+  /** Delete the default account's own files, keeping the host's accounts and routes. */
+  removeDefaultFiles(host: string): void {
+    const dir = this.dirFor(host);
+    rmSync(join(dir, SIGN_IN_FILE), { force: true });
+    rmSync(join(dir, COMMIT_IDENTITY_FILE), { force: true });
+  }
+
+  /**
+   * Forget an account: its files go. A host's default takes the whole host
+   * directory with it, accounts and routes included, so the ForgeSignIns
+   * that signs a default out first promotes the next account (`signOut`).
+   */
+  remove(host: string, account?: string): void {
+    rmSync(this.dirFor(host, account), { recursive: true, force: true });
   }
 
   /**
@@ -411,6 +540,8 @@ type Renewal =
 /** A change of one host's health, for the host's card and feed line. */
 export type ForgeHealthChange = {
   host: string;
+  /** The account's id where it is not the host's default. */
+  account?: string;
   name: string;
   from: ForgeSignInState | "none";
   to: ForgeSignInState | "none";
@@ -427,6 +558,8 @@ type Health = { state: ForgeSignInState; login: string | null };
 export type ForgeSignInEnding = "signed-in" | "expired" | "denied" | "cancelled" | "failed";
 
 type Flight = {
+  /** The sign-in adds an account beside the host's others, never replaces the default. */
+  add?: boolean;
   flow: ForgeSignInFlow;
   abort: AbortController;
   onEnd?: ((ending: ForgeSignInEnding) => void) | undefined;
@@ -467,7 +600,7 @@ export type ForgeSignInsOptions = {
    * replaced by the person's new sign-in - so work a refusal held for it
    * can go again; health stays ok, so no health change says so.
    */
-  onRenewed?: (host: string) => void;
+  onRenewed?: (host: string, account?: string) => void;
   /** The person's own GitHub CLI, which a GitHub host may sign in through. */
   cli?: GitHubCli;
   log?: (message: string) => void;
@@ -488,42 +621,53 @@ export class ForgeSignIns {
 
   constructor(private readonly options: ForgeSignInsOptions) {
     for (const host of this.signedInHosts()) {
-      const record = options.store.read(host);
-      this.health.set(host, {
-        state: "unknown",
-        login: record && record !== "unreadable" ? record.login : null,
-      });
+      for (const account of [undefined, ...options.store.accounts(host)]) {
+        const record = options.store.read(host, account);
+        this.health.set(slot(host, account), {
+          state: "unknown",
+          login: record && record !== "unreadable" ? record.login : null,
+        });
+      }
     }
     // The view's GitHub CLI line follows a program installed or removed while the app runs.
     options.cli?.onFound?.(() => this.pushView());
   }
 
-  commitIdentity(host: string): CommitIdentity | null {
-    return this.options.store.commitIdentity(host);
+  commitIdentity(host: string, account?: string): CommitIdentity | null {
+    return this.options.store.commitIdentity(host, undefined, account);
   }
 
-  setCommitIdentity(host: string, identity: CommitIdentity | null, expected: string): void {
+  setCommitIdentity(
+    host: string,
+    identity: CommitIdentity | null,
+    expected: string,
+    account?: string,
+  ): void {
     const kind = kindByName(host) ?? this.knownHosts().find((item) => item.host === host)?.kind;
-    if ((kind !== "github" && kind !== "gitlab") || !this.isSignedIn(host))
+    if ((kind !== "github" && kind !== "gitlab") || !this.isSignedIn(host, account))
       throw new Error(`No GitHub or GitLab connection for ${host}.`);
-    this.options.store.setCommitIdentity(host, identity, expected);
+    this.options.store.setCommitIdentity(host, identity, expected, account);
     this.pushView();
   }
 
-  private identityView(host: string, record: ForgeSignInRecord) {
+  private identityView(host: string, record: ForgeSignInRecord, account?: string) {
     try {
-      return this.options.store.commitIdentity(host, record);
+      return this.options.store.commitIdentity(host, record, account);
     } catch {
       return "unreadable" as const;
     }
   }
 
   view(): ForgesView {
-    const signIns = this.signedInHosts().map((host) => {
-      const record = this.options.store.read(host);
-      const health = this.health.get(host);
+    const rows = this.signedInHosts().flatMap((host) =>
+      [undefined, ...this.options.store.accounts(host)].map((account) => ({ host, account })),
+    );
+    const signIns = rows.map(({ host, account }) => {
+      const record = this.options.store.read(host, account);
+      const health = this.health.get(slot(host, account));
       return {
         host,
+        ...(account ? { account } : {}),
         name: this.provider(host)?.name ?? host,
         login: health?.login ?? (record && record !== "unreadable" ? record.login : null),
         state: record === "unreadable" ? ("unknown" as const) : (health?.state ?? "unknown"),
@@ -531,11 +675,11 @@ export class ForgeSignIns {
         record !== "unreadable" &&
         ["github", "gitlab"].includes(record.kind ?? kindByName(host) ?? "github")
           ? {
-              commitIdentity: this.identityView(host, record),
+              commitIdentity: this.identityView(host, record, account),
               identityRevision: commitIdentityRevision(record),
             }
           : {}),
-        projects: this.options.projectsOn(host),
+        projects: account ? 0 : this.options.projectsOn(host),
         since: record && record !== "unreadable" ? record.createdAt : 0,
         ...(record && record !== "unreadable" && record.applicationId
           ? { applicationId: record.applicationId }
@@ -594,8 +738,8 @@ export class ForgeSignIns {
   }
 
   /** Whether a host has a sign-in on file (whatever its health). */
-  isSignedIn(host: string): boolean {
-    const record = this.options.store.read(host);
+  isSignedIn(host: string, account?: string): boolean {
+    const record = this.options.store.read(host, account);
     return record !== undefined && record !== "unreadable";
   }
 
@@ -610,12 +754,47 @@ export class ForgeSignIns {
   }
 
   /** Who the host last said the person is. */
-  loginOf(host: string): string | null {
-    return this.health.get(host)?.login ?? null;
+  loginOf(host: string, account?: string): string | null {
+    return this.health.get(slot(host, account))?.login ?? null;
   }
 
-  stateOf(host: string): ForgeSignInState | undefined {
-    return this.health.get(host)?.state;
+  stateOf(host: string, account?: string): ForgeSignInState | undefined {
+    return this.health.get(slot(host, account))?.state;
+  }
+
+  /**
+   * The accounts signed in on a host, the default first and the rest oldest
+   * first, each by its login (the default's login may be null until the
+   * host has answered once). A host with none gives none.
+   */
+  accountsOn(host: string): { account: string | undefined; login: string | null }[] {
+    if (!this.isSignedIn(host)) return [];
+    const accounts = [undefined, ...this.options.store.accounts(host)];
+    return accounts.map((account) => ({
+      account,
+      login: this.loginOf(host, account) ?? this.loginFromFile(host, account),
+    }));
+  }
+
+  private loginFromFile(host: string, account?: string): string | null {
+    const record = this.options.store.read(host, account);
+    return record && record !== "unreadable" ? record.login : null;
+  }
+
+  /**
+   * The account that serves a repository, as an account id (undefined: the
+   * default), by the repository's own pick, else the account whose login is
+   * its owner (case does not matter), else the one account that belongs to
+   * its owning organization (`organizations`, the accounts' memberships the
+   * caller read), else the default.
+   */
+  accountFor(
+    host: string,
+    owner: string | undefined,
+    pick?: string | null,
+    organizations: ReadonlyMap<string, readonly string[]> = new Map(),
+  ): string | undefined {
+    return chooseAccount(this.accountsOn(host), owner, pick, organizations);
   }
 
   /**
@@ -627,12 +806,13 @@ export class ForgeSignIns {
    */
   signInOn(
     host: string,
+    account?: string,
   ): { name: string; login: string | null; state: ForgeSignInState } | null | undefined {
     const name = this.nameOf(host);
     if (!name) return undefined;
-    const record = this.options.store.read(host);
+    const record = this.options.store.read(host, account);
     if (record === undefined) return null;
-    const health = this.health.get(host);
+    const health = this.health.get(slot(host, account));
     return {
       name,
       login: health?.login ?? (record === "unreadable" ? null : record.login),
@@ -644,15 +824,15 @@ export class ForgeSignIns {
    * The sign-in a forge sends with a request. Read at call time, never kept
    * in memory; a short-lived one about to run out is renewed first.
    */
-  async token(host: string): Promise<string | undefined> {
-    const record = this.usable(host);
+  async token(host: string, account?: string): Promise<string | undefined> {
+    const record = this.usable(host, account);
     if (record?.way === "cli") {
-      const asked = await this.askCli(host, record, false);
+      const asked = await this.askCli(host, record, false, account);
       return "token" in asked ? asked.token : undefined;
     }
     if (!record || !this.expiring(record)) return record?.token;
-    await this.renew(host, record);
-    return this.usable(host)?.token;
+    await this.renew(host, record, account);
+    return this.usable(host, account)?.token;
   }
 
   /**
@@ -664,7 +844,7 @@ export class ForgeSignIns {
    */
   async signIn(
     host: string,
-    options: { onEnd?: (ending: ForgeSignInEnding) => void } = {},
+    options: { onEnd?: (ending: ForgeSignInEnding) => void; add?: boolean } = {},
   ): Promise<ForgeSignInFlow> {
     const provider = this.provider(host);
     if (!provider) throw new Error(`${host} offers no sign-in`);
@@ -698,7 +878,7 @@ export class ForgeSignIns {
       verificationUri: code.verificationUri,
       expiresAt: this.now() + code.expiresInS * 1000,
     };
-    const flight: Flight = { flow, abort, onEnd: options.onEnd };
+    const flight: Flight = { flow, abort, onEnd: options.onEnd, ...(options.add ? { add: true } : {}) };
     this.flight = flight;
     this.pushView();
     void this.finish(provider, wait, code, flight);
@@ -708,7 +888,7 @@ export class ForgeSignIns {
   /** Start the existing code flow using a public application registered on this host. */
   async signInWithBrowser(
     input: ForgeBrowserSignIn,
-    options: { onEnd?: (ending: ForgeSignInEnding) => void } = {},
+    options: { onEnd?: (ending: ForgeSignInEnding) => void; add?: boolean } = {},
   ): Promise<ForgeSignInFlow> {
     const host = hostOfAddress(input.address);
     const server = this.serverFor(input.kind);
@@ -767,8 +947,7 @@ export class ForgeSignIns {
     }
     this.onServers.set(host, provider);
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
-    const before = this.health.get(host)?.state ?? "none";
-    this.options.store.replace(host, {
+    const kept = this.keep(host, input.addAccount === true, {
       token: key,
       scopes: reading.scopes ?? [],
       login: reading.login,
@@ -776,10 +955,12 @@ export class ForgeSignIns {
       kind: server.kind,
       gitUser: reading.gitUser ?? server.gitUser,
     });
-    this.health.set(host, { state: "ok", login: reading.login });
+    if (!kept) return { ok: false, problem: "address", host };
+    const { account, before } = kept;
+    this.health.set(slot(host, account), { state: "ok", login: reading.login });
     if (this.ended?.host === host) this.ended = null;
-    this.record(host, before, "ok", `signed in with a key, ${answerOf(reading)}`);
-    this.signedIn(host, before, "ok");
+    this.record(host, before, "ok", `signed in with a key, ${answerOf(reading)}`, account);
+    this.signedIn(host, before, "ok", account);
     this.options.onSignedIn?.({ host, kind: server.kind });
     this.pushView();
     return { ok: true, host };
@@ -792,7 +973,10 @@ export class ForgeSignIns {
    * is kept - as the way and the program's path, never the token. The app
    * never runs GitHub CLI's own sign-in.
    */
-  async signInWithCli(address: string): Promise<ForgeCliSignInResult> {
+  async signInWithCli(
+    address: string,
+    options: { add?: boolean; user?: string } = {},
+  ): Promise<ForgeCliSignInResult> {
     const host = hostOfAddress(address);
     if (!host || !isForgeHostName(host)) return { ok: false, problem: "not-github", host: null };
     const offered = this.options.providers.find((provider) => provider.host === host);
@@ -814,7 +998,7 @@ export class ForgeSignIns {
     const program = this.options.cli?.find();
     if (!this.options.cli || !program) return { ok: false, problem: "missing", host };
     const asked = await this.options.cli
-      .token(program, host)
+      .token(program, host, options.user)
       .catch((caught): GitHubCliToken => ({ problem: "failed", reason: messageOf(caught) }));
     if (!("token" in asked)) {
       this.log(`sign-in to ${host} through GitHub CLI was not kept: ${asked.reason}`);
@@ -829,8 +1013,7 @@ export class ForgeSignIns {
     }
     if (!offered) this.onServers.set(host, provider);
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
-    const before = this.health.get(host)?.state ?? "none";
-    this.options.store.replace(host, {
+    const kept = this.keep(host, options.add === true, {
       token: "",
       scopes: reading.scopes ?? [],
       login: reading.login,
@@ -839,19 +1022,49 @@ export class ForgeSignIns {
       way: "cli",
       program,
     });
-    this.cliTokens.set(host, { token: asked.token, at: this.now() });
-    this.health.set(host, { state: "ok", login: reading.login });
+    if (!kept) return { ok: false, problem: "refused", host };
+    const { account, before } = kept;
+    this.cliTokens.set(slot(host, account), { token: asked.token, at: this.now() });
+    this.health.set(slot(host, account), { state: "ok", login: reading.login });
     if (this.ended?.host === host) this.ended = null;
-    this.record(host, before, "ok", `signed in through GitHub CLI, ${answerOf(reading)}`);
-    this.signedIn(host, before, "ok");
+    this.record(host, before, "ok", `signed in through GitHub CLI, ${answerOf(reading)}`, account);
+    this.signedIn(host, before, "ok", account);
     if (!offered && server) this.options.onSignedIn?.({ host, kind: server.kind });
     this.pushView();
     return { ok: true, host };
   }
 
   /** How a host's sign-in on file is made: GitHub CLI's, or the app's own. */
-  wayOf(host: string): "cli" | undefined {
-    return this.usable(host)?.way;
+  wayOf(host: string, account?: string): "cli" | undefined {
+    return this.usable(host, account)?.way;
+  }
+
+  /**
+   * Keep a verified sign-in in the file it belongs to: the host's default
+   * when it has none yet or the sign-in is that account's own; another
+   * account that already has this login (renewed, never doubled); a new
+   * account when `add` says so; else the default, replaced as it always
+   * was. Undefined where an added sign-in names no login to keep it under.
+   */
+  private keep(
+    host: string,
+    add: boolean,
+    record: ForgeSignInRecord,
+  ): { account: string | undefined; before: ForgeSignInState | "none" } | undefined {
+    const login = record.login?.toLowerCase();
+    const current = this.options.store.read(host);
+    let account: string | undefined;
+    if (current !== undefined && current !== "unreadable") {
+      if (login && current.login?.toLowerCase() === login) account = undefined;
+      else if (login && this.options.store.accounts(host).includes(login)) account = login;
+      else if (add) {
+        if (!login || !isAccountId(login)) return undefined;
+        account = login;
+      }
+    }
+    const before = this.health.get(slot(host, account))?.state ?? "none";
+    this.options.store.replace(host, record, account);
+    return { account, before };
   }
 
   /** The person's Cancel: the code stops being asked about. */
@@ -867,16 +1080,49 @@ export class ForgeSignIns {
   }
 
   /** Forget a host's sign-in: its directory goes, and so does anything said about it. */
-  signOut(host: string): void {
+  signOut(host: string, account?: string): void {
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
-    const before = this.health.get(host)?.state ?? "none";
-    this.options.store.remove(host);
-    this.onServers.delete(host);
-    this.cliTokens.delete(host);
-    this.health.delete(host);
+    const before = this.health.get(slot(host, account))?.state ?? "none";
+    const others = this.options.store.accounts(host);
+    if (account === undefined && others.length > 0) {
+      // The default goes and the oldest account that remains takes its place,
+      // keeping its own health and card under the default's name.
+      this.options.store.removeDefaultFiles(host);
+      const next = others[0] as string;
+      this.options.store.makeDefault(host, next);
+      const moved = this.health.get(slot(host, next));
+      this.health.delete(slot(host, next));
+      if (moved) this.health.set(slot(host), moved);
+      else this.health.delete(slot(host));
+      this.cliTokens.delete(slot(host));
+      this.cliTokens.delete(slot(host, next));
+    } else {
+      this.options.store.remove(host, account);
+      if (!account) this.onServers.delete(host);
+      this.cliTokens.delete(slot(host, account));
+      this.health.delete(slot(host, account));
+    }
     this.ended = null;
-    this.record(host, before, "none", "signed out");
-    this.changed(host, before, "none");
+    this.record(host, before, "none", "signed out", account);
+    this.changed(host, before, "none", account);
+    this.pushView();
+  }
+
+  /** Make another account the host's default; the old default keeps its own sign-in as an account. */
+  makeDefault(host: string, account: string): void {
+    if (!this.isSignedIn(host, account)) throw new Error(`No account ${account} on ${host}.`);
+    const old = this.options.store.read(host);
+    const oldId = old && old !== "unreadable" ? old.login?.toLowerCase() : undefined;
+    this.options.store.makeDefault(host, account);
+    const incoming = this.health.get(slot(host, account));
+    const outgoing = this.health.get(slot(host));
+    this.health.delete(slot(host, account));
+    if (incoming) this.health.set(slot(host), incoming);
+    else this.health.delete(slot(host));
+    if (outgoing && oldId) this.health.set(slot(host, oldId), outgoing);
+    this.cliTokens.delete(slot(host));
+    this.cliTokens.delete(slot(host, account));
+    this.write(`${isoOf(this.now())} ${host} default account is now ${account}`);
     this.pushView();
   }
 
@@ -885,12 +1131,18 @@ export class ForgeSignIns {
    * answer to who the person is. Concurrent asks for one host share a read.
    */
   async checkHealth(): Promise<void> {
-    await Promise.all(this.signedInHosts().map((host) => this.checkHost(host)));
+    await Promise.all(
+      this.signedInHosts().flatMap((host) =>
+        [undefined, ...this.options.store.accounts(host)].map((account) =>
+          this.checkHost(host, account),
+        ),
+      ),
+    );
   }
 
   /** Ask one host now, as the tick would (the integration's Check now). */
-  checkNow(host: string): Promise<void> {
-    return this.checkHost(host);
+  checkNow(host: string, account?: string): Promise<void> {
+    return this.checkHost(host, account);
   }
 
   /**
@@ -898,56 +1150,64 @@ export class ForgeSignIns {
    * its own - the health read asks the host again, and its answer is what
    * the row and the card follow.
    */
-  rejected(host: string): void {
-    this.cliTokens.delete(host);
-    void this.checkHost(host);
+  rejected(host: string, account?: string): void {
+    this.cliTokens.delete(slot(host, account));
+    void this.checkHost(host, account);
   }
 
-  private checkHost(host: string): Promise<void> {
-    const running = this.checking.get(host);
+  private checkHost(host: string, account?: string): Promise<void> {
+    const key = slot(host, account);
+    const running = this.checking.get(key);
     if (running) return running;
-    const check = this.readHealth(host).finally(() => this.checking.delete(host));
-    this.checking.set(host, check);
+    const check = this.readHealth(host, account).finally(() => this.checking.delete(key));
+    this.checking.set(key, check);
     return check;
   }
 
-  private identify(host: string, record: ForgeSignInRecord, login: string | null): void {
+  private identify(
+    host: string,
+    record: ForgeSignInRecord,
+    login: string | null,
+    account?: string,
+  ): void {
     const next = { ...record, login };
-    if (record.login !== null && login !== record.login) this.options.store.replace(host, next);
-    else this.options.store.write(host, next);
+    if (record.login !== null && login !== record.login)
+      this.options.store.replace(host, next, account);
+    else this.options.store.write(host, next, account);
   }
 
-  private async readHealth(host: string): Promise<void> {
+  private async readHealth(host: string, account?: string): Promise<void> {
+    const key = slot(host, account);
     const provider = this.provider(host);
-    const record = this.options.store.read(host);
+    const record = this.options.store.read(host, account);
     if (record === undefined) return;
-    const before = this.health.get(host);
+    const before = this.health.get(key);
     let next: Health;
     let answer: string;
     if (record === "unreadable" || !provider) {
       next = { state: "unknown", login: before?.login ?? null };
       answer = "the sign-in file is unreadable";
     } else if (record.way === "cli") {
-      const read = await this.readCliHealth(host, provider, record, before);
+      const read = await this.readCliHealth(host, provider, record, before, account);
       if (!read) return;
       ({ next, answer } = read);
     } else {
       let current = record;
       let renewal: Renewal | undefined;
       if (this.expiring(current)) {
-        renewal = await this.renew(host, current);
-        current = this.usable(host) ?? current;
+        renewal = await this.renew(host, current, account);
+        current = this.usable(host, account) ?? current;
       }
       let reading = await whoAmI(provider, current.token);
       if (reading.state === "rejected" && renewal?.outcome !== "renewed" && current.refreshToken) {
-        renewal = await this.renew(host, current);
+        renewal = await this.renew(host, current, account);
         if (renewal.outcome === "renewed" || renewal.outcome === "superseded") {
-          current = this.usable(host) ?? current;
+          current = this.usable(host, account) ?? current;
           reading = await whoAmI(provider, current.token);
         }
       }
       // Signed out while the read was in flight: nothing to record.
-      const latest = this.usable(host);
+      const latest = this.usable(host, account);
       if (
         !latest ||
         commitIdentityRevision(latest) !== commitIdentityRevision(record) ||
@@ -959,7 +1219,7 @@ export class ForgeSignIns {
       if (reading.state === "ok") {
         next = { state: "ok", login: reading.login };
         if (reading.login !== latest.login) {
-          this.identify(host, latest, reading.login);
+          this.identify(host, latest, reading.login, account);
         }
       } else if (reading.state === "rejected" && renewal?.outcome !== "unavailable") {
         next = { state: "needs_reauth", login };
@@ -967,12 +1227,12 @@ export class ForgeSignIns {
         next = { state: "unavailable", login };
       }
     }
-    this.health.set(host, next);
+    this.health.set(key, next);
     if (before?.state !== next.state) {
-      this.record(host, before?.state ?? "unknown", next.state, answer);
+      this.record(host, before?.state ?? "unknown", next.state, answer, account);
     }
     if (before?.state !== next.state || before?.login !== next.login) {
-      this.changed(host, before?.state ?? "unknown", next.state);
+      this.changed(host, before?.state ?? "unknown", next.state, account);
       this.pushView();
     }
   }
@@ -990,10 +1250,11 @@ export class ForgeSignIns {
     provider: ForgeSignInProvider,
     record: ForgeSignInRecord,
     before: Health | undefined,
+    account?: string,
   ): Promise<{ next: Health; answer: string } | undefined> {
-    this.cliTokens.delete(host);
-    const asked = await this.askCli(host, record, true);
-    const latest = this.usable(host);
+    this.cliTokens.delete(slot(host, account));
+    const asked = await this.askCli(host, record, true, account);
+    const latest = this.usable(host, account);
     if (latest?.way !== "cli" || commitIdentityRevision(latest) !== commitIdentityRevision(record))
       return undefined;
     const login = before?.login ?? latest.login;
@@ -1007,15 +1268,15 @@ export class ForgeSignIns {
       return { next: { state, login }, answer: asked.reason };
     }
     const reading = await whoAmI(provider, asked.token);
-    const now = this.usable(host);
+    const now = this.usable(host, account);
     if (now?.way !== "cli" || commitIdentityRevision(now) !== commitIdentityRevision(record))
       return undefined;
     const answer = `through GitHub CLI, ${answerOf(reading)}`;
     if (reading.state === "ok") {
-      if (reading.login !== now.login) this.identify(host, now, reading.login);
+      if (reading.login !== now.login) this.identify(host, now, reading.login, account);
       return { next: { state: "ok", login: reading.login }, answer };
     }
-    this.cliTokens.delete(host);
+    this.cliTokens.delete(slot(host, account));
     return {
       next: { state: reading.state === "rejected" ? "needs_reauth" : "unavailable", login },
       answer,
@@ -1027,20 +1288,25 @@ export class ForgeSignIns {
    * unless `fresh`, else asked of the program the file names. Concurrent
    * asks for one host share one run.
    */
-  private askCli(host: string, record: ForgeSignInRecord, fresh: boolean): Promise<GitHubCliToken> {
-    const kept = this.cliTokens.get(host);
+  private askCli(
+    host: string,
+    record: ForgeSignInRecord,
+    fresh: boolean,
+    account?: string,
+  ): Promise<GitHubCliToken> {
+    const kept = this.cliTokens.get(slot(host, account));
     if (!fresh && kept && this.now() - kept.at < GITHUB_CLI_KEPT_MS) {
       return Promise.resolve({ token: kept.token });
     }
     const revision = commitIdentityRevision(record);
-    const key = `${host}:${revision}`;
+    const key = `${slot(host, account)}:${revision}`;
     const running = this.cliAsking.get(key);
     if (running) return running;
     const cli = this.options.cli;
     const program = record.program;
     const asking = (
       cli && program
-        ? cli.token(program, host)
+        ? cli.token(program, host, account ? (record.login ?? account) : undefined)
         : Promise.resolve<GitHubCliToken>({
             problem: "missing",
             reason: "GitHub CLI is not available here",
@@ -1049,11 +1315,11 @@ export class ForgeSignIns {
       .catch((caught): GitHubCliToken => ({ problem: "failed", reason: messageOf(caught) }))
       .then((answer) => {
         // Signed out, or signed in another way, while it answered: keep nothing.
-        const current = this.usable(host);
+        const current = this.usable(host, account);
         if (!current || commitIdentityRevision(current) !== revision)
           return { problem: "failed" as const, reason: "superseded" };
         if ("token" in answer && current.way === "cli") {
-          this.cliTokens.set(host, { token: answer.token, at: this.now() });
+          this.cliTokens.set(slot(host, account), { token: answer.token, at: this.now() });
         }
         return answer;
       })
@@ -1101,9 +1367,8 @@ export class ForgeSignIns {
     if (this.flight !== flight) return;
     this.flight = undefined;
     const server = provider.server ? this.serverFor(provider.server.kind) : undefined;
-    const before = this.health.get(provider.host)?.state ?? "none";
     const lifetime = lifetimeOf(result, issuedAt);
-    this.options.store.replace(provider.host, {
+    const kept = this.keep(provider.host, flight.add === true, {
       token: result.token,
       scopes: result.scopes,
       login: reading.state === "ok" ? reading.login : null,
@@ -1112,9 +1377,17 @@ export class ForgeSignIns {
       ...(server ? { kind: server.kind, gitUser: server.gitUser } : {}),
       ...(provider.applicationId ? { applicationId: provider.applicationId } : {}),
     });
+    if (!kept) {
+      this.ended = { host: provider.host, end: "failed" };
+      this.log(`sign-in to ${provider.host} was not kept as another account: no login to name it by`);
+      flight.onEnd?.("failed");
+      this.pushView();
+      return;
+    }
+    const { account, before } = kept;
     const state: ForgeSignInState =
       reading.state === "ok" ? "ok" : reading.state === "rejected" ? "needs_reauth" : "unavailable";
-    this.health.set(provider.host, {
+    this.health.set(slot(provider.host, account), {
       state,
       login: reading.state === "ok" ? reading.login : null,
     });
@@ -1123,8 +1396,9 @@ export class ForgeSignIns {
       before,
       state,
       `signed in, ${answerOf(reading)}${lifetime.expiresAt ? `, short-lived until ${isoOf(lifetime.expiresAt)}` : ""}`,
+      account,
     );
-    this.signedIn(provider.host, before, state);
+    this.signedIn(provider.host, before, state, account);
     if (server) this.options.onSignedIn?.({ host: provider.host, kind: server.kind });
     flight.onEnd?.("signed-in");
     this.pushView();
@@ -1161,15 +1435,20 @@ export class ForgeSignIns {
    * time per host: a refresh token works once, so two racing would spend it
    * twice and the second would read as a refusal.
    */
-  private renew(host: string, record: ForgeSignInRecord): Promise<Renewal> {
-    const running = this.renewing.get(host);
+  private renew(host: string, record: ForgeSignInRecord, account?: string): Promise<Renewal> {
+    const key = slot(host, account);
+    const running = this.renewing.get(key);
     if (running) return running;
-    const renewal = this.runRenewal(host, record).finally(() => this.renewing.delete(host));
-    this.renewing.set(host, renewal);
+    const renewal = this.runRenewal(host, record, account).finally(() => this.renewing.delete(key));
+    this.renewing.set(key, renewal);
     return renewal;
   }
 
-  private async runRenewal(host: string, record: ForgeSignInRecord): Promise<Renewal> {
+  private async runRenewal(
+    host: string,
+    record: ForgeSignInRecord,
+    account?: string,
+  ): Promise<Renewal> {
     // A new, unfinished registration may be cached for Retry; it never renews the saved sign-in.
     const provider =
       record.applicationId && record.kind
@@ -1184,36 +1463,40 @@ export class ForgeSignIns {
       .catch((caught): ForgeRenewal => ({ outcome: "unavailable", reason: messageOf(caught) }));
     // Signed out, or signed in afresh, while the host answered: the file is
     // no longer this sign-in's, and nothing here may overwrite it.
-    const now = this.usable(host);
+    const now = this.usable(host, account);
     if (!now || generation(now) !== generation(record) || now.refreshToken !== refreshToken)
       return { outcome: "superseded" };
     const at = this.now();
     if (answer.outcome === "renewed") {
       const { refreshToken: _spent, expiresAt: _ended, refreshExpiresAt: _lapsed, ...kept } = now;
       const lifetime = lifetimeOf(answer, at);
-      this.options.store.write(host, {
-        ...kept,
-        token: answer.token,
-        scopes: answer.scopes.length > 0 ? answer.scopes : now.scopes,
-        ...lifetime,
-      });
-      this.write(
-        `${isoOf(at)} ${host} sign-in renewed${lifetime.expiresAt ? `, short-lived until ${isoOf(lifetime.expiresAt)}` : ""}`,
+      this.options.store.write(
+        host,
+        {
+          ...kept,
+          token: answer.token,
+          scopes: answer.scopes.length > 0 ? answer.scopes : now.scopes,
+          ...lifetime,
+        },
+        account,
       );
-      this.options.onRenewed?.(host);
+      this.write(
+        `${isoOf(at)} ${labelOf(host, account)} sign-in renewed${lifetime.expiresAt ? `, short-lived until ${isoOf(lifetime.expiresAt)}` : ""}`,
+      );
+      this.options.onRenewed?.(host, account);
       return { outcome: "renewed" };
     }
     if (answer.outcome === "refused") {
       // A refused refresh token never works again: keep the sign-in, drop it.
       const { refreshToken: _refused, refreshExpiresAt: _lapsed, ...kept } = now;
-      this.options.store.write(host, kept);
+      this.options.store.write(host, kept, account);
     }
-    this.write(`${isoOf(at)} ${host} sign-in renewal ${answer.outcome} (${answer.reason})`);
+    this.write(`${isoOf(at)} ${labelOf(host, account)} sign-in renewal ${answer.outcome} (${answer.reason})`);
     return answer;
   }
 
-  private usable(host: string): ForgeSignInRecord | undefined {
-    const record = this.options.store.read(host);
+  private usable(host: string, account?: string): ForgeSignInRecord | undefined {
+    const record = this.options.store.read(host, account);
     return record && record !== "unreadable" ? record : undefined;
   }
 
@@ -1230,8 +1513,9 @@ export class ForgeSignIns {
     from: ForgeSignInState | "none",
     to: ForgeSignInState | "none",
     answer: string,
+    account?: string,
   ): void {
-    this.write(`${isoOf(this.now())} ${host} sign-in ${from} -> ${to} (${answer})`);
+    this.write(`${isoOf(this.now())} ${labelOf(host, account)} sign-in ${from} -> ${to} (${answer})`);
   }
 
   /** A log that cannot be written never stops a read, a sign-in or a quit. */
@@ -1248,9 +1532,16 @@ export class ForgeSignIns {
     host: string,
     from: ForgeSignInState | "none",
     to: ForgeSignInState | "none",
+    account?: string,
   ): void {
     if (from === to) return;
-    this.options.onHealthChange?.({ host, name: this.provider(host)?.name ?? host, from, to });
+    this.options.onHealthChange?.({
+      host,
+      ...(account ? { account } : {}),
+      name: this.provider(host)?.name ?? host,
+      from,
+      to,
+    });
   }
 
   /**
@@ -1262,9 +1553,10 @@ export class ForgeSignIns {
     host: string,
     from: ForgeSignInState | "none",
     to: ForgeSignInState | "none",
+    account?: string,
   ): void {
-    if (from === "ok" && to === "ok") this.options.onRenewed?.(host);
-    else this.changed(host, from, to);
+    if (from === "ok" && to === "ok") this.options.onRenewed?.(host, account);
+    else this.changed(host, from, to, account);
   }
 
   private signedInHosts(): string[] {
@@ -1306,6 +1598,44 @@ export class ForgeSignIns {
   private now(): number {
     return this.options.now?.() ?? Date.now();
   }
+}
+
+/** The key of one account's state in the maps keyed by host: the host alone for its default. */
+function slot(host: string, account?: string): string {
+  return account ? `${host}#${account}` : host;
+}
+
+/** A host and account as a log line names them. */
+function labelOf(host: string, account?: string): string {
+  return account ? `${host} (${account})` : host;
+}
+
+/**
+ * Which of a host's accounts serves a repository: the repository's own
+ * pick when that account is signed in, else the account whose login is the
+ * owner, else the only account that belongs to the owning organization,
+ * else the default (`undefined`). One account or none is always the default.
+ */
+export function chooseAccount(
+  accounts: readonly { account: string | undefined; login: string | null }[],
+  owner: string | undefined,
+  pick: string | null | undefined,
+  organizations: ReadonlyMap<string, readonly string[]> = new Map(),
+): string | undefined {
+  if (accounts.length < 2) return undefined;
+  const named = pick?.toLowerCase();
+  const wanted = named
+    ? accounts.find((entry) => (entry.account ?? entry.login?.toLowerCase()) === named)
+    : undefined;
+  if (wanted) return wanted.account;
+  const who = owner?.toLowerCase();
+  if (!who) return undefined;
+  const own = accounts.find((entry) => entry.login?.toLowerCase() === who);
+  if (own) return own.account;
+  const members = accounts.filter((entry) =>
+    organizations.get(entry.account ?? entry.login?.toLowerCase() ?? "")?.includes(who),
+  );
+  return members.length === 1 ? members[0]?.account : undefined;
 }
 
 function serverOf(provider: ForgeSignInProvider | undefined): { server?: ForgeServerView } {

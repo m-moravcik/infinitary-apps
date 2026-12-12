@@ -77,6 +77,8 @@ export const forgeSignInViewSchema = z
     host: z.string().min(1).max(253),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: z.string().min(1).max(64),
+    /** Another account on the host, by its id (its lower-case login); absent for the host's default account. */
+    account: z.string().min(1).max(100).optional(),
     /** Who the host says the person is; null until it has answered once. */
     login: z.string().max(100).nullable(),
     state: forgeSignInStateSchema,
@@ -202,6 +204,8 @@ export const forgeKeySignInSchema = z
     kind: z.string().min(1).max(32),
     address: z.string().min(1).max(2000),
     key: z.string().min(1).max(1024),
+    /** Keep this sign-in beside the host's others as another account, rather than replacing the default. */
+    addAccount: z.boolean().optional(),
   })
   .strict();
 export type ForgeKeySignIn = z.infer<typeof forgeKeySignInSchema>;

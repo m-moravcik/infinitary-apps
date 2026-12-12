@@ -37,7 +37,10 @@ export type GitHubCliToken =
 /** How the sign-in service reaches GitHub CLI; tests hand in a scripted one. */
 export type GitHubCli = {
   find: () => string | undefined;
-  token: (program: string, host: string) => Promise<GitHubCliToken>;
+  /** `user` names one of the accounts GitHub CLI holds for the host; none asks for its active one. */
+  token: (program: string, host: string, user?: string) => Promise<GitHubCliToken>;
+  /** The accounts GitHub CLI holds for a host, by login; none where it cannot be asked. */
+  users?: (program: string, host: string) => Promise<string[]>;
   /** Hears `find`'s answer change without a call to it, as when GitHub CLI is installed while the app runs. */
   onFound?: (listener: () => void) => void;
 };
@@ -54,11 +57,12 @@ export function readGitHubCliToken(
   program: string,
   host: string,
   env: NodeJS.ProcessEnv = hostEnv(),
+  user?: string,
 ): Promise<GitHubCliToken> {
   return new Promise((resolve) => {
     execFile(
       program,
-      ["auth", "token", "--hostname", host],
+      ["auth", "token", "--hostname", host, ...(user ? ["--user", user] : [])],
       { timeout: GITHUB_CLI_TIMEOUT_MS, env, windowsHide: true },
       (error, stdout, stderr) => {
         if (error) {
@@ -81,6 +85,27 @@ export function readGitHubCliToken(
             : { problem: "none", reason: `GitHub CLI holds no sign-in for ${host}` },
         );
       },
+    );
+  });
+}
+
+/** The logins in `gh auth status --hostname <host>`: "Logged in to github.com account octocat (keyring)". */
+export function loginsIn(printed: string): string[] {
+  return [...printed.matchAll(/Logged in to \S+ account (\S+)/g)].map((match) => match[1] as string);
+}
+
+export function readGitHubCliUsers(
+  program: string,
+  host: string,
+  env: NodeJS.ProcessEnv = hostEnv(),
+): Promise<string[]> {
+  return new Promise((resolve) => {
+    execFile(
+      program,
+      ["auth", "status", "--hostname", host],
+      { timeout: GITHUB_CLI_TIMEOUT_MS, env, windowsHide: true },
+      // gh prints the status to stdout on success and to stderr when any account is in a bad state.
+      (_error, stdout, stderr) => resolve(loginsIn(`${String(stdout)}\n${String(stderr)}`)),
     );
   });
 }
@@ -111,7 +136,8 @@ export function githubCliFor(options: { packaged: boolean; env?: NodeJS.ProcessE
           : lookup(hostEnv());
       return found && isGitHubCliPath(found) ? found : undefined;
     },
-    token: (program, host) => readGitHubCliToken(program, host),
+    token: (program, host, user) => readGitHubCliToken(program, host, hostEnv(), user),
+    users: (program, host) => readGitHubCliUsers(program, host),
     onFound: (listener) => listeners.add(listener),
   };
 }
