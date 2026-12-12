@@ -120,6 +120,13 @@ export function createAccountChoice(options: {
           ? [only]
           : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
         let changed = false;
+        // An answer past its life stops counting for every consumer at once: the routes and
+        // Settings hear of it here, with the API that already ignores it.
+        for (const [id, read] of kept)
+          if (now() - read.at >= ORGANIZATIONS_KEPT_MS) {
+            kept.delete(id);
+            changed = true;
+          }
         for (const host of hosts) {
           const accounts = options.signIns.accountsOn(host);
           if (accounts.length < 2) continue;
@@ -152,15 +159,7 @@ export function createAccountChoice(options: {
     },
     routes: (host) => {
       const routes = new Map<string, string>();
-      for (const repo of options.repos()) {
-        if (repo.host?.name !== host) continue;
-        for (const at of addressesOf(repo)) {
-          if (at.owner.includes("/")) continue;
-          const key = `${at.owner}/${at.name}`.toLowerCase();
-          // The first repository holding an address wins, as `repoAt` has it.
-          if (!routes.has(key)) routes.set(key, accountFor(host, at.owner, at.name) ?? ".");
-        }
-      }
+      // A clone in flight is made as the account that found it, over any repository already holding the address.
       for (const { origin, account } of options.pending?.() ?? []) {
         const at = forgeOf(origin);
         if (at.host !== host || !at.owner || !at.name || at.owner.includes("/")) continue;
@@ -175,6 +174,15 @@ export function createAccountChoice(options: {
               organizationsOf(host),
             ) ?? ".",
           );
+      }
+      for (const repo of options.repos()) {
+        if (repo.host?.name !== host) continue;
+        for (const at of addressesOf(repo)) {
+          if (at.owner.includes("/")) continue;
+          const key = `${at.owner}/${at.name}`.toLowerCase();
+          // The first repository holding an address wins, as `repoAt` has it.
+          if (!routes.has(key)) routes.set(key, accountFor(host, at.owner, at.name) ?? ".");
+        }
       }
       return routes;
     },

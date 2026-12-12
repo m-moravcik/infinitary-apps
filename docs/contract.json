@@ -6199,6 +6199,11 @@
                   "name": {
                     "type": "string"
                   },
+                  "account": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
                   "key": {
                     "type": "string",
                     "minLength": 1,
@@ -53054,6 +53059,9 @@
             },
             "account": {
               "type": "string"
+            },
+            "accountId": {
+              "type": "string"
             }
           },
           "required": [
@@ -53120,6 +53128,9 @@
                   "type": "boolean"
                 },
                 "account": {
+                  "type": "string"
+                },
+                "accountId": {
                   "type": "string"
                 }
               },
@@ -53549,6 +53560,11 @@
                       "key"
                     ],
                     "additionalProperties": false
+                  },
+                  "account": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   }
                 },
                 "required": [

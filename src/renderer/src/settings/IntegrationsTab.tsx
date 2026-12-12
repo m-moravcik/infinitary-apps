@@ -1,6 +1,11 @@
 import type { AutomationList, AutomationRule } from "@shared/automation";
 import { changeRequestHostAt, isServerIntegration } from "@shared/forgeKinds";
-import { FORGE_CLI_WORDS, FORGE_SECTION_WORDS, type ForgesView } from "@shared/forges";
+import {
+  DEFAULT_ACCOUNT,
+  FORGE_CLI_WORDS,
+  FORGE_SECTION_WORDS,
+  type ForgesView,
+} from "@shared/forges";
 import { formatDateTime, formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
@@ -654,7 +659,17 @@ export function IntegrationsTab() {
                 }
                 onSignIn={
                   integration.kind === "github"
-                    ? signIn
+                    ? onHost.length > 1 && forge
+                      ? // With several accounts, signing in again names this row's account: another person's sign-in is refused.
+                        () =>
+                          void window.infinitary.forges
+                            .account({
+                              kind: "add-code",
+                              host: forge.host,
+                              account: forge.account ?? DEFAULT_ACCOUNT,
+                            })
+                            .catch(() => undefined)
+                      : signIn
                     : integration.kind === "mcp"
                       ? () => mcpSignInAgain(integration.id)
                       : integration.host

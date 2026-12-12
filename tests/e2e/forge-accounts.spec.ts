@@ -30,11 +30,15 @@ test.afterEach(async () => {
 /** Two accounts kept on the host, the first as the default, exactly where the app keeps them. */
 function seedAccounts(userDataDir: string): void {
   const host = join(userDataDir, "forges", "github.com");
+  // e2e-fixture: input -- the second account's folder, as the app's own sign-in store lays it out
   mkdirSync(join(host, "accounts", String(SECOND.id)), { recursive: true, mode: 0o700 });
+  // e2e-fixture: input -- the store refuses a forges folder others can read
   chmodSync(join(userDataDir, "forges"), 0o700);
   const record = (who: typeof FIRST) =>
     `${JSON.stringify({ token: who.key, scopes: ["repo"], login: who.login, userId: String(who.id), createdAt: 1 })}\n`;
+  // e2e-fixture: input -- the two signed-in accounts the journey starts from
   writeFileSync(join(host, "sign-in.json"), record(FIRST), { mode: 0o600 });
+  // e2e-fixture: input -- the second signed-in account
   writeFileSync(join(host, "accounts", String(SECOND.id), "sign-in.json"), record(SECOND), {
     mode: 0o600,
   });
@@ -98,17 +102,24 @@ test("a repository is signed as the account its owner names, and a saved pick ov
   const pick = settings.locator("[data-forge-account-pick]");
   await expect(pick).toBeVisible();
   await pick.selectOption({ label: SECOND.login });
-  await expect.poll(async () => (await view()).repoAccounts?.["repo-dotfiles"]).toBe(SECOND.login);
+  const saved = () =>
+    page.evaluate(
+      async () =>
+        (await window.infinitary.repos.list()).find((r) => r.id === "repo-dotfiles")?.forgeAccount,
+    );
+  await expect.poll(saved).toBe(String(SECOND.id));
   await expect(pick).toHaveValue(String(SECOND.id));
+  // Automatic names the account the owner gives, whatever pick is saved.
+  expect((await view()).repoAccounts?.["repo-dotfiles"]).toBe(FIRST.login);
   // The release note's hero picture is taken at build time, never on an ordinary run.
   if (process.env.INFINITARY_TASK_EVIDENCE_DIR)
     await heroShot(launched.app, page, {
       region: settings.locator("[data-forge-account-pick]").locator("xpath=ancestor::*[1]"),
-      anchors: [page.getByText(/^repositories$/i).first()],
       name: "several-accounts-per-host",
     });
 
   // Back to the automatic choice: the owner's own account serves it again.
   await pick.selectOption({ value: "" });
-  await expect.poll(async () => (await view()).repoAccounts?.["repo-dotfiles"]).toBe(FIRST.login);
+  await expect.poll(saved).toBeFalsy();
+  expect((await view()).repoAccounts?.["repo-dotfiles"]).toBe(FIRST.login);
 });

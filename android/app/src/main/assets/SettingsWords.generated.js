@@ -22805,11 +22805,13 @@ ${events}` : prompt;
     host: string().min(1).max(253),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: string().min(1).max(64),
-    /** Another account on the host, by its id (its lower-case login); absent for the host's default account. */
+    /** Another account on the host, by its folder name; absent for the host's default account. */
     account: string().min(1).max(100).optional(),
     /** Who the host says the person is; null until it has answered once. */
     login: string().max(100).nullable(),
     state: forgeSignInStateSchema,
+    /** The account's id on its host: the host's own number for the person, which a pick names and a renamed login keeps. */
+    id: string().optional(),
     commitIdentity: connectionIdentityViewSchema.optional(),
     identityRevision: string().length(64).optional(),
     /** How many of the person's projects live on this host. */
@@ -22855,14 +22857,20 @@ ${events}` : prompt;
     flow: forgeSignInFlowSchema.nullable(),
     ended: forgeSignInEndSchema.nullable(),
     /** GitHub CLI is installed on this computer, so a GitHub host can sign in through it. */
-    githubCli: boolean().optional()
+    githubCli: boolean().optional(),
+    /** The login Automatic would choose for each repository, by repository id, where its host has several accounts; a repository's own pick is not counted. */
+    repoAccounts: record(string(), string()).optional()
   }).strict();
   const forgeProjectSchema = object({
     fullName: string(),
     cloneUrl: string(),
     url: string().nullable(),
     updatedAt: string().nullable(),
-    private: boolean()
+    private: boolean(),
+    /** The login that listed it, when its host has several accounts signed in. */
+    account: string().optional(),
+    /** The host's number for that account: what a clone of it is made as and the project keeps as its pick. */
+    accountId: string().optional()
   });
   object({
     projects: array(forgeProjectSchema),
@@ -22913,8 +22921,18 @@ ${events}` : prompt;
     }).strict()
   ]);
   discriminatedUnion("kind", [
-    object({ kind: literal("add-code"), host: string().min(1).max(253) }).strict(),
-    object({ kind: literal("add-key"), input: forgeKeySignInSchema }).strict(),
+    object({
+      kind: literal("add-code"),
+      host: string().min(1).max(253),
+      /** Signs this account in again: another person's sign-in is refused, not kept beside it. */
+      account: string().min(1).max(100).optional()
+    }).strict(),
+    object({
+      kind: literal("add-key"),
+      input: forgeKeySignInSchema,
+      /** The account whose key this is again (`DEFAULT_ACCOUNT` for the host's default); another person's key is refused. */
+      account: string().min(1).max(64).optional()
+    }).strict(),
     object({
       kind: literal("add-cli"),
       host: string().min(1).max(253),
@@ -23750,6 +23768,11 @@ ${events}` : prompt;
       kind: literal("clone"),
       origin: string().trim().min(1),
       name: string().optional(),
+      /**
+       * The id of the signed-in account that found the repository (a listing's
+       * `account`): the clone is made as it and the project keeps it as its pick.
+       */
+      account: string().trim().min(1).max(100).optional(),
       key: projectKeyChoiceSchema.optional(),
       project: projectJoinSchema.optional()
     }),
@@ -23847,8 +23870,8 @@ ${events}` : prompt;
     workingBranch: workingBranchSchema.nullable().optional(),
     /**
      * Settings → Projects' GitHub account (docs/forge.md, "Several accounts on
-     * one host"): the signed-in account, by its id (its lower-case login),
-     * that serves this repository; null returns to the automatic choice.
+     * one host"): the signed-in account, by its id (the host's number for
+     * the person, never a login), that serves this repository; null returns to the automatic choice.
      */
     forgeAccount: string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/).nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {

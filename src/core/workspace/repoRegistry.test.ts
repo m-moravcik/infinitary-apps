@@ -102,6 +102,16 @@ describe("RepoRegistry.setup initial history", () => {
     expect(reload()).toBeUndefined();
   });
 
+  // The review's finding on login picks (#585): a saved pick is the host's number for an account signed in there.
+  it("refuses a pick that is a login or an account not signed in on the project's host", async () => {
+    const { repo } = await registry.setup({ kind: "init", name: "observatory" });
+    registry.setAccountCheck((host, id) => host === "github.com" && id === "100");
+    expect(() => registry.configure(repo.id, { forgeAccount: "pexelo-sk" })).toThrow(/not the id/);
+    expect(() => registry.configure(repo.id, { forgeAccount: "100" })).toThrow(/not the id/);
+    expect(registry.get(repo.id)?.forgeAccount).toBeUndefined();
+    expect(() => registry.configure(repo.id, { forgeAccount: null })).not.toThrow();
+  });
+
   // The captain's ask on the fork-review disclosure: a per-project setting,
   // on by default, that can be turned off or given another line.
   it("keeps a project's line saying a crewmate wrote it: default, own line, off, default again", async () => {

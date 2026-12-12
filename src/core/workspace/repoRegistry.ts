@@ -367,6 +367,12 @@ export class RepoRegistry {
   /** Who hears a project's Runs on change (`onRunsOn`). */
   private readonly runsOnListeners = new Set<(repo: RepoView) => void>();
   private readonly reposListeners = new Set<() => void>();
+  private accountSignedIn: ((host: string | null, id: string) => boolean) | undefined;
+
+  /** Tells the registry which account ids are signed in on a host, so a saved pick can only name one. */
+  setAccountCheck(check: (host: string | null, id: string) => boolean): void {
+    this.accountSignedIn = check;
+  }
   private readonly addressListeners = new Set<(former: RepoView, origin: string | null) => void>();
   /** Who hears a project's line of approved changes or its open batch change (`onBatch`). */
   private readonly batchListeners = new Set<(repo: RepoView) => void>();
@@ -1019,6 +1025,16 @@ export class RepoRegistry {
       );
     if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
       throw new Error(m.settingsProjectsWorkingBranchInvalid());
+    // A saved pick is an account's number on the host: a login or an account not signed in is refused.
+    if (
+      changes.forgeAccount &&
+      this.accountSignedIn &&
+      !this.accountSignedIn(repo.host?.name ?? null, changes.forgeAccount)
+    )
+      // i18n-exempt: a tool answer served to the first mate
+      throw new Error(
+        "That is not the id of an account signed in on this project's host. Use an id from the project's account list, not a login.",
+      );
     const fromFile = fileSettingsRefusal(repo, changes);
     if (fromFile) throw new Error(fromFile);
     const name = changes.name ?? repo.name;
@@ -1382,15 +1398,22 @@ export class RepoRegistry {
   ): Promise<RepoSetupResult> {
     if (account === undefined) return this.cloneAs(originRaw, name, into);
     const origin = originRaw.trim();
+    const host = forgeOf(origin, this.options.knownHosts?.()).host;
+    if (this.accountSignedIn && !this.accountSignedIn(host, account))
+      // i18n-exempt: a tool answer served to the first mate
+      throw new Error("The account that found this project is no longer signed in on its host.");
     this.clonesAs.set(origin, account);
     this.reposChanged();
     try {
       const done = await this.cloneAs(originRaw, name, into);
       // The pick is the project's own from here on, kept where a later default change never moves it.
-      if (done.created) this.configure(done.repo.id, { forgeAccount: account });
+      if (done.created)
+        return { ...done, repo: this.configure(done.repo.id, { forgeAccount: account }) };
       return done;
     } finally {
+      // The clone's route goes with it, never kept until the next refresh.
       this.clonesAs.delete(origin);
+      this.reposChanged();
     }
   }
 

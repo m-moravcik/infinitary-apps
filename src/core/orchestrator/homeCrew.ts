@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { FmEvent } from "@shared/events";
+import { forgeOf } from "@shared/forge";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { isFolderRepair } from "@shared/routingPolicy";
@@ -291,8 +292,21 @@ export function startHomeCrew({
       if (isFolderRepair(facts) && facts.started_in === cwd) return resolveCommitName(cwd);
       // At first open the record holds no branch name yet; the task id finds the marked branch.
       const branch = task?.branch;
+      // The task's own repository decides the account, never another registered repository that
+      // shares its remote address; the owner that counts is its origin's, as for the API and Git.
+      const repo = task?.repoId ? repos.get(task.repoId) : undefined;
       return sessionCommitName(cwd, branch ? { branch } : { taskId }, (host, owner, name) =>
-        forgeSignIns.commitIdentity(host, forgeSignIns.accountFor(host, owner, name)),
+        forgeSignIns.commitIdentity(
+          host,
+          repo
+            ? forgeSignIns.accountFor(
+                host,
+                forgeOf(repo.origin).owner ?? owner,
+                name,
+                repo.forgeAccount ?? null,
+              )
+            : forgeSignIns.accountFor(host, owner, name),
+        ),
       );
     },
     readerCheck: cardReader(decisions),

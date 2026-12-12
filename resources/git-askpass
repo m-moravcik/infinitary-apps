@@ -93,7 +93,10 @@ if [ "$way" = cli ]; then
   esac
   [ -x "$program" ] || exit 1
   login=$(sed -n 's/.*"cliUser":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
-  if [ -z "$login" ] && [ -n "$account" ]; then
+  # A verified account (it has the host's number) is asked for by its own login even when it is the
+  # default, so a promoted account never answers with whichever user GitHub CLI has active.
+  verified=$(sed -n 's/.*"userId":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+  if [ -z "$login" ] && { [ -n "$account" ] || [ -n "$verified" ]; }; then
     # Another account on the host: ask GitHub CLI for that login's token, not its active one.
     login=$(sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
     [ -n "$login" ] || exit 1

@@ -58,7 +58,7 @@ export function ForgeAccounts({
               <span className="fm-forges-sub" data-forge-account-state={row.state}>
                 {forgeRowView(row).label}
               </span>{" "}
-              {forgeRowView(row).reauth && addable && (
+              {forgeRowView(row).reauth && (addable || !!server) && (
                 <Button
                   size="sm"
                   variant="secondary"
@@ -70,7 +70,7 @@ export function ForgeAccounts({
                           window.infinitary.forges.account({
                             kind: "add-code",
                             host,
-                            ...(row.account ? { account: row.account } : {}),
+                            account: row.account ?? DEFAULT_ACCOUNT,
                           }),
                         )
                   }

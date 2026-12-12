@@ -256,10 +256,12 @@ export class ForgeSignInStore {
     } catch (caught) {
       try {
         // Each undone move lowers the count with it, so a stop during the undo
-        // leaves a journal whose forward finish starts exactly where the disk is.
+        // leaves a journal that finishes forward from a state the disk can be in.
         for (const [now, was, index] of moved.reverse()) {
-          renameSync(now, was);
+          // The count drops first: a stop between the two leaves a step the finish passes over
+          // (its source is gone), never one it would replay over a file that moved back.
           write(index);
+          renameSync(now, was);
         }
         rmSync(journal, { force: true });
         rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });

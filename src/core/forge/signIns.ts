@@ -513,11 +513,13 @@ export class ForgeSignIns {
     host: string,
     owner: string | undefined,
     name: string | undefined,
+    /** The repository's own pick when the caller holds the repository, so an address two repositories share never decides for it. */
+    pick?: string | null,
   ): string | undefined {
     // A chooser answering undefined means the default: never reselect by owner then.
     return this.chooser
-      ? this.chooser(host, owner, name)
-      : chooseAccount(this.accountsOn(host), owner, null);
+      ? this.chooser(host, owner, name, pick)
+      : chooseAccount(this.accountsOn(host), owner, pick ?? null);
   }
 
   setAccountChoice(
@@ -1156,19 +1158,16 @@ export class ForgeSignIns {
       .then(async (answer): Promise<GitHubCliToken> => {
         // With several accounts on the host, GitHub CLI's answer is the account's only when the
         // host says so: its active user may be another person's, which no request may carry.
+        // A verified account takes GitHub CLI's answer only when the host says it is that person:
+        // the CLI's active user may be another's, and a check that cannot be made is no match.
         const provider = this.provider(host);
-        if (
-          "token" in answer &&
-          record.userId &&
-          provider &&
-          this.options.store.accounts(host).length > 0
-        ) {
-          const who = await whoAmI(provider, answer.token);
-          if (who.state === "ok" && who.id && who.id !== record.userId)
+        if ("token" in answer && record.userId) {
+          const who = provider ? await whoAmI(provider, answer.token) : undefined;
+          if (!who || who.state !== "ok" || (who.id && who.id !== record.userId))
             return {
               problem: "failed",
               // i18n-exempt: a health log line, read by developers
-              reason: "GitHub CLI answered for another account than this one",
+              reason: "GitHub CLI's credential could not be matched to this account",
             };
         }
         return answer;
@@ -1332,9 +1331,23 @@ export class ForgeSignIns {
       .catch((caught): ForgeRenewal => ({ outcome: "unavailable", reason: messageOf(caught) }));
     // Signed out, or signed in afresh, while the host answered: the file is
     // no longer this sign-in's, and nothing here may overwrite it.
+    // A default swap may have moved this very sign-in to another folder while the host answered:
+    // the result goes where the sign-in is now, never lost with the folder it left.
+    const places: (string | undefined)[] = [
+      account,
+      undefined,
+      ...this.options.store.accounts(host),
+    ];
+    const at0 = places.findIndex((place) => {
+      const kept = this.usable(host, place);
+      return (
+        !!kept && generation(kept) === generation(record) && kept.refreshToken === refreshToken
+      );
+    });
+    if (at0 < 0) return { outcome: "superseded" };
+    account = places[at0];
     const now = this.usable(host, account);
-    if (!now || generation(now) !== generation(record) || now.refreshToken !== refreshToken)
-      return { outcome: "superseded" };
+    if (!now) return { outcome: "superseded" };
     const at = this.now();
     if (answer.outcome === "renewed") {
       const { refreshToken: _spent, expiresAt: _ended, refreshExpiresAt: _lapsed, ...kept } = now;

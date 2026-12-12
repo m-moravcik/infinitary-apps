@@ -390,8 +390,8 @@ export const repoPolicyPatchSchema = z
     workingBranch: workingBranchSchema.nullable().optional(),
     /**
      * Settings → Projects' GitHub account (docs/forge.md, "Several accounts on
-     * one host"): the signed-in account, by its id (its lower-case login),
-     * that serves this repository; null returns to the automatic choice.
+     * one host"): the signed-in account, by its id (the host's number for
+     * the person, never a login), that serves this repository; null returns to the automatic choice.
      */
     forgeAccount: z
       .string()

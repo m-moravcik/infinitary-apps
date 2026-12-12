@@ -159962,33 +159962,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsProjectsForgeAccountDescription() {
     switch (currentLanguage()) {
       case "ar":
-        return `الحساب المسجَّل الدخول الذي يستخدمه هذا المستودع لطلبات السحب والفحوص وgit. يختار الخيار التلقائي الحساب الذي يحمل اسم مالك المستودع، وإلا فالحساب الافتراضي.`;
+        return `الحساب المسجَّل الدخول الذي يستخدمه هذا المستودع لطلبات السحب والفحوص وgit عبر HTTPS (يحتفظ SSH بمفاتيحه الخاصة). يختار الخيار التلقائي الحساب الذي يحمل اسم مالك المستودع، وإلا الحساب الوحيد التابع للمنظمة المالكة، وإلا الحساب الافتراضي.`;
       case "de":
-        return `Welches angemeldete Konto dieses Repository für Pull Requests, Checks und Git verwendet. Automatisch wählt das Konto mit dem Namen des Repository-Eigentümers, sonst das Standardkonto.`;
+        return `Welches angemeldete Konto dieses Repository für Pull Requests, Checks und Git über HTTPS verwendet (SSH behält seine eigenen Schlüssel). Automatisch wählt das Konto mit dem Namen des Repository-Eigentümers, sonst das einzige Konto der besitzenden Organisation, sonst das Standardkonto.`;
       case "es":
-        return `Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git. Automático elige la cuenta que se llama como el propietario del repositorio y, si no hay, la cuenta predeterminada.`;
+        return `Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git por HTTPS (SSH conserva sus propias claves). Automático elige la cuenta que se llama como el propietario del repositorio, si no la única cuenta que pertenece a la organización propietaria y, si no hay, la cuenta predeterminada.`;
       case "fr":
-        return `Le compte connecté que ce dépôt utilise pour les pull requests, les vérifications et git. Automatique choisit le compte nommé comme le propriétaire du dépôt, sinon le compte par défaut.`;
+        return `Le compte connecté que ce dépôt utilise pour les pull requests, les vérifications et git en HTTPS (SSH garde ses propres clés). Automatique choisit le compte nommé comme le propriétaire du dépôt, sinon l'unique compte membre de l'organisation propriétaire, sinon le compte par défaut.`;
       case "ja":
-        return `このリポジトリがプルリクエスト、チェック、git に使うサインイン済みのアカウントです。自動では、リポジトリの所有者と同じ名前のアカウントを選び、なければ既定のアカウントを使います。`;
+        return `このリポジトリがプルリクエスト、チェック、HTTPS 経由の git に使うサインイン済みのアカウントです（SSH は独自の鍵のままです）。自動では、リポジトリの所有者と同じ名前のアカウントを選び、なければ所有する組織に属する唯一のアカウント、それもなければ既定のアカウントを使います。`;
       case "ko":
-        return `이 저장소가 풀 리퀘스트, 검사, git에 사용하는 로그인된 계정입니다. 자동은 저장소 소유자와 이름이 같은 계정을 고르고, 없으면 기본 계정을 씁니다.`;
+        return `이 저장소가 풀 리퀘스트, 검사, HTTPS 기반 git에 사용하는 로그인된 계정입니다(SSH는 자체 키를 유지합니다). 자동은 저장소 소유자와 이름이 같은 계정을 고르고, 없으면 소유 조직에 속한 하나뿐인 계정, 그것도 없으면 기본 계정을 씁니다.`;
       case "pt-BR":
-        return `Qual conta conectada este repositório usa para pull requests, verificações e git. Automático escolhe a conta com o nome do proprietário do repositório e, na falta dela, a conta padrão.`;
+        return `Qual conta conectada este repositório usa para pull requests, verificações e git por HTTPS (o SSH mantém as próprias chaves). Automático escolhe a conta com o nome do proprietário do repositório, na falta dela a única conta que pertence à organização proprietária e, por fim, a conta padrão.`;
       case "ru":
-        return `Какой вошедший аккаунт этот репозиторий использует для pull request, проверок и git. Автоматически выбирается аккаунт с именем владельца репозитория, иначе аккаунт по умолчанию.`;
+        return `Какой вошедший аккаунт этот репозиторий использует для pull request, проверок и git по HTTPS (SSH сохраняет свои ключи). Автоматически выбирается аккаунт с именем владельца репозитория, иначе единственный аккаунт, входящий в организацию-владельца, иначе аккаунт по умолчанию.`;
       case "vi":
-        return `Tài khoản đã đăng nhập mà kho mã này dùng cho pull request, kiểm tra và git. Tự động chọn tài khoản trùng tên với chủ sở hữu kho, nếu không có thì dùng tài khoản mặc định.`;
+        return `Tài khoản đã đăng nhập mà kho mã này dùng cho pull request, kiểm tra và git qua HTTPS (SSH giữ khóa riêng của nó). Tự động chọn tài khoản trùng tên với chủ sở hữu kho, nếu không thì tài khoản duy nhất thuộc tổ chức sở hữu, nếu không nữa thì dùng tài khoản mặc định.`;
       case "zh-Hans":
-        return `此仓库在拉取请求、检查和 git 中使用的已登录账户。自动会选择与仓库所有者同名的账户，没有则使用默认账户。`;
+        return `此仓库在拉取请求、检查和 HTTPS 方式的 git 中使用的已登录账户（SSH 仍使用自己的密钥）。自动会选择与仓库所有者同名的账户，否则选择属于所属组织的唯一账户，再否则使用默认账户。`;
       case "zh-Hant":
-        return `此儲存庫在拉取請求、檢查和 git 中使用的已登入帳戶。自動會選擇與儲存庫擁有者同名的帳戶，沒有則使用預設帳戶。`;
+        return `此儲存庫在拉取請求、檢查和 HTTPS 方式的 git 中使用的已登入帳戶（SSH 仍使用自己的金鑰）。自動會選擇與儲存庫擁有者同名的帳戶，否則選擇屬於所屬組織的唯一帳戶，再否則使用預設帳戶。`;
       case "en-XA":
-        return `[Ŵĥîçĥ šîĝñéð-îñ áççöûñţ ţĥîš ŕéþöšîţöŕý ûšéš ƒöŕ þûļļ ŕéǫûéšţš, çĥéçķš áñð ĝîţ. Åûţöɱáţîç þîçķš ţĥé áççöûñţ ñáɱéð ļîķé ţĥé ŕéþöšîţöŕý'š öŵñéŕ, éļšé ţĥé ðéƒáûļţ áççöûñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŵĥîçĥ šîĝñéð-îñ áççöûñţ ţĥîš ŕéþöšîţöŕý ûšéš ƒöŕ þûļļ ŕéǫûéšţš, çĥéçķš áñð ĝîţ öṽéŕ ĤŢŢÞŠ (ŠŠĤ ķééþš îţš öŵñ ķéýš). Åûţöɱáţîç þîçķš ţĥé áççöûñţ ñáɱéð ļîķé ţĥé ŕéþöšîţöŕý'š öŵñéŕ, éļšé ţĥé öñé áççöûñţ ţĥáţ ƀéļöñĝš ţö ţĥé öŵñîñĝ öŕĝáñîžáţîöñ, éļšé ţĥé ðéƒáûļţ áççöûñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Which signed-in account this repository uses for pull requests, checks and git. Automatic picks the account named like the repository's owner, else the default account.‬`;
+        return `‮Which signed-in account this repository uses for pull requests, checks and git over HTTPS (SSH keeps its own keys). Automatic picks the account named like the repository's owner, else the one account that belongs to the owning organization, else the default account.‬`;
     }
-    return `Which signed-in account this repository uses for pull requests, checks and git. Automatic picks the account named like the repository's owner, else the default account.`;
+    return `Which signed-in account this repository uses for pull requests, checks and git over HTTPS (SSH keeps its own keys). Automatic picks the account named like the repository's owner, else the one account that belongs to the owning organization, else the default account.`;
   }
   function settingsProjectsGroupNameDescription(input2) {
     const key = input2.key;
@@ -241410,11 +241410,13 @@ ${startersHtml()}`;
     host: string().min(1).max(253),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: string().min(1).max(64),
-    /** Another account on the host, by its id (its lower-case login); absent for the host's default account. */
+    /** Another account on the host, by its folder name; absent for the host's default account. */
     account: string().min(1).max(100).optional(),
     /** Who the host says the person is; null until it has answered once. */
     login: string().max(100).nullable(),
     state: forgeSignInStateSchema,
+    /** The account's id on its host: the host's own number for the person, which a pick names and a renamed login keeps. */
+    id: string().optional(),
     commitIdentity: connectionIdentityViewSchema.optional(),
     identityRevision: string().length(64).optional(),
     /** How many of the person's projects live on this host. */
@@ -241460,14 +241462,20 @@ ${startersHtml()}`;
     flow: forgeSignInFlowSchema.nullable(),
     ended: forgeSignInEndSchema.nullable(),
     /** GitHub CLI is installed on this computer, so a GitHub host can sign in through it. */
-    githubCli: boolean().optional()
+    githubCli: boolean().optional(),
+    /** The login Automatic would choose for each repository, by repository id, where its host has several accounts; a repository's own pick is not counted. */
+    repoAccounts: record(string(), string()).optional()
   }).strict();
   const forgeProjectSchema = object({
     fullName: string(),
     cloneUrl: string(),
     url: string().nullable(),
     updatedAt: string().nullable(),
-    private: boolean()
+    private: boolean(),
+    /** The login that listed it, when its host has several accounts signed in. */
+    account: string().optional(),
+    /** The host's number for that account: what a clone of it is made as and the project keeps as its pick. */
+    accountId: string().optional()
   });
   object({
     projects: array(forgeProjectSchema),
@@ -241518,8 +241526,18 @@ ${startersHtml()}`;
     }).strict()
   ]);
   discriminatedUnion("kind", [
-    object({ kind: literal("add-code"), host: string().min(1).max(253) }).strict(),
-    object({ kind: literal("add-key"), input: forgeKeySignInSchema }).strict(),
+    object({
+      kind: literal("add-code"),
+      host: string().min(1).max(253),
+      /** Signs this account in again: another person's sign-in is refused, not kept beside it. */
+      account: string().min(1).max(100).optional()
+    }).strict(),
+    object({
+      kind: literal("add-key"),
+      input: forgeKeySignInSchema,
+      /** The account whose key this is again (`DEFAULT_ACCOUNT` for the host's default); another person's key is refused. */
+      account: string().min(1).max(64).optional()
+    }).strict(),
     object({
       kind: literal("add-cli"),
       host: string().min(1).max(253),
@@ -242412,6 +242430,11 @@ ${startersHtml()}`;
       kind: literal("clone"),
       origin: string().trim().min(1),
       name: string().optional(),
+      /**
+       * The id of the signed-in account that found the repository (a listing's
+       * `account`): the clone is made as it and the project keeps it as its pick.
+       */
+      account: string().trim().min(1).max(100).optional(),
       key: projectKeyChoiceSchema.optional(),
       project: projectJoinSchema.optional()
     }),
@@ -242488,8 +242511,8 @@ ${startersHtml()}`;
     workingBranch: workingBranchSchema.nullable().optional(),
     /**
      * Settings → Projects' GitHub account (docs/forge.md, "Several accounts on
-     * one host"): the signed-in account, by its id (its lower-case login),
-     * that serves this repository; null returns to the automatic choice.
+     * one host"): the signed-in account, by its id (the host's number for
+     * the person, never a login), that serves this repository; null returns to the automatic choice.
      */
     forgeAccount: string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/).nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {

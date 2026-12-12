@@ -314,6 +314,40 @@ describe("GitHub CLI accounts on one host", () => {
     expect(await signIns.token("github.com", "200")).toBe("tok-bob");
   });
 
+  // The review's finding on kept writes (#585): an identity check that cannot answer is no match, even on a one-account host.
+  it("gives no token when GitHub's answer about the CLI credential is unavailable", async () => {
+    const root = join(scratchDir("infinitary-accounts-cli-unavailable-"), "forges");
+    let reachable = true;
+    let clock = 1_000;
+    const signIns = new ForgeSignIns({
+      store: new ForgeSignInStore(root),
+      providers: [
+        {
+          host: "github.com",
+          name: "GitHub",
+          start: async () => CODE,
+          wait: async () => ({ outcome: "denied" }),
+          whoAmI: async () =>
+            reachable
+              ? { state: "ok", login: "alice", id: "100" }
+              : { state: "unavailable", reason: "offline" },
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => clock,
+      cli: { find: () => "/opt/gh", token: async () => ({ token: "tok-alice" }) },
+    });
+    await signIns.signInWithCli("github.com", { user: "alice" });
+    reachable = false;
+    // Past the minute a CLI answer is kept for.
+    clock += 120_000;
+    expect(await signIns.token("github.com", undefined, "100")).toBeUndefined();
+    reachable = true;
+    clock += 120_000;
+    expect(await signIns.token("github.com", undefined, "100")).toBe("tok-alice");
+  });
+
   it("answers the default for a repository when the chooser says default, whoever owns it", () => {
     const { signIns } = setup();
     signIns.setAccountChoice(() => undefined);
@@ -465,6 +499,29 @@ describe("a swap a stop interrupted", () => {
     });
     expect(existsSync(join(host, "swap.journal"))).toBe(false);
     expect(existsSync(holding)).toBe(false);
+  });
+
+  it("puts every moved file back when a step fails, leaving no journal and both sign-ins as they were", () => {
+    const root = join(scratchDir("infinitary-swap-rollback-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write("github.com", record("tok_alice", "alice", "100"));
+    store.write("github.com", record("tok_bob", "bob", "200"), "200");
+    // The default's place under its own number is taken by a folder: the second move cannot happen.
+    const blocked = join(store.dirFor("github.com", "100"), "sign-in.json");
+    mkdirSync(join(blocked, "inside"), { recursive: true });
+
+    expect(() => store.makeDefault("github.com", "200")).toThrow();
+
+    expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
+    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
+    expect(existsSync(join(store.dirFor("github.com"), "swap.journal"))).toBe(false);
   });
 
   it("never replays a finished step, so a stop after a default's sign-out keeps its replacement", () => {
