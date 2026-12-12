@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
 import { forgeOf } from "@shared/forge";
 import type { RepoView } from "@shared/repos";
+import type { CopyRoute } from "./signInStore";
 import { chooseAccount, type ForgeSignIns } from "./signIns";
 
 /**
@@ -52,7 +53,7 @@ export type AccountChoice = {
    * Each registered repository's working copy on a host to its account (`.` the default): what git
    * answers by where it runs, so two repositories sharing a remote address keep their own picks.
    */
-  copies: (host: string) => Map<string, string>;
+  copies: (host: string) => Map<string, CopyRoute>;
 };
 
 /** How long an account's organizations are trusted; past it the default serves until a read answers. */
@@ -215,7 +216,7 @@ export function createAccountChoice(options: {
     accountForClone,
     refresh,
     copies: (host) => {
-      const copies = new Map<string, string>();
+      const copies = new Map<string, CopyRoute>();
       for (const repo of options.repos()) {
         if (repo.host?.name !== host || !repo.path) continue;
         const at = forgeOf(repo.origin);
@@ -226,7 +227,13 @@ export function createAccountChoice(options: {
         } catch {
           // A working copy not on disk yet is keyed as registered.
         }
-        copies.set(where, account ?? ".");
+        // The helper compares forward-slash paths, whatever the computer writes them with.
+        copies.set(where.replaceAll("\\", "/"), {
+          account: account ?? ".",
+          addresses: addressesOf(repo)
+            .filter((address) => !address.owner.includes("/"))
+            .map((address) => `${address.owner}/${address.name}`.toLowerCase()),
+        });
       }
       return copies;
     },

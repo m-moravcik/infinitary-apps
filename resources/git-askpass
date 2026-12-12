@@ -61,21 +61,44 @@ case $repo in
 esac
 
 account=
-# A repository the app registered answers by the working copy git runs in (a linked worktree by the
-# copy it belongs to), so two projects sharing one remote address each keep their own account.
-root=
-here=$(pwd -P 2>/dev/null)
-if [ -d "$here/.git" ]; then
-  root=$here
-elif [ -f "$here/.git" ]; then
-  gd=$(sed -n 's/^gitdir: //p' "$here/.git" | head -n 1)
-  case $gd in
-    /*/.git/worktrees/*) root=${gd%/.git/worktrees/*} ;;
-  esac
-fi
+# A repository the app registered answers by the working copy git runs in, so two projects sharing
+# one remote address each keep their own account. The working copy is git's own answer (its top
+# directory, else the main checkout of a linked worktree), compared with the paths the app wrote
+# in $dir/<host>/copies as "account<TAB>path<TAB>owner/name ..." (forward slashes, a drive letter
+# in either case); the copy answers only for an address its project holds, never for another
+# remote that git happens to reach from inside it.
 copy=
-if [ -n "$root" ] && [ -f "$dir/$host/copies" ]; then
-  copy=$(KEY=$root awk -F '\t' '$2 == ENVIRON["KEY"] { print $1; exit }' "$dir/$host/copies")
+if [ -f "$dir/$host/copies" ] && [ -n "$repo" ]; then
+  top=$(git rev-parse --show-toplevel 2>/dev/null)
+  common=$(git rev-parse --git-common-dir 2>/dev/null)
+  case $common in
+    '') ;;
+    /* | [A-Za-z]:*) ;;
+    *) common=$(pwd)/$common ;;
+  esac
+  main=
+  case $common in
+    */.git) main=${common%/.git} ;;
+  esac
+  for key in "$top" "$main"; do
+    [ -n "$key" ] || continue
+    hit=$(KEY=$key awk -F '\t' '
+      function norm(p) {
+        gsub(/\\/, "/", p)
+        if (p ~ /^\/[A-Za-z]\//) p = substr(p, 2, 1) ":" substr(p, 3)
+        if (p ~ /^[A-Za-z]:/) p = tolower(substr(p, 1, 1)) substr(p, 2)
+        sub(/\/$/, "", p)
+        return p
+      }
+      norm($2) == norm(ENVIRON["KEY"]) { print $1 "\t" $3; exit }' "$dir/$host/copies")
+    [ -n "$hit" ] && break
+  done
+  if [ -n "$hit" ]; then
+    held=${hit#*"$(printf '\t')"}
+    case " $held " in
+      *" $repo "*) copy=${hit%%"$(printf '\t')"*} ;;
+    esac
+  fi
 fi
 case $copy in
   '' | .) ;;

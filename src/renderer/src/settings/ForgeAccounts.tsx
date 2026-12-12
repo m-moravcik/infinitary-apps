@@ -1,4 +1,4 @@
-import { DEFAULT_ACCOUNT, FORGE_SECTION_WORDS, type ForgeSignInView } from "@shared/forges";
+import { accountOrderKey, FORGE_SECTION_WORDS, type ForgeSignInView } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import { useState } from "react";
 import { Badge, Button } from "../design";
@@ -72,12 +72,12 @@ export function ForgeAccounts({
                   disabled={busy}
                   onClick={() =>
                     !addable && server && row.way !== "cli"
-                      ? setKeyingAgain(row.account ?? DEFAULT_ACCOUNT)
+                      ? setKeyingAgain(accountOrderKey(row))
                       : startSignIn(() =>
                           window.infinitary.forges.account({
                             kind: "add-code",
                             host,
-                            account: row.account ?? DEFAULT_ACCOUNT,
+                            account: accountOrderKey(row),
                           }),
                         )
                   }

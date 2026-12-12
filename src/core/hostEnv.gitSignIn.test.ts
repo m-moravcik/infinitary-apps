@@ -140,6 +140,105 @@ const gits = [
   ...(appGit ? [{ name: "the app's own git", bundled: appGit }] : []),
 ];
 
+/**
+ * A local HTTPS git host serving alice/notes and acme/tool, each with one commit, that answers
+ * only the person a token belongs to (`people`) and only for the repositories that person owns
+ * (`owners` by first path segment); `writers` collects who pushed.
+ */
+async function servedRepos(people: Record<string, string>, owners: Record<string, string>) {
+  const served = scratchDir("infinitary-git-served-");
+  const identity = {
+    GIT_AUTHOR_NAME: "t",
+    GIT_AUTHOR_EMAIL: "t@example.test",
+    GIT_COMMITTER_NAME: "t",
+    GIT_COMMITTER_EMAIL: "t@example.test",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+  };
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync("git", args, { cwd, env: { ...process.env, ...identity }, stdio: "pipe" });
+  // alice/notes belongs to alice and acme/tool to pexelo-sk; each starts with one commit.
+  for (const path of ["alice/notes", "acme/tool"]) {
+    const bare = join(served, `${path}.git`);
+    mkdirSync(bare, { recursive: true });
+    git(bare, "init", "--quiet", "--bare", "-b", "main");
+    git(bare, "config", "http.receivepack", "true");
+    const seed = scratchDir("infinitary-git-seed-");
+    git(seed, "init", "--quiet", "-b", "main");
+    writeFileSync(join(seed, "README"), `${path}\n`);
+    git(seed, "add", "README");
+    git(seed, "commit", "--quiet", "-m", "first");
+    git(seed, "push", "--quiet", bare, "main");
+  }
+  const writers: string[] = [];
+  server = createServer(tls, (req, res) => {
+    const auth = req.headers.authorization;
+    const token = auth
+      ? Buffer.from(auth.replace(/^Basic /, ""), "base64")
+          .toString("utf8")
+          .split(":")[1]
+      : undefined;
+    const who = token ? people[token] : undefined;
+    const path = (req.url ?? "").split("?")[0]?.split("/").filter(Boolean) ?? [];
+    if (!who) {
+      res.writeHead(401, { "WWW-Authenticate": 'Basic realm="GitHub"' });
+      res.end();
+      return;
+    }
+    if (owners[path[0] ?? ""] !== who) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    if (req.url?.includes("git-receive-pack")) writers.push(who);
+    const [urlPath, query = ""] = (req.url ?? "").split("?");
+    const cgi = spawn("git", ["http-backend"], {
+      env: {
+        ...process.env,
+        GIT_PROJECT_ROOT: served,
+        GIT_HTTP_EXPORT_ALL: "1",
+        REQUEST_METHOD: req.method ?? "GET",
+        PATH_INFO: urlPath ?? "",
+        QUERY_STRING: query,
+        CONTENT_TYPE: req.headers["content-type"] ?? "",
+        REMOTE_USER: who,
+        REMOTE_ADDR: "127.0.0.1",
+        ...(req.headers["content-encoding"]
+          ? { HTTP_CONTENT_ENCODING: String(req.headers["content-encoding"]) }
+          : {}),
+      },
+    });
+    req.pipe(cgi.stdin);
+    let head = Buffer.alloc(0);
+    let sent = false;
+    cgi.stdout.on("data", (chunk: Buffer) => {
+      if (sent) {
+        res.write(chunk);
+        return;
+      }
+      head = Buffer.concat([head, chunk]);
+      const end = head.indexOf("\r\n\r\n");
+      if (end < 0) return;
+      const headers: Record<string, string> = {};
+      let status = 200;
+      for (const line of head.subarray(0, end).toString().split("\r\n")) {
+        const [name, ...rest] = line.split(": ");
+        if (name?.toLowerCase() === "status") status = Number.parseInt(rest.join(": "), 10);
+        else if (name) headers[name] = rest.join(": ");
+      }
+      res.writeHead(status, headers);
+      res.write(head.subarray(end + 4));
+      sent = true;
+    });
+    cgi.on("close", () => res.end());
+  });
+  const listening = server;
+  await new Promise<void>((resolve) => listening.listen(0, "127.0.0.1", () => resolve()));
+  const port = (listening.address() as AddressInfo).port;
+
+  return { port, writers };
+}
+
 describe.each(gits)("$name under the app", ({ bundled }) => {
   beforeEach(() => configureBundledGit(bundled));
   afterEach(() => configureBundledGit(undefined));
@@ -276,8 +375,8 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     store.setCopies(
       name,
       new Map([
-        [byPexelo, "200"],
-        [byAlice, "."],
+        [byPexelo, { account: "200", addresses: ["acme/tool"] }],
+        [byAlice, { account: ".", addresses: ["acme/tool"] }],
       ]),
     );
     configureGitSignIn({
@@ -294,6 +393,10 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await passwordIn(byPexelo)).toEqual(["gho_pexelo"]);
     expect(await passwordIn(byAlice)).toEqual(["gho_alice"]);
     expect(await passwordIn(worktree)).toEqual(["gho_pexelo"]);
+    // An address the project does not hold is answered as for any other repository: by its owner here.
+    host.auths.length = 0;
+    await lsRemote(host.port, globalConfig, home, "pexelo-sk/other", byAlice);
+    expect(host.auths.map((auth) => auth.split(":")[1])).toEqual(["gho_pexelo"]);
   }, 20_000);
 
   it("answers as a promoted GitHub CLI account by its own login and number, whoever the CLI has active", async () => {
@@ -349,97 +452,10 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
   // Clone, fetch and push each go out as the repository's own account, against a host that serves
   // repositories to their owners only.
   it("clones, fetches and pushes each repository as its own account, and refuses the other's", async () => {
-    const people: Record<string, string> = { gho_alice: "alice", gho_pexelo: "pexelo-sk" };
-    const served = scratchDir("infinitary-git-served-");
-    const identity = {
-      GIT_AUTHOR_NAME: "t",
-      GIT_AUTHOR_EMAIL: "t@example.test",
-      GIT_COMMITTER_NAME: "t",
-      GIT_COMMITTER_EMAIL: "t@example.test",
-      GIT_CONFIG_GLOBAL: "/dev/null",
-      GIT_CONFIG_NOSYSTEM: "1",
-    };
-    const git = (cwd: string, ...args: string[]) =>
-      execFileSync("git", args, { cwd, env: { ...process.env, ...identity }, stdio: "pipe" });
-    // alice/notes belongs to alice and acme/tool to pexelo-sk; each starts with one commit.
-    for (const path of ["alice/notes", "acme/tool"]) {
-      const bare = join(served, `${path}.git`);
-      mkdirSync(bare, { recursive: true });
-      git(bare, "init", "--quiet", "--bare", "-b", "main");
-      git(bare, "config", "http.receivepack", "true");
-      const seed = scratchDir("infinitary-git-seed-");
-      git(seed, "init", "--quiet", "-b", "main");
-      writeFileSync(join(seed, "README"), `${path}\n`);
-      git(seed, "add", "README");
-      git(seed, "commit", "--quiet", "-m", "first");
-      git(seed, "push", "--quiet", bare, "main");
-    }
-    const owners: Record<string, string> = { alice: "alice", acme: "pexelo-sk" };
-    const writers: string[] = [];
-    server = createServer(tls, (req, res) => {
-      const auth = req.headers.authorization;
-      const token = auth
-        ? Buffer.from(auth.replace(/^Basic /, ""), "base64")
-            .toString("utf8")
-            .split(":")[1]
-        : undefined;
-      const who = token ? people[token] : undefined;
-      const path = (req.url ?? "").split("?")[0]?.split("/").filter(Boolean) ?? [];
-      if (!who) {
-        res.writeHead(401, { "WWW-Authenticate": 'Basic realm="GitHub"' });
-        res.end();
-        return;
-      }
-      if (owners[path[0] ?? ""] !== who) {
-        res.writeHead(403);
-        res.end();
-        return;
-      }
-      if (req.url?.includes("git-receive-pack")) writers.push(who);
-      const [urlPath, query = ""] = (req.url ?? "").split("?");
-      const cgi = spawn("git", ["http-backend"], {
-        env: {
-          ...process.env,
-          GIT_PROJECT_ROOT: served,
-          GIT_HTTP_EXPORT_ALL: "1",
-          REQUEST_METHOD: req.method ?? "GET",
-          PATH_INFO: urlPath ?? "",
-          QUERY_STRING: query,
-          CONTENT_TYPE: req.headers["content-type"] ?? "",
-          REMOTE_USER: who,
-          REMOTE_ADDR: "127.0.0.1",
-          ...(req.headers["content-encoding"]
-            ? { HTTP_CONTENT_ENCODING: String(req.headers["content-encoding"]) }
-            : {}),
-        },
-      });
-      req.pipe(cgi.stdin);
-      let head = Buffer.alloc(0);
-      let sent = false;
-      cgi.stdout.on("data", (chunk: Buffer) => {
-        if (sent) {
-          res.write(chunk);
-          return;
-        }
-        head = Buffer.concat([head, chunk]);
-        const end = head.indexOf("\r\n\r\n");
-        if (end < 0) return;
-        const headers: Record<string, string> = {};
-        let status = 200;
-        for (const line of head.subarray(0, end).toString().split("\r\n")) {
-          const [name, ...rest] = line.split(": ");
-          if (name?.toLowerCase() === "status") status = Number.parseInt(rest.join(": "), 10);
-          else if (name) headers[name] = rest.join(": ");
-        }
-        res.writeHead(status, headers);
-        res.write(head.subarray(end + 4));
-        sent = true;
-      });
-      cgi.on("close", () => res.end());
-    });
-    const listening = server;
-    await new Promise<void>((resolve) => listening.listen(0, "127.0.0.1", () => resolve()));
-    const port = (listening.address() as AddressInfo).port;
+    const { port, writers } = await servedRepos(
+      { gho_alice: "alice", gho_pexelo: "pexelo-sk" },
+      { alice: "alice", acme: "pexelo-sk" },
+    );
     const { home, globalConfig } = setup(false, port);
     const store = new ForgeSignInStore(join(home, "forges"));
     const name = "127.0.0.1";
@@ -524,6 +540,80 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       await run(home, "clone", "--quiet", url("other/thing"), join(home, "other-thing")),
     ).not.toBe(0);
   }, 10_000);
+
+  // The promoted account is a GitHub CLI one: after Make default, clone, fetch and push still go out
+  // as each repository's own person, never as the user GitHub CLI has active.
+  it("clones, fetches and pushes as each repository's own GitHub CLI account after one is made the default", async () => {
+    const { port, writers } = await servedRepos(
+      { gho_cli_alice: "alice", "gho_cli_pexelo-sk": "pexelo-sk" },
+      { alice: "alice", acme: "pexelo-sk" },
+    );
+    const { home, globalConfig } = setup(false, port);
+    const name = "127.0.0.1";
+    // A stand-in for GitHub CLI whose active user is nobody the host knows: only a named user answers.
+    const program = join(home, "gh");
+    writeFileSync(
+      program,
+      [
+        "#!/bin/sh",
+        'case "$1 $2" in',
+        '  "auth token") user=nobody; while [ $# -gt 0 ]; do [ "$1" = --user ] && user=$2; shift; done; echo "gho_cli_$user" ;;',
+        '  "api user") case "$GH_TOKEN$GH_ENTERPRISE_TOKEN" in gho_cli_alice*) echo 100 ;; gho_cli_pexelo-sk*) echo 200 ;; esac ;;',
+        "esac",
+        "",
+      ].join("\n"),
+    );
+    chmodSync(program, 0o755);
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const cli = { token: "", way: "cli" as const, program, scopes: [], createdAt: 1 };
+    store.write(name, { ...cli, login: "alice", userId: "100" });
+    store.write(name, { ...cli, login: "pexelo-sk", userId: "200" }, "200");
+    // Make default moves pexelo-sk to the default file and alice to her own number; the routes follow.
+    store.makeDefault(name, "200");
+    store.setRoutes(
+      name,
+      new Map([
+        ["acme/tool", "."],
+        ["alice/notes", "100"],
+      ]),
+    );
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${port}`],
+      pathHosts: [`127.0.0.1:${port}`],
+    });
+    const env = hostEnv({
+      HOME: home,
+      GIT_CONFIG_GLOBAL: globalConfig,
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_SSL_NO_VERIFY: "1",
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@example.test",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@example.test",
+    });
+    const run = (cwd: string, ...args: string[]) =>
+      new Promise<number>((resolve) => {
+        const child = execFile("git", args, { cwd, env, timeout: 30_000 }, (error) =>
+          resolve(error ? ((error as { code?: number }).code ?? 1) : 0),
+        );
+        child.stdin?.end();
+      });
+    for (const path of ["alice/notes", "acme/tool"]) {
+      const dir = join(home, path.replace("/", "-"));
+      expect(
+        await run(home, "clone", "--quiet", `https://127.0.0.1:${port}/${path}.git`, dir),
+        `clone ${path}`,
+      ).toBe(0);
+      writeFileSync(join(dir, "change"), "x\n");
+      expect(await run(dir, "add", "change")).toBe(0);
+      expect(await run(dir, "commit", "--quiet", "-m", "change")).toBe(0);
+      expect(await run(dir, "push", "--quiet", "origin", "main"), `push ${path}`).toBe(0);
+      expect(await run(dir, "fetch", "--quiet", "origin"), `fetch ${path}`).toBe(0);
+    }
+    expect([...new Set(writers)]).toEqual(["alice", "pexelo-sk"]);
+  }, 20_000);
 
   it("gives a host with no sign-in here nothing, and fails without waiting on a prompt", async () => {
     const host = await challengingHost();

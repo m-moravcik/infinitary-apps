@@ -108,6 +108,9 @@ export const ACCOUNTS_DIR = "accounts";
 export const ROUTES_FILE = "routes";
 /** One `account<TAB>working copy path` line per registered repository on a host with several accounts; `.` is the default. */
 export const COPIES_FILE = "copies";
+
+/** One registered working copy's answer: its account (`.` the default) and the addresses (`owner/name`, lower case) it may answer for. */
+export type CopyRoute = { account: string; addresses: readonly string[] };
 const COMMIT_IDENTITY_FILE = "commit-identity.json";
 /** Written once a swap's copies are all staged, and removed after its last step. */
 const SWAP_JOURNAL = "swap.journal";
@@ -233,9 +236,10 @@ export class ForgeSignInStore {
       rmSync(staging, { recursive: true, force: true });
       if (keepAs !== undefined) stage(hostDir, "outgoing", this.dirFor(host, keepAs));
       stage(this.dirFor(host, account), "default", hostDir);
-      for (const [, target] of place)
-        if (existsSync(target) && !statSync(target).isFile())
-          throw new Error(`${target} is not a file.`);
+      // Every path the journal will touch is checked before it exists, so recovery never meets
+      // a target it cannot place or remove after it has already moved another file.
+      for (const target of [...place.map(([, to]) => to), ...remove])
+        if (!this.reachable(hostDir, target)) throw new Error(`${target} cannot be replaced.`);
       writeJournal(join(hostDir, SWAP_JOURNAL), {
         place,
         remove,
@@ -246,6 +250,14 @@ export class ForgeSignInStore {
       throw caught;
     }
     this.recover(host);
+  }
+
+  /** A file or nothing at `target`, under folders (or nothing) all the way up to the host's own. */
+  private reachable(hostDir: string, target: string): boolean {
+    if (existsSync(target) && !statSync(target).isFile()) return false;
+    for (let up = dirname(target); up.startsWith(`${hostDir}${sep}`); up = dirname(up))
+      if (existsSync(up) && !statSync(up).isDirectory()) return false;
+    return true;
   }
 
   /** Finishes a swap a stop interrupted: forward when its journal is written, else the staging is cleared. */
@@ -285,9 +297,18 @@ export class ForgeSignInStore {
     rmSync(journal, { force: true });
   }
 
-  /** Finishes every interrupted swap on every host; called when the sign-ins open. */
+  /**
+   * Finishes every interrupted swap on every host; called when the sign-ins open. A host whose
+   * swap cannot finish is left as it is and never stops the others from opening.
+   */
   recoverAll(): void {
-    for (const host of this.hosts()) this.recover(host);
+    for (const host of this.hosts()) {
+      try {
+        this.recover(host);
+      } catch (caught) {
+        console.warn(`[forge] a swap on ${host} could not be finished:`, caught);
+      }
+    }
   }
 
   /** The repositories a host's non-default accounts serve, `owner/name` in lower case to the account (`.` the default). */
@@ -329,7 +350,7 @@ export class ForgeSignInStore {
    * (`.` the default): git answers a repository's own account by where it runs, so two
    * repositories sharing a remote address each keep their own pick. None removes the file.
    */
-  setCopies(host: string, copies: ReadonlyMap<string, string>): void {
+  setCopies(host: string, copies: ReadonlyMap<string, CopyRoute>): void {
     const dir = this.dirFor(host);
     const file = join(dir, COPIES_FILE);
     if (copies.size === 0) {
@@ -339,9 +360,13 @@ export class ForgeSignInStore {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const lines = [...copies]
       .filter(
-        ([path, account]) => !/[\t\n\r]/.test(path) && (account === "." || isAccountId(account)),
+        ([path, { account }]) =>
+          !/[\t\n\r]/.test(path) && (account === "." || isAccountId(account)),
       )
-      .map(([path, account]) => `${account}\t${path}\n`)
+      .map(
+        ([path, { account, addresses }]) =>
+          `${account}\t${path}\t${addresses.filter((at) => /^[a-z0-9._-]+\/[a-z0-9._-]+$/.test(at)).join(" ")}\n`,
+      )
       .join("");
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, lines, { mode: 0o600 });

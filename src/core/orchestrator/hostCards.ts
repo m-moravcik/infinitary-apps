@@ -697,12 +697,16 @@ export function forgeSignInCard(
     });
   }
   const reauth = options.reauth ?? true;
-  if (options.account && reauth)
+  // An account's card, whether the host refused it or a task waits behind it, opens that account's own
+  // sign-in again in Integrations: a host-wide sign-in from here could replace the default.
+  if (options.account)
     return hostCard({
       id,
-      title: forgeSignInTitle(name, true),
+      title: forgeSignInTitle(name, reauth),
       meta: name,
-      body: `<p>${forgeRefusedText(name)} Open Integrations to sign that account in again; the other accounts keep working.</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`,
+      body: reauth
+        ? `<p>${forgeRefusedText(name)} Open Integrations to sign that account in again; the other accounts keep working.</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`
+        : `<p>A task for a project on ${name} is waiting for that account's sign-in. Open Integrations to sign that account in again; the other accounts keep working, and your first mate will retry starting the task.</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`,
       actions: [
         {
           id: "sign-in",

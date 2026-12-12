@@ -208,11 +208,14 @@ export function startHomeForges(options: {
   // removed or given an account, an account signed in or out, an
   // organization answer), never while a child's environment is built.
   const publishRoutes = () => {
-    for (const forgeHost of forgeSignIns.multiAccountHosts())
+    const several = new Set(forgeSignIns.multiAccountHosts());
+    // A host back to one account (or none) has both files removed, so git answers by its one
+    // sign-in again instead of looking for an account that is gone.
+    for (const forgeHost of new Set([...forgeSignIns.gitHosts(), ...several]))
       forgeSignIns.setRoutes(
         forgeHost,
-        accountChoice.routes(forgeHost),
-        accountChoice.copies(forgeHost),
+        several.has(forgeHost) ? accountChoice.routes(forgeHost) : new Map(),
+        several.has(forgeHost) ? accountChoice.copies(forgeHost) : new Map(),
       );
   };
   onAccountsChanged = () => {
@@ -579,10 +582,23 @@ export function startHomeForges(options: {
               (task.delivery?.changeLabel !== undefined || task.delivery?.prNumber !== undefined),
           ).length;
       };
+      // An account's card is named by the host's number for the person, not by the folder that
+      // holds it, so a default swapped while the card is up never points it at someone else.
+      const idOf = (forgeHost: string, account?: string) =>
+        forgeSignIns.accountsOn(forgeHost).find((row) => row.account === account)?.id;
       const cardIdOf = (forgeHost: string, account?: string) =>
-        forgeSignInCardId(forgeHost, account ? `account-${account}` : undefined);
+        forgeSignInCardId(
+          forgeHost,
+          account ? `account-${idOf(forgeHost, account) ?? account}` : undefined,
+        );
       const onSignInReady = (forgeHost: string, forgeName?: string, account?: string) => {
         supervisor.cards.hostCards.clearAuthDecisionCard(cardIdOf(forgeHost, account));
+        // A task held behind this account's sign-in (even the default's) has its own card.
+        const readyId = idOf(forgeHost, account);
+        if (readyId)
+          supervisor.cards.hostCards.clearAuthDecisionCard(
+            forgeSignInCardId(forgeHost, `account-${readyId}`),
+          );
         const many = forgeSignIns.accountsOn(forgeHost).length > 1;
         // Where a host has several accounts, only the work this account serves goes again.
         void supervisor.resumeForgeSignInTasks(

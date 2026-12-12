@@ -7,6 +7,7 @@ import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import type { CrewCore } from "./crewCore";
+import type { ForgeAccountChoice } from "./crewSupervisorOptions";
 import { lostStepWords, type StartStep } from "./lostStarts";
 import { namedModelOf, namedModelWords } from "./namedModel";
 import { placedCutOffStartRefusal } from "./taskPlacement";
@@ -82,10 +83,23 @@ function readStartNotice(raw: string | null | undefined): string | undefined {
  * writes.
  */
 export class StartSettle {
+  /** The account a start's repository was served by when the start began, so a refusal holds behind that one. */
+  private readonly chosen = new Map<string, ForgeAccountChoice>();
+
   constructor(
     private readonly core: CrewCore,
     private readonly lostAt: ReadonlyMap<string, { step?: StartStep; device?: string }>,
   ) {}
+
+  /**
+   * Fixes the account serving the task's repository before git runs, so a default swapped, an
+   * override changed or an organization answer lapsing while it runs never moves the hold.
+   */
+  bindChoice(taskId: string): void {
+    const account = this.core.options.forgeAccountOf?.(taskId);
+    if (account) this.chosen.set(taskId, account);
+    else this.chosen.delete(taskId);
+  }
 
   /**
    * The one settle of a start that began no crewmate (INF-3307's audit,
@@ -126,8 +140,12 @@ export class StartSettle {
           host,
         });
     } else {
-      // Where the host has several accounts here, the one that serves the task's repository.
-      const account = this.core.options.forgeAccountOf?.(taskId, host);
+      // The account the start was bound to; the live choice only where none was (a refusal that
+      // came from outside a start).
+      const bound = this.chosen.get(taskId);
+      this.chosen.delete(taskId);
+      const account =
+        bound?.host === host ? bound : this.core.options.forgeAccountOf?.(taskId, host);
       this.core.options.tasks.starts.returnStart(taskId, {
         kind: "held",
         gate: {
@@ -138,7 +156,7 @@ export class StartSettle {
       });
       // The card is the account's own, so signing in again there never replaces another person's sign-in.
       this.core.cards.hostCards.addForgeSignInCard(
-        forgeSignInCardId(host, account?.slot ? `account-${account.slot}` : undefined),
+        forgeSignInCardId(host, account ? `account-${account.id}` : undefined),
         host,
         account?.login ? `${place} (${account.login})` : place,
         0,

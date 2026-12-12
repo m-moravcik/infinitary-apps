@@ -119,7 +119,7 @@ describe("a start that began no crewmate", () => {
   // INA-3: where a host has several accounts, git's refusal holds the task behind the account that
   // serves its repository, with that account's card, and only that account's sign-in resumes it.
   it("holds a start git refused behind the account serving its repository, and resumes it only for that account", async () => {
-    const account = { slot: "200", id: "200", login: "pexelo-sk" };
+    const account = { host: "github.com", slot: "200", id: "200", login: "pexelo-sk" };
     const ctx = setup(fakeCrewmate(), { forgeAccountOf: () => account });
     const { supervisor, tasks, workspace, cards } = ctx;
     const { taskId } = await supervisor.intake.commission({
@@ -143,6 +143,30 @@ describe("a start that began no crewmate", () => {
     expect(tasks.get(taskId)?.status).toBe("open");
     await supervisor.resumeForgeSignInTasks("github.com", () => false, "200");
     await vi.waitFor(() => expect(tasks.get(taskId)?.status).toBe("active"));
+  });
+
+  // INA-3: the account is the one that served the repository when the start began; a default swapped
+  // or a pick changed while git runs never moves the hold to another person's sign-in.
+  it("holds a refused start behind the account chosen when it began, whatever the choice is by the time git refuses", async () => {
+    let live = { host: "github.com", slot: "200", id: "200", login: "pexelo-sk" };
+    const ctx = setup(fakeCrewmate(), { forgeAccountOf: () => live });
+    const { supervisor, tasks, workspace, cards } = ctx;
+    const { taskId } = await supervisor.intake.commission({
+      title: "Queued",
+      intent: intentOf("update the project"),
+      startAfter: { at: Date.now() - 1 },
+    });
+    vi.mocked(workspace.createTaskWorktree).mockImplementationOnce(async () => {
+      live = { host: "github.com", slot: "300", id: "300", login: "carol" };
+      throw new ForgeAuthRequiredError("could not read Username for GitHub");
+    });
+    await supervisor.starts.dispatchQueuedTask(taskId);
+    expect(tasks.get(taskId)?.gate).toMatchObject({ ref: "forge-sign-in:github.com:200" });
+    await vi.waitFor(() =>
+      expect(cards().map((card) => card.id)).toContain(
+        forgeSignInCardId("github.com", "account-200"),
+      ),
+    );
   });
 
   // A review starts on a record born active (INF-3060); its sign-in refusal holds it the same way.

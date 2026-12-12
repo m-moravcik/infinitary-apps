@@ -210,6 +210,20 @@ export type ForgeProjectListing = z.infer<typeof forgeProjectListingSchema>;
 /** The `account` of an order that names the host's default account, whoever holds it now. */
 export const DEFAULT_ACCOUNT = ".";
 
+/**
+ * The `account` of an order that names a person by the host's number for them (`#<number>`), wherever
+ * that account sits now: a default swapped while a sign-in was open never redirects it to another person.
+ */
+export const ACCOUNT_BY_ID = "#";
+
+/** How an order names an account row: by the person's number where the host gave one, else by its folder. */
+export function accountOrderKey(row: {
+  id?: string | undefined;
+  account?: string | undefined;
+}): string {
+  return row.id ? `${ACCOUNT_BY_ID}${row.id}` : (row.account ?? DEFAULT_ACCOUNT);
+}
+
 export const forgeKeySignInSchema = z
   .object({
     kind: z.string().min(1).max(32),

@@ -1,7 +1,7 @@
 import type { AutomationList, AutomationRule } from "@shared/automation";
 import { changeRequestHostAt, isServerIntegration } from "@shared/forgeKinds";
 import {
-  DEFAULT_ACCOUNT,
+  accountOrderKey,
   FORGE_CLI_WORDS,
   FORGE_SECTION_WORDS,
   type ForgesView,
@@ -130,6 +130,13 @@ const NO_FORGES: ForgesView = { signIns: [], hosts: [], flow: null, ended: null 
 
 const NO_PLACES: IntegrationPlacesView = { places: [], tasks: [] };
 
+/**
+ * The sign-in the row last started, kept so New code and Try again restart that very flow: another
+ * account's, or an added account's, never a host-level one that could replace the default. It lives
+ * beside the component, not in it, so leaving Settings and coming back keeps the target.
+ */
+const restartSignIn: { current: (() => Promise<unknown>) | undefined } = { current: undefined };
+
 export function IntegrationsTab() {
   const thisMac = useShellStore((s) => s.thisMac);
   const [view, setView] = useState<IntegrationsView>(EMPTY);
@@ -248,9 +255,6 @@ export function IntegrationsTab() {
     };
   }, []);
 
-  // The sign-in the row last started, kept so New code and Try again restart that very flow: another
-  // account's, or an added account's, never a host-level one that could replace the default.
-  const restartSignIn = useRef<(() => Promise<unknown>) | undefined>(undefined);
   const runSignIn = useCallback((start: () => Promise<unknown>) => {
     restartSignIn.current = start;
     setError(null);
@@ -685,7 +689,7 @@ export function IntegrationsTab() {
                   integration.kind === "github"
                     ? onHost.length > 1 && forge
                       ? // With several accounts, signing in again names this row's account: another person's sign-in is refused.
-                        () => signInAgainAs(forge.account ?? DEFAULT_ACCOUNT)
+                        () => signInAgainAs(accountOrderKey(forge))
                       : () => signInAgainAs(undefined)
                     : integration.kind === "mcp"
                       ? () => mcpSignInAgain(integration.id)

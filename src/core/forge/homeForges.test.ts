@@ -7,6 +7,8 @@
  * Bitbucket's API is a stand-in, answering as bitbucket.org does.
  */
 
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { HostCapabilities } from "@core/host";
 import { DEFAULT_ACCOUNT, forgeSignInCardId } from "@shared/forges";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -308,12 +310,15 @@ describe("two GitHub Enterprise accounts at the home", () => {
     // While the account that asked still signs it, the bound send goes out with that account's credential.
     await forge.api?.call("GET", "/repos/octo-org/app");
     expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk"]);
+    // A kept write goes out the same way: a POST, as the approved account and with its credential only.
+    await forge.api?.call("POST", "/repos/octo-org/app/issues/1/comments", '{"body":"Thanks"}');
+    expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk", "pexelo-sk"]);
     ctx.repos.configure(repo.id, { forgeAccount: "1" });
     const after = forges.forgeFor(onHost(ctx.repos.get(repo.id) ?? registered), ctx.paths.fleetDir);
     expect(after.actor?.()).toBe("1");
     after.bindActor?.("2");
     await expect(after.api?.call("GET", "/repos/octo-org/app")).rejects.toThrow(/changed/);
-    expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk"]);
+    expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk", "pexelo-sk"]);
 
     // A default swapped after the approval, with no pick on the repository, is caught at the
     // token itself: the slot now holds another person, whose token is never sent.
@@ -323,12 +328,66 @@ describe("two GitHub Enterprise accounts at the home", () => {
     held.bindActor?.("1");
     forges.signIns.makeDefault("code.example.test", "2");
     await expect(held.api?.call("GET", "/repos/octo-org/app")).rejects.toThrow(/changed/);
-    expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk"]);
+    expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk", "pexelo-sk"]);
 
     // An integration connection names its account: one no longer signed in is refused, never
     // answered by whichever account the chooser would fall back to.
     expect(() => forges.accountForge("code.example.test", "999")).toThrow(/no longer signed in/);
     const named = forges.accountForge("code.example.test", "2");
     expect(named.actor?.()).toBe("2");
+  });
+
+  // The git helper reads a host's routes and copies whenever they exist, so a host that is back to one
+  // account (by signing out the second, or the default) must have neither left behind.
+  it("removes the routes and copies the git helper reads once a host is back to one account, either way", async () => {
+    const logins: Record<string, { login: string; id: number }> = {
+      ghp_first_disposable_key: { login: "michal", id: 1 },
+      ghp_second_disposable_key: { login: "pexelo-sk", id: 2 },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_input, init) => {
+        const token = new Headers(init?.headers)
+          .get("Authorization")
+          ?.replace(/^(Bearer|token) /, "");
+        const who = token ? logins[token] : undefined;
+        if (!who) return Response.json({ message: "Bad credentials" }, { status: 401 });
+        return Response.json(who, { headers: { "x-oauth-scopes": "repo" } });
+      }),
+    );
+    for (const leaving of ["second", "default"] as const) {
+      const ctx = setup(fakeCrewmate());
+      const forges = startHomeForges({
+        host: {
+          app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+        } as unknown as Pick<HostCapabilities, "app">,
+        paths: ctx.paths,
+        repos: ctx.repos,
+        namingRule: () => null,
+        push: () => {},
+      });
+      const host = "code.example.test";
+      for (const [key, addAccount] of [
+        ["ghp_first_disposable_key", undefined],
+        ["ghp_second_disposable_key", true],
+      ] as const)
+        await forges.signIns.signInWithKey({
+          kind: "github",
+          address: host,
+          key,
+          ...(addAccount ? { addAccount } : {}),
+        });
+      const { repo } = await ctx.repos.setup({ kind: "init", name: "app" });
+      ctx.repos.configure(repo.id, {
+        origin: `https://${host}/octo-org/app.git`,
+        forgeAccount: "2",
+      });
+      const files = ["routes", "copies"].map((name) => join(ctx.paths.forgesDir, host, name));
+      await vi.waitFor(() => expect(files.map((file) => existsSync(file))).toEqual([true, true]));
+
+      forges.signIns.signOut(host, leaving === "second" ? "2" : undefined);
+
+      await vi.waitFor(() => expect(files.map((file) => existsSync(file))).toEqual([false, false]));
+    }
   });
 });

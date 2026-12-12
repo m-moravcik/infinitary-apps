@@ -446,6 +446,21 @@ describe("accounts by the host's own number", () => {
     expect(await signInAs("tok_bob_renamed", { add: true, again: "200" })).toBe("signed-in");
     expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob_renamed" });
   });
+
+  it("signs the person named by number in again after a default swap, never the one who now holds the slot", async () => {
+    const { store, signIns, signInAs } = withIds();
+    await signInAs("tok_alice", {});
+    await signInAs("tok_bob", { add: true });
+    // Bob's row was opened as the secondary account; the default is swapped before the code is entered.
+    await signIns.accountOrder({ kind: "make-default", host: "github.com", account: "200" });
+    expect(store.read("github.com")).toMatchObject({ token: "tok_bob" });
+
+    // `#200` is bob wherever he sits: alice's token is refused, bob's renews the default file.
+    expect(await signInAs("tok_alice", { add: true, again: "#200" })).toBe("failed");
+    expect(await signInAs("tok_bob_renamed", { add: true, again: "#200" })).toBe("signed-in");
+    expect(store.read("github.com")).toMatchObject({ token: "tok_bob_renamed", userId: "200" });
+    expect(store.read("github.com", "100")).toMatchObject({ token: "tok_alice" });
+  });
 });
 
 describe("a swap a stop interrupted", () => {
@@ -550,6 +565,41 @@ describe("a swap a stop interrupted", () => {
     expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
     expect(existsSync(join(host, "swap.journal"))).toBe(false);
     expect(existsSync(join(host, "accounts.swap"))).toBe(false);
+  });
+
+  it("refuses a swap whose commit identity cannot be removed or placed, before any file moves", () => {
+    for (const act of ["makeDefault", "promote"] as const) {
+      const { store, host } = twoAccounts(`infinitary-swap-identity-blocked-${act}-`);
+      // The incoming account has no commit identity, so the default's must be removed; a folder holds its place.
+      rmSync(join(store.dirFor("github.com", "200"), "commit-identity.json"));
+      rmSync(join(host, "commit-identity.json"));
+      mkdirSync(join(host, "commit-identity.json", "inside"), { recursive: true });
+
+      expect(() => store[act]("github.com", "200")).toThrow();
+
+      expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
+      expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
+      expect(existsSync(join(host, "swap.journal"))).toBe(false);
+      expect(existsSync(join(host, "accounts.swap"))).toBe(false);
+    }
+  });
+
+  it("opens every other host when one host's interrupted swap cannot be finished", () => {
+    const { root, store, host } = twoAccounts("infinitary-swap-isolated-");
+    const { place, kept } = journaled(store, host);
+    mkdirSync(kept, { recursive: true });
+    for (const [staged, target] of place.slice(0, 2)) renameSync(staged, target);
+    // A host that sorts first whose journal asks to remove a folder: it cannot finish.
+    const stuck = join(root, "gitea.example");
+    mkdirSync(join(stuck, "blocked"), { recursive: true });
+    writeFileSync(
+      join(stuck, "swap.journal"),
+      JSON.stringify({ place: [], remove: [join(stuck, "blocked")], drop: [] }),
+    );
+
+    expect(() => new ForgeSignInStore(root).recoverAll()).not.toThrow();
+
+    expectSwapped(store, host);
   });
 
   it("never repeats a finished step: a stop after every file was placed keeps the promoted account", () => {

@@ -7,6 +7,7 @@ import {
   kindByName,
 } from "@shared/forge";
 import {
+  ACCOUNT_BY_ID,
   type CommitIdentity,
   DEFAULT_ACCOUNT,
   type ForgeAccountOrder,
@@ -99,6 +100,7 @@ import { GITHUB_CLI_KEPT_MS, type GitHubCli, type GitHubCliToken } from "./githu
 import {
   ACCOUNTS_DIR,
   accountIdOf,
+  type CopyRoute,
   commitIdentityRevision,
   type ForgeSignInRecord,
   ForgeSignInStore,
@@ -435,7 +437,7 @@ export class ForgeSignIns {
   setRoutes(
     host: string,
     routes: ReadonlyMap<string, string>,
-    copies: ReadonlyMap<string, string> = new Map(),
+    copies: ReadonlyMap<string, CopyRoute> = new Map(),
   ): void {
     const text = JSON.stringify([[...routes], [...copies]]);
     if (this.routesKept.get(host) === text) return;
@@ -818,8 +820,19 @@ export class ForgeSignIns {
     again?: string,
   ): { account: string | undefined; before: ForgeSignInState | "none" } | undefined {
     if (again !== undefined) {
-      // `.` is the host's default account, whichever person holds it now.
-      const place = again === DEFAULT_ACCOUNT ? undefined : again;
+      // `.` is the host's default account, whichever person holds it now; `#<number>` names the
+      // person by the host's number, wherever that account sits now (a default swapped meanwhile).
+      let place = again === DEFAULT_ACCOUNT ? undefined : again;
+      if (again.startsWith(ACCOUNT_BY_ID)) {
+        const who = again.slice(ACCOUNT_BY_ID.length);
+        const held = (account: string | undefined) => {
+          const record = this.options.store.read(host, account);
+          return record !== undefined && record !== "unreadable" && record.userId === who;
+        };
+        const found = [undefined, ...this.options.store.accounts(host)].filter(held);
+        if (found.length !== 1) return undefined;
+        place = found[0];
+      }
       const target = this.options.store.read(host, place);
       if (target === undefined || (target !== "unreadable" && !sameAccount(target, record)))
         return undefined;

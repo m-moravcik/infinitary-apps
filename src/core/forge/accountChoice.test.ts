@@ -144,6 +144,19 @@ describe("the account an organization's repository uses", () => {
     expect(choice.accountFor("github.com", "acme", "app", null)).toBeUndefined();
   });
 
+  it("chooses a pasted link's account by the owner rule, whatever a project holding that address has picked", async () => {
+    const picked = { ...REPO, path: "/work/app", forgeAccount: "200" };
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => [picked as never],
+      // Only alice belongs to acme, so Automatic serves it with her, the host's default.
+      organizations: async (_host, account) => (account === undefined ? ["acme"] : []),
+    });
+    expect(await choice.accountForClone("github.com", "acme", "app")).toBe("100");
+    // The project itself keeps its own pick.
+    expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
+  });
+
   it("keeps each of two repositories sharing a remote address on its own pick for Git, by working copy", () => {
     const first = { ...REPO, path: "/work/first", forgeAccount: "200" };
     const second = { ...REPO, path: "/work/second", forgeAccount: "100" };
@@ -153,8 +166,8 @@ describe("the account an organization's repository uses", () => {
       organizations: async () => [],
     });
     expect([...choice.copies("github.com")]).toEqual([
-      ["/work/first", "200"],
-      ["/work/second", "."],
+      ["/work/first", { account: "200", addresses: ["acme/app"] }],
+      ["/work/second", { account: ".", addresses: ["acme/app"] }],
     ]);
     // An address no working copy answers (a pasted link) falls back to the first repository holding it.
     expect(choice.routes("github.com").get("acme/app")).toBe("200");
