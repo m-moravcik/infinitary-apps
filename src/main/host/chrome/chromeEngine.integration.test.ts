@@ -877,20 +877,23 @@ describe.skipIf(!chrome)(
       });
     }
 
-    it("goes to a blank page and back once until new input reaches the page, never in a loop", {
+    it("goes to a blank page and back once until new input reaches the page, never in a loop, and comes back taking input", {
       timeout: 30_000,
     }, async () => {
       const { open, recorded } = await opening();
       const page = await engine(undefined, undefined, (url) => url.startsWith("dict:")).open(open);
       await page.load(local("/app-frame"));
       await until(() => recorded.navigated.includes("about:blank") || undefined);
-      // Back on the page, its frame asks again, which Chrome refuses by itself.
+      // Back on the page, its frame asks again, which the return's policy refuses.
       await until(
         () => recorded.blocked.filter((url) => url.startsWith("dict:")).length >= 2 || undefined,
       );
+      // Chrome 159 shows a new question for that ask well within this wait,
+      // which a press after it would never pass (INF-11061).
       await new Promise((resolve) => setTimeout(resolve, 2_000));
       expect(recorded.navigated.filter((url) => url === "about:blank")).toHaveLength(1);
       expect(page.url()).toBe(local("/app-frame"));
+      expect(await probed(page)).toBe("presses 1");
       page.close();
     });
 
