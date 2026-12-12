@@ -335,7 +335,12 @@ export function KeyAside({
     setChecking(true);
     setProblem("");
     try {
-      const input = { kind: form.server.kind, address, key };
+      // A key that renews an account is made on that account's own host, whatever the field now holds.
+      const input = {
+        kind: form.server.kind,
+        address: again !== undefined && form.host ? form.host : address,
+        key,
+      };
       const result = await (computer
         ? computer.signIn(input)
         : addAccount || again !== undefined
@@ -381,7 +386,9 @@ export function KeyAside({
           autoComplete="off"
           spellCheck={false}
           autoFocus={!form.host}
-          onChange={(event) => setAddress(event.target.value)}
+          onChange={(event) => {
+            if (again === undefined || !form.host) setAddress(event.target.value);
+          }}
         />
       </div>
       <div className="fm-forges-aside-actions">

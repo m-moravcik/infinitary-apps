@@ -261,7 +261,7 @@ export class ForgeSignInStore {
    * to git, whose helper refuses while the journal stands) until `recover` completes it, so no
    * half-moved pair is ever read.
    */
-  private unfinished(host: string): boolean {
+  unfinished(host: string): boolean {
     return existsSync(join(this.dirFor(host), SWAP_JOURNAL));
   }
 

@@ -577,7 +577,7 @@ export class ForgeSignIns {
     const record = this.usable(host, account);
     if (!same(record)) return undefined;
     if (record?.way === "cli") {
-      const asked = await this.askCli(host, record, false, account);
+      const asked = await this.askCli(host, record, false, account, expect !== undefined);
       return "token" in asked && same(this.usable(host, account)) ? asked.token : undefined;
     }
     if (!record || !this.expiring(record)) return record?.token;
@@ -827,7 +827,7 @@ export class ForgeSignIns {
     again?: string,
   ): { account: string | undefined; before: ForgeSignInState | "none" } | undefined {
     // An unfinished switch serves no one, so this host is neither empty nor replaceable.
-    if (!this.options.store.settled(host)) return undefined;
+    if (this.unfinished(host)) return undefined;
     if (again !== undefined) {
       // `.` is the host's default account, whichever person holds it now; `#<number>` names the
       // person by the host's number, wherever that account sits now (a default swapped meanwhile).
@@ -843,8 +843,14 @@ export class ForgeSignIns {
         place = found[0];
       }
       const target = this.options.store.read(host, place);
-      if (target === undefined || (target !== "unreadable" && !sameAccount(target, record)))
-        return undefined;
+      if (target === undefined) return undefined;
+      // A repaired account answers with the number it was asked for: a login the host reassigned, or
+      // an answer that names no number, is not that person. Only an account that never had one is
+      // matched by login, and then learns the number.
+      if (target !== "unreadable") {
+        const same = target.userId ? record.userId === target.userId : sameAccount(target, record);
+        if (!same) return undefined;
+      }
       const before = this.health.get(slot(host, place))?.state ?? "none";
       this.options.store.replace(host, record, place);
       return { account: place, before };
@@ -881,9 +887,26 @@ export class ForgeSignIns {
     this.pushView();
   }
 
+  /**
+   * Whether a switch of the host's default stands. Finishing its replay moves sign-ins between slots
+   * under this process's caches, so what was kept for a slot (GitHub CLI's token, health) is dropped
+   * and the view republished before the host serves again; the order that found it is refused, since
+   * it was made against the withheld host.
+   */
+  private unfinished(host: string): boolean {
+    if (!this.options.store.unfinished(host)) return false;
+    this.options.store.settled(host);
+    for (const key of [...this.cliTokens.keys()])
+      if (key === host || key.startsWith(`${host}#`)) this.cliTokens.delete(key);
+    for (const key of [...this.health.keys()])
+      if (key === host || key.startsWith(`${host}#`)) this.health.delete(key);
+    this.pushView();
+    return true;
+  }
+
   /** Forget a host's sign-in: its directory goes, and so does anything said about it. */
   signOut(host: string, account?: string): void {
-    this.options.store.requireSettled(host);
+    if (this.unfinished(host)) throw new Error(unfinishedWords(host));
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
     const before = this.health.get(slot(host, account))?.state ?? "none";
     const leaving = this.options.store.read(host, account);
@@ -971,6 +994,7 @@ export class ForgeSignIns {
 
   /** Make another account the host's default; the old default keeps its own sign-in as an account. */
   makeDefault(host: string, account: string): void {
+    if (this.unfinished(host)) throw new Error(unfinishedWords(host));
     if (!this.isSignedIn(host, account)) throw new Error(`No account ${account} on ${host}.`);
     const old = this.options.store.read(host);
     const oldId = old && old !== "unreadable" ? accountIdOf(old) : undefined;
@@ -1162,6 +1186,8 @@ export class ForgeSignIns {
     record: ForgeSignInRecord,
     fresh: boolean,
     account?: string,
+    /** The caller approved this person's number: GitHub CLI's answer is then matched to it. */
+    bound = false,
   ): Promise<GitHubCliToken> {
     const kept = this.cliTokens.get(slot(host, account));
     if (!fresh && kept && this.now() - kept.at < GITHUB_CLI_KEPT_MS) {
@@ -1173,12 +1199,17 @@ export class ForgeSignIns {
     if (running) return running;
     const cli = this.options.cli;
     const program = record.program;
+    // A host with one account and no approved person is asked as it always was: GitHub CLI's saved
+    // or active user, with no match of its credential to a number.
+    const legacy =
+      !bound && account === undefined && this.options.store.accounts(host).length === 0;
     const asking = (
       cli && program
         ? cli.token(
             program,
             host,
-            record.cliUser ?? (account || record.userId ? (record.login ?? account) : undefined),
+            record.cliUser ??
+              (!legacy && (account || record.userId) ? (record.login ?? account) : undefined),
           )
         : Promise.resolve<GitHubCliToken>({
             problem: "missing",
@@ -1190,7 +1221,7 @@ export class ForgeSignIns {
         // A verified account takes GitHub CLI's answer only when the host says it is that person:
         // the CLI's active user may be another's, and a check that cannot be made is no match.
         const provider = this.provider(host);
-        if ("token" in answer && record.userId) {
+        if ("token" in answer && record.userId && !legacy) {
           const who = provider ? await whoAmI(provider, answer.token) : undefined;
           if (!who || who.state !== "ok" || who.id !== record.userId)
             return {
@@ -1520,6 +1551,10 @@ export class ForgeSignIns {
 }
 
 /** The key of one account's state in the maps keyed by host: the host alone for its default. */
+function unfinishedWords(host: string): string {
+  return `The switch of ${host}'s default account was unfinished and has been settled. Review its accounts and try again.`;
+}
+
 function slot(host: string, account?: string): string {
   return account ? `${host}#${account}` : host;
 }

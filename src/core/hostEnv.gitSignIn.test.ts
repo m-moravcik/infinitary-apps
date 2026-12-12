@@ -389,7 +389,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       name,
       new Map([
         [byPexelo, { account: "200", addresses: ["acme/tool"] }],
-        [byAlice, { account: ".", addresses: ["acme/tool"] }],
+        [byAlice, { account: "100", addresses: ["acme/tool"] }],
       ]),
     );
     configureGitSignIn({
@@ -449,7 +449,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     store.setCopies(
       name,
       new Map([
-        [main, { account: ".", addresses: ["acme/tool"] }],
+        [main, { account: "100", addresses: ["acme/tool"] }],
         [adopted, { account: "200", addresses: ["acme/tool"] }],
       ]),
     );
@@ -554,7 +554,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       name,
       new Map([
         ["acme/tool", "200"],
-        ["alice/notes", "."],
+        ["alice/notes", "100"],
       ]),
     );
     configureGitSignIn({
@@ -651,7 +651,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     store.setRoutes(
       name,
       new Map([
-        ["acme/tool", "."],
+        ["acme/tool", "200"],
         ["alice/notes", "100"],
       ]),
     );
@@ -798,6 +798,44 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await passwordIn("acme/tool", worktree)).toEqual([]);
     expect(await passwordIn("pexelo-sk/other", home)).toEqual([]);
   }, 30_000);
+
+  // INA-3: a route is followed only as the person it names, so none can be taken for another.
+  it("refuses a route it cannot tie to the person who answers, and one whose record is another's", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const name = "127.0.0.1";
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write(name, record("gho_alice", "alice", "100"));
+    store.write(name, record("gho_pexelo", "pexelo-sk", "200"), "200");
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    const passwordFor = async (account: string) => {
+      store.setRoutes(name, new Map([["acme/tool", account]]));
+      host.auths.length = 0;
+      await lsRemote(host.port, globalConfig, home, "acme/tool");
+      return host.auths.map((auth) => auth.split(":")[1]);
+    };
+    expect(await passwordFor("200")).toEqual(["gho_pexelo"]);
+    // A default the app could not yet tie to a person is nobody's route to follow.
+    expect(await passwordFor(".")).toEqual([]);
+    // A numbered folder whose record carries another number answers nobody.
+    writeFileSync(
+      join(store.root, name, "accounts", "200", "sign-in.json"),
+      `${JSON.stringify(record("gho_other", "pexelo-sk", "999"))}\n`,
+    );
+    expect(await passwordFor("200")).toEqual([]);
+  }, 20_000);
 
   it("answers a host with one GitHub CLI account as GitHub CLI's own token, whatever its record now knows", async () => {
     const host = await challengingHost();

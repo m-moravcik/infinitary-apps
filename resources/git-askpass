@@ -108,12 +108,13 @@ if [ -f "$dir/$host/copies" ] && [ -n "$repo" ]; then
   fi
 fi
 case $copy in
-  '' | .) ;;
+  '') ;;
   .* | *[!A-Za-z0-9._-]*) exit 1 ;;
 esac
 if [ -n "$copy" ]; then
-  # The registered repository's own account (`.` is the default), whatever the address's route says.
-  if [ "$copy" != . ]; then account=$copy; fi
+  # The registered repository's own account, whatever the address's route says. `.` names a default
+  # the app could not yet tie to a person, which a swap could replace: nobody answers for it.
+  account=$copy
 elif [ -n "$repo" ]; then
   routed=
   if [ -f "$dir/$host/routes" ]; then
@@ -135,19 +136,19 @@ elif [ -n "$repo" ]; then
               fi
             done ;;
         esac ;;
-    .) ;;
     .* | *[!a-z0-9._-]*) exit 1 ;;
     *) account=$routed ;;
   esac
 fi
 
-# A route or copy names the person by the host's number. When no account folder holds that number
-# it is the default's, and the default's record must still say so when read below: a default swapped
-# since the route was written refuses instead of answering as the other person.
+# A route or copy names the person by the host's number, and the record that answers must say so
+# when read below: a default swapped since the route was written, or a folder that now holds
+# another person, refuses instead of answering as someone else. With no account folder of that name
+# the person is the default's.
 expect=
-if [ -n "$account" ] && [ ! -f "$dir/$host/accounts/$account/sign-in.json" ]; then
+if [ -n "$account" ]; then
   expect=$account
-  account=
+  [ -f "$dir/$host/accounts/$account/sign-in.json" ] || account=
 fi
 
 # A clone the app makes for an account that found the repository names that account in its own
@@ -183,7 +184,13 @@ fi
 record=$(cat "$file" 2>/dev/null) || exit 1
 if [ -n "$expect" ]; then
   held=$(printf '%s\n' "$record" | sed -n 's/.*"userId":"\([^"\\]*\)".*/\1/p' | head -n 1)
-  [ "$held" = "$expect" ] || exit 1
+  # A record with no number is acceptable only as the folder named for it (a sign-in kept before the
+  # host answered once); the default's file must always carry the number it was asked for.
+  if [ -n "$held" ]; then
+    [ "$held" = "$expect" ] || exit 1
+  else
+    [ -n "$account" ] || exit 1
+  fi
 fi
 way=$(printf '%s\n' "$record" | sed -n 's/.*"way":"\([^"\\]*\)".*/\1/p' | head -n 1)
 if [ "$way" = cli ]; then

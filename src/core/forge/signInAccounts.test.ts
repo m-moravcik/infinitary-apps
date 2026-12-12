@@ -278,6 +278,7 @@ describe("GitHub CLI accounts on one host", () => {
       "tok-alice": { login: "alice", id: "100" },
       "tok-bob": { login: "bob", id: "200" },
       "tok-reassigned": { login: "alice", id: "300" },
+      "tok-no-number": { login: "alice", id: "" },
     };
     let active = "tok-alice";
     const signIns = new ForgeSignIns({
@@ -291,7 +292,7 @@ describe("GitHub CLI accounts on one host", () => {
           whoAmI: async (token) => ({
             state: "ok",
             login: people[token]?.login ?? "nobody",
-            id: people[token]?.id,
+            ...(people[token]?.id ? { id: people[token].id } : {}),
           }),
         },
       ],
@@ -308,6 +309,18 @@ describe("GitHub CLI accounts on one host", () => {
 
     // Alice's login now answers with another person: neither a new account nor a replacement results.
     active = "tok-reassigned";
+    expect(
+      await signIns.accountOrder({
+        kind: "add-cli",
+        host: "github.com",
+        user: "alice",
+        account: "#100",
+      }),
+    ).toMatchObject({ ok: false });
+    expect(signIns.accountsOn("github.com").map((entry) => entry.id)).toEqual(before);
+
+    // An answer that names no number is not the verified person either, though the login matches.
+    active = "tok-no-number";
     expect(
       await signIns.accountOrder({
         kind: "add-cli",
@@ -784,6 +797,107 @@ describe("a swap a stop interrupted", () => {
 
     expectSwapped(store, host);
     expect(signIns.accountsOn("github.com").map((entry) => entry.id)).toEqual(["200", "100"]);
+  });
+
+  // INA-3: a replay finished by a refused order moves sign-ins under the process's caches.
+  it("drops what was kept for a slot when a refused order finishes a swap, and refuses an untargeted sign-in", async () => {
+    const root = join(scratchDir("infinitary-swap-caches-"), "forges");
+    const people: Record<string, { login: string; id: string }> = {
+      "tok-alice": { login: "alice", id: "100" },
+      "tok-bob": { login: "bob", id: "200" },
+    };
+    const asked: (string | undefined)[] = [];
+    const store = new ForgeSignInStore(root);
+    const signIns = new ForgeSignIns({
+      store,
+      providers: [
+        {
+          host: "github.com",
+          name: "GitHub",
+          start: async () => CODE,
+          wait: async () => ({ outcome: "denied" }),
+          whoAmI: async (token) => ({ state: "ok", ...(people[token] ?? { login: "nobody" }) }),
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => 1_000,
+      cli: {
+        find: () => "/opt/gh",
+        token: async (_program, _host, user) => {
+          asked.push(user);
+          return { token: user === "bob" ? "tok-bob" : "tok-alice" };
+        },
+      },
+    });
+    await signIns.signInWithCli("github.com", { user: "alice" });
+    await signIns.signInWithCli("github.com", { add: true, user: "bob" });
+    const host = store.dirFor("github.com");
+    for (const account of [undefined, "200"] as const)
+      writeFileSync(
+        join(store.dirFor("github.com", account), "commit-identity.json"),
+        JSON.stringify({ who: account ?? "alice" }),
+      );
+    // Alice's token is kept for the default slot; then a swap whose replay can finish stands.
+    expect(await signIns.token("github.com")).toBe("tok-alice");
+    const { kept } = journaled(store, host);
+    mkdirSync(kept, { recursive: true });
+
+    // An untargeted sign-in finds the swap standing: it is refused, and finishing the replay is all it does.
+    expect(await signIns.signInWithCli("github.com", { user: "alice" })).toMatchObject({
+      ok: false,
+    });
+
+    // Bob now holds the default, and the default slot answers as Bob, never from Alice's kept token.
+    asked.length = 0;
+    expect(await signIns.token("github.com")).toBe("tok-bob");
+    expect(asked).toEqual(["bob"]);
+  });
+
+  // INA-3: nothing changes for one account: GitHub CLI is asked as it always was.
+  it("asks GitHub CLI for a lone sign-in as it always did, and by number only for an approved person", async () => {
+    const root = join(scratchDir("infinitary-accounts-cli-lone-"), "forges");
+    const asked: (string | undefined)[] = [];
+    let calls = 0;
+    let clock = 1_000;
+    const signIns = new ForgeSignIns({
+      store: new ForgeSignInStore(root),
+      providers: [
+        {
+          host: "github.com",
+          name: "GitHub",
+          start: async () => CODE,
+          wait: async () => ({ outcome: "denied" }),
+          // The host answers another number than the record's: only a matched credential would refuse.
+          whoAmI: async (token) => ({
+            state: "ok",
+            login: "alice",
+            id: token === "tok-first" ? "100" : "999",
+          }),
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => clock,
+      cli: {
+        find: () => "/opt/gh",
+        token: async (_program, _host, user) => {
+          asked.push(user);
+          calls += 1;
+          return { token: calls === 1 ? "tok-first" : "tok-active" };
+        },
+      },
+    });
+    await signIns.signInWithCli("github.com");
+    asked.length = 0;
+    clock += 10 * 60_000;
+    expect(await signIns.token("github.com")).toBe("tok-active");
+    expect(asked).toEqual([undefined]);
+
+    clock += 10 * 60_000;
+    asked.length = 0;
+    expect(await signIns.token("github.com", undefined, "100")).toBeUndefined();
+    expect(asked).toEqual(["alice"]);
   });
 
   it("opens every other host when one host's interrupted swap cannot be finished", () => {
