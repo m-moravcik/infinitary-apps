@@ -146,6 +146,10 @@ export const BATCH_WORDS = {
   /** The change ahead that a left-out change clashed with left its batch. */
   clashLeft:
     "The change this one clashed with left its batch, so this change goes back in line at the version approved.",
+  /** A new batch formed without a change in line that waits behind a task out of the line. */
+  // i18n-exempt: a task line beside the batch's other English task lines here
+  formedWithout: (note: string) =>
+    `A new batch formed without this change. ${note}. No batch carries this change until that task's change is back in line or that task closes.`,
   sentBackTask: (reason: string) => `This change was sent back from its batch: ${reason}`,
   superseded: (label: string, link: string | null) =>
     `This change merged as part of ${label}${link ? ` (${link})` : ""}, so this pull request is closed.`,

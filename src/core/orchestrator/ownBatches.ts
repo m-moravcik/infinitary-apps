@@ -150,6 +150,7 @@ export function createOwnBatches(owners: {
       );
     },
     name: (taskId) => tasks.get(taskId)?.key || undefined,
+    mergeWait: (taskId) => standingAuthorization(tasks.get(taskId)?.delivery)?.waiting?.on,
     stackReplay: (repo, child, parent) => {
       const current = owners.repos.get(repo.id);
       if (!current) return undefined;

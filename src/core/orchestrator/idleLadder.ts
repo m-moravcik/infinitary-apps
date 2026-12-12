@@ -137,7 +137,7 @@ export type { RunningJob } from "./jobWakes";
 /** What the ladder needs from the supervisor that composes it. */
 export type IdleLadderHost = Pick<
   import("./idleDependencySteers").DependencySteersHost,
-  "batchOf" | "stackDisposition"
+  "batchOf" | "stackDisposition" | "batchStanding"
 > & {
   /** The host's one clock (the ticker's). */
   now: () => number;

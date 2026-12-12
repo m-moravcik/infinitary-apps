@@ -518,6 +518,21 @@ const CASES: WordsCases<OwnBatchWakeKind> = {
         "Your change at 5f0c2a9e41b7d3c8a6e2f9b0d4c1a7e3b8f6d2c0 is approved and waits in line for this project's next batch of approved changes. The app merges it with that batch once the batch's checks pass, so this wait is not a stall and nothing is needed from you for it: do not put up another merge card or ask the captain to merge again. If the batch leaves your change out, sends it back, or fails its checks with your change alone in it, you are woken with what to do. Finish any other remaining work, then end your turn.",
     },
     {
+      // The Dec 11 stall's approved plan, part 2: a change in line behind a task out of the
+      // line hears which task it waits behind, and still owes nothing.
+      name: "an approved change in line behind a task out of the line",
+      wake: {
+        facts: {
+          kind: "merge-line",
+          line: "queue",
+          head: "9d32fba526065ae89db7a4c0af2f768d93f68e73",
+          behind: { taskId: "INF-11625", via: ["INF-11628"], wait: "checks" },
+        },
+      },
+      words:
+        "Your change at 9d32fba526065ae89db7a4c0af2f768d93f68e73 is approved and waits in line for this project's next batch of approved changes. Right now it waits for INF-11628, which waits for INF-11625, which is not in line: its checks have not all passed, so the line holds your change until that task's change is back in line or that task closes. The app merges it with that batch once the batch's checks pass, so this wait is not a stall and nothing is needed from you for it: do not put up another merge card or ask the captain to merge again. If the batch leaves your change out, sends it back, or fails its checks with your change alone in it, you are woken with what to do. Finish any other remaining work, then end your turn.",
+    },
+    {
       // INF-4497 finding 2: the host's own merge queue is the same kind of line.
       name: "an approved change in the host's merge queue",
       wake: {

@@ -83,7 +83,7 @@ const READINESS: BatchChange = {
 };
 
 function wordsOf(record: BatchRecord, taskId: string, head: string): string {
-  const place = standing(record, taskId, head);
+  const place = standing(record, taskId, head, closed);
   if (!place) throw new Error(`no place for ${taskId}`);
   return batchStatus(place).words;
 }
@@ -114,7 +114,7 @@ describe("a carried member holds a change only at the version the batch carried"
       "INF-11400",
     ]);
     for (const change of [GATE, TERMINAL, SECRETS]) {
-      expect(standing(record, change.taskId, change.head)).toEqual({
+      expect(standing(record, change.taskId, change.head, closed)).toEqual({
         state: "waiting",
         place: "line",
       });
@@ -141,7 +141,10 @@ describe("a carried member holds a change only at the version the batch carried"
       "INF-11400",
       "INF-10838",
     ]);
-    expect(standing(record, GATE.taskId, GATE.head)).toEqual({ state: "waiting", place: "line" });
+    expect(standing(record, GATE.taskId, GATE.head, closed)).toEqual({
+      state: "waiting",
+      place: "line",
+    });
   });
 });
 

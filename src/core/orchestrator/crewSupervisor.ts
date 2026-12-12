@@ -799,6 +799,7 @@ export class CrewSupervisor {
       tasks: options.tasks,
       inbox: options.inbox,
       stackDisposition: options.stackDisposition,
+      ...(options.batchStanding ? { batchStanding: options.batchStanding } : {}),
       batchOf: (repoId) => options.repos.get(repoId)?.batch,
       servesTurn: (taskId, now) => this.facts.servesTurn(taskId, now),
       runtime: (taskId) => this.tasks.get(taskId),

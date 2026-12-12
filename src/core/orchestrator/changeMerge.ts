@@ -19,7 +19,6 @@ import { type KeptPullReview, type PullReview, reviewHolds, reviewWho } from "@s
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
 import { branchWorkGoesInto, resolvedWorkBranch } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
-import { loopNotePlain } from "../batches/line";
 import {
   BATCH_WAITING_WORDS,
   type Forge,
@@ -41,7 +40,7 @@ import { wayToSend } from "../forge/mergeWays";
 import { currentChange } from "../storage/changeProjection";
 import type { QueueApprovalRemoval, TaskRecord } from "../storage/taskRecords";
 import { requireNamed } from "../workspace/naming";
-import { batchPlaceAttempt } from "./batchPlaceAttempt";
+import { batchPlaceAttempt, heldInLine } from "./batchPlaceAttempt";
 import type { ChangeChecks } from "./changeChecks";
 import {
   type ChangeContext,
@@ -818,16 +817,13 @@ export class ChangeMerge {
           ? undefined
           : batchPlaceAttempt(forge, place, { head: change.headSha });
       if (elsewhere) return elsewhere;
-      if (place?.state === "waiting" && place.loop) {
-        const note = loopNotePlain(place.loop);
-        return {
-          ok: false,
-          // i18n-exempt: served to the crewmate in the merge answer, stays English
-          text: `Approved and in line: ${note}. The change stays in line until that loop breaks, then merges with this project's next batch, as one commit of its own.`,
-          plain: note,
-          stop: "queue",
-        };
-      }
+      // i18n-exempt: served to the crewmate in the merge answer, stays English
+      const inLine = heldInLine(
+        place,
+        "The change",
+        "merges with this project's next batch, as one commit of its own.",
+      );
+      if (inLine) return inLine;
       return {
         ok: false,
         text: `Approved and in line: ${BATCH_WAITING_WORDS.toLowerCase()}. The change merges with this project's next batch, as one commit of its own.`,
@@ -944,16 +940,13 @@ export class ChangeMerge {
     // the check watch follows it and wakes the review's crewmate if the batch fails it.
     await this.checks.run(taskId).catch(() => {});
     const place = batches.standing(repo.id, taskId, change.headSha);
-    if (place?.state === "waiting" && place.loop) {
-      const note = loopNotePlain(place.loop);
-      return {
-        ok: false,
-        // i18n-exempt: served to the crewmate in the merge answer, stays English
-        text: `Approved and in line: ${note}. ${numberLabel(forge, review.number)} stays in line until that loop breaks, then merges with this project's next batch, which carries its author's own commits unchanged under a merge commit.`,
-        plain: note,
-        stop: "queue",
-      };
-    }
+    // i18n-exempt: served to the crewmate in the merge answer, stays English
+    const inLine = heldInLine(
+      place,
+      numberLabel(forge, review.number),
+      "merges with this project's next batch, which carries its author's own commits unchanged under a merge commit.",
+    );
+    if (inLine) return inLine;
     return {
       ok: false,
       // i18n-exempt: served to the crewmate in the merge answer, stays English
