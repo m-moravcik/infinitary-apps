@@ -691,7 +691,12 @@ describe("a swap a stop interrupted", () => {
         expect(() => signIns.signOut("github.com", "200")).toThrow(/unfinished/);
         expect(() => signIns.makeDefault("github.com", "200")).toThrow();
         expect(() =>
-          store.replace("github.com", { token: "tok_new", scopes: [], createdAt: 2 }),
+          store.replace("github.com", {
+            token: "tok_new",
+            scopes: [],
+            login: "alice",
+            createdAt: 2,
+          }),
         ).toThrow(/unfinished/);
         expect(existsSync(join(host, "swap.journal"))).toBe(true);
         expect(existsSync(join(host, "accounts.swap"))).toBe(true);
