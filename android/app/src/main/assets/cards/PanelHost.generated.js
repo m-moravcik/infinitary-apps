@@ -237027,7 +237027,9 @@ ${FRAME_KEYBOARD_SCRIPT}
       kind: literal("add-cli"),
       host: string().min(1).max(253),
       /** The GitHub CLI account to keep, by login; none asks for the one it has active. */
-      user: string().min(1).max(100).optional()
+      user: string().min(1).max(100).optional(),
+      /** The account this sign-in repairs, as for `add-code`; another person's sign-in is refused. */
+      account: string().min(1).max(64).optional()
     }).strict(),
     object({ kind: literal("cli-users"), host: string().min(1).max(253) }).strict(),
     object({
