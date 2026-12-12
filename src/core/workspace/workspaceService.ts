@@ -26,7 +26,7 @@ import {
   resolveCommit,
   reviewDiffBase,
 } from "./changeReading";
-import { type ForgeAccountRef, forgeAuthRequired, taggedWithAccount } from "./forgeAuth";
+import { forgeAuthRequired, taggedWithAccount } from "./forgeAuth";
 import {
   APP_GIT_EMAIL,
   APP_GIT_IDENTITY,
@@ -42,6 +42,7 @@ import {
   releaseTaskRemote,
   taskRemoteName,
 } from "./git";
+import { accountEnv, accountOfRemote, type GitAccountOptions } from "./gitAccount";
 import { countChangeLines, type LineTotals } from "./lineCount";
 import { landBesideFolder } from "./localLand";
 import { composedName, requireNamedRange } from "./naming";
@@ -139,7 +140,7 @@ export type WorkspacePaths = Pick<
   "worktreesDir" | "worktreeTrashDir" | "worktreePoolDir" | "defaultWorkspaceDir"
 >;
 
-export type WorkspaceServiceOptions = {
+export type WorkspaceServiceOptions = GitAccountOptions & {
   /** The active naming runbook's rule, read at each use; absent or null, no naming runbook is on. */
   namingRule?: () => NamingRule | null;
   /** The pnpm executable; tests point it at a stub. */
@@ -164,21 +165,7 @@ export type WorkspaceServiceOptions = {
    * as one refused by github.com does.
    */
   knownHosts?: () => readonly KnownForgeHost[];
-  /**
-   * The account a git operation on a project's remote runs as, when its host holds several:
-   * chosen once per operation, handed to git's credential helper and named by a refusal.
-   * Absent where the host has one account or none is known.
-   */
-  gitAccountOf?: (
-    repoDir: string,
-    address: { host: string; owner: string; name: string },
-  ) => ForgeAccountRef | undefined;
 };
-
-/** What hands the credential helper the account an operation runs as. */
-function accountEnv(account: ForgeAccountRef | undefined): Record<string, string> {
-  return account ? { INFINITARY_GIT_ACCOUNT: account.id } : {};
-}
 
 /** A fetch overtaken by another fetch of the same ref runs again, this many times in all. */
 const FETCH_ATTEMPTS = 3;
@@ -662,13 +649,11 @@ export class WorkspaceService {
       }
     }
     const head = `refs/remotes/${remote}/HEAD`;
-    const account = await this.accountOf(repoDir, remote);
+    const account = await accountOfRemote(repoDir, remote, this.options);
     try {
       const declared = await git(repoDir, ["ls-remote", "--symref", "--", remote, "HEAD"], {
         timeoutMs: this.options.fetchTimeoutMs ?? REMOTE_TIMEOUT_MS,
         env: { GIT_TERMINAL_PROMPT: "0", ...accountEnv(account) },
-      }).catch((caught) => {
-        throw taggedWithAccount(caught, account);
       });
       const name = /^ref: refs\/heads\/(\S+)\s+HEAD$/m.exec(declared)?.[1];
       if (!name) throw new Error("The project's approved address declares no default branch.");
@@ -676,6 +661,7 @@ export class WorkspaceService {
       await git(repoDir, ["symbolic-ref", head, `refs/remotes/${remote}/${name}`]);
       return `refs/remotes/${remote}/${name}`;
     } catch (caught) {
+      taggedWithAccount(caught, account);
       const kept = await git(repoDir, ["symbolic-ref", "--quiet", head]).catch(() => "");
       if (kept && (await resolveCommit(repoDir, kept))) return kept;
       throw (
@@ -1201,7 +1187,7 @@ export class WorkspaceService {
     remoteName: string,
   ): Promise<void> {
     const tracking = `refs/remotes/${remoteName}/${branch}`;
-    const account = await this.accountOf(repo, remoteName);
+    const account = await accountOfRemote(repo, remoteName, this.options);
     for (let attempt = 1; ; attempt++) {
       const before = await resolveCommit(repo, tracking);
       try {
@@ -1219,19 +1205,6 @@ export class WorkspaceService {
         if (!moved || attempt >= FETCH_ATTEMPTS) throw taggedWithAccount(caught, account);
       }
     }
-  }
-
-  /**
-   * The account one git operation on `remoteName` runs as, read once before it starts: the
-   * credential helper is told it and a refusal names it, so a default swapped or a pick changed
-   * while git runs moves neither.
-   */
-  private async accountOf(repo: string, remoteName: string): Promise<ForgeAccountRef | undefined> {
-    if (!this.options.gitAccountOf) return undefined;
-    const url = await git(repo, ["ls-remote", "--get-url", "--", remoteName]).catch(() => "");
-    const at = forgeOf(url, this.options.knownHosts?.() ?? []);
-    if (!at.host || !at.owner || !at.name) return undefined;
-    return this.options.gitAccountOf(repo, { host: at.host, owner: at.owner, name: at.name });
   }
 
   /**
