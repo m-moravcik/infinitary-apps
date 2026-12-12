@@ -1391,23 +1391,13 @@ export class RepoRegistry {
     account?: string,
   ): Promise<RepoSetupResult> {
     const origin = originRaw.trim();
+    if (!origin) throw new Error("clone needs a remote URL in origin.");
     if (
       account !== undefined &&
       !this.accounts.allows(forgeOf(origin, this.options.knownHosts?.()).host, account)
     )
       // i18n-exempt: a tool answer served to the first mate
       throw new Error("The account that found this project is no longer signed in on its host.");
-    return this.cloneAs(originRaw, name, into, account);
-  }
-
-  private async cloneAs(
-    originRaw: string,
-    name: string | undefined,
-    into: Into,
-    account?: string,
-  ): Promise<RepoSetupResult> {
-    const origin = originRaw.trim();
-    if (!origin) throw new Error("clone needs a remote URL in origin.");
     const existing = this.db
       .prepare(`SELECT ${ROW_COLUMNS} FROM repos WHERE origin = ? AND setup_kind = 'clone'`)
       .get(origin) as Row | undefined;
