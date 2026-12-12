@@ -26,6 +26,11 @@ export type ForgeWriteAsk = {
   /** Whose sign-in sends it: the project's own host, or the github.com sign-in. */
   via: "project" | "account";
   /**
+   * The account that signed it when the host has several (an account id, `.`
+   * for the default): the click sends it only as that account.
+   */
+  actor?: string;
+  /**
    * It addresses the task's own repository where the project lives, as the
    * host's route reads its path, not merely through its sign-in: only such a
    * write may offer a standing yes (docs/forge.md, "A yes that still stands").

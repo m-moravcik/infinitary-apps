@@ -17,6 +17,8 @@ export type AccountChoice = {
     host: string,
     owner: string | undefined,
     name: string | undefined,
+    /** The repository's own pick when the caller holds the repository; absent looks it up by address. */
+    pick?: string | null,
   ) => string | undefined;
   /** The repository's account, for a repository the registry holds. */
   accountOfRepo: (repo: Pick<RepoView, "origin" | "host" | "forgeAccount">) => string | undefined;
@@ -64,10 +66,11 @@ export function createAccountChoice(options: {
     );
   };
 
-  const accountFor: AccountChoice["accountFor"] = (host, owner, name) => {
+  const accountFor: AccountChoice["accountFor"] = (host, owner, name, pick) => {
     const accounts = options.signIns.accountsOn(host);
     if (accounts.length < 2) return undefined;
-    return chooseAccount(accounts, owner, pickOf(host, owner, name), organizationsOf(host));
+    const chosen = pick === undefined ? pickOf(host, owner, name) : pick;
+    return chooseAccount(accounts, owner, chosen, organizationsOf(host));
   };
 
   return {
@@ -112,7 +115,7 @@ export function createAccountChoice(options: {
         if (!at.owner || !at.name || at.owner.includes("/")) continue;
         routes.set(
           `${at.owner}/${at.name}`.toLowerCase(),
-          accountFor(host, at.owner, at.name) ?? ".",
+          accountFor(host, at.owner, at.name, repo.forgeAccount ?? null) ?? ".",
         );
       }
       return routes;

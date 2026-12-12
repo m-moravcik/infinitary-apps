@@ -166,28 +166,47 @@ export function startHomeForges(options: {
     changed: () => integrationsChanged(),
   });
   forgeSignIns.setAccountChoice(accountChoice.accountFor);
-  const accountOf = (location: ForgeLocation, forgeHost: string) =>
-    accountChoice.accountFor(forgeHost, location.owner, location.name);
+  /**
+   * The account that signs one forge's requests. The repository's own pick
+   * rides its location, so the repository the registry holds is the one asked
+   * about; the token and a refusal of it name the same account, and a held
+   * write is sent only as the account that asked (`Forge.actor`).
+   */
+  const accountSigning = (location: ForgeLocation, forgeHost: string) => {
+    let used: string | undefined;
+    const now = () =>
+      accountChoice.accountFor(forgeHost, location.owner, location.name, location.account ?? null);
+    return {
+      token: () => {
+        used = now();
+        return forgeSignIns.token(forgeHost, used);
+      },
+      rejected: () => forgeSignIns.rejected(forgeHost, used),
+      actor: () => now() ?? ".",
+    };
+  };
   const githubForge = (location: ForgeLocation) => {
     const forgeHost = location.host ?? GITHUB_COM;
-    const account = () => accountOf(location, forgeHost);
-    return new GitHubForge(location, {
+    const signing = accountSigning(location, forgeHost);
+    const forge = new GitHubForge(location, {
       fetch: githubReads,
       namingRule,
-      token: () => forgeSignIns.token(forgeHost, account()),
+      token: signing.token,
       apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account()),
+      onSignInRejected: signing.rejected,
     });
+    return Object.assign(forge, { actor: signing.actor });
   };
   const gitlabForge = (location: ForgeLocation) => {
     const forgeHost = location.host ?? "gitlab.com";
-    const account = () => accountOf(location, forgeHost);
-    return new GitLabForge(location, {
+    const signing = accountSigning(location, forgeHost);
+    const forge = new GitLabForge(location, {
       namingRule,
-      token: () => forgeSignIns.token(forgeHost, account()),
+      token: signing.token,
       apiBaseUrl: gitlabApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account()),
+      onSignInRejected: signing.rejected,
     });
+    return Object.assign(forge, { actor: signing.actor });
   };
   const bitbucketForge = (location: ForgeLocation): Forge => {
     const forgeHost = location.host ?? "bitbucket.org";

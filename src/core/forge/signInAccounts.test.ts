@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ForgesView } from "@shared/forges";
 import { describe, expect, it } from "vitest";
@@ -198,5 +198,70 @@ describe("which account serves a repository", () => {
       ["aventic-sk", ["acme"]],
     ]);
     expect(chooseAccount(accounts, "acme", null, both)).toBeUndefined();
+  });
+});
+
+describe("GitHub CLI accounts on one host", () => {
+  // INA-3's approved plan (#585), the review's finding: a named GitHub CLI
+  // account asks for its own login's token after it becomes the default.
+  it("asks GitHub CLI for the named account's token after promotion, never its active one", async () => {
+    const root = join(scratchDir("infinitary-accounts-cli-"), "forges");
+    const asked: (string | undefined)[] = [];
+    const logins: Record<string, string> = { "tok-alice": "alice", "tok-bob": "bob" };
+    const signIns = new ForgeSignIns({
+      store: new ForgeSignInStore(root),
+      providers: [
+        {
+          host: "github.com",
+          name: "GitHub",
+          start: async () => CODE,
+          wait: async () => ({ outcome: "denied" }),
+          whoAmI: async (token) => ({ state: "ok", login: logins[token] ?? "nobody" }),
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => 1_000,
+      cli: {
+        find: () => "/opt/gh",
+        token: async (_program, _host, user) => {
+          asked.push(user);
+          return { token: user === "bob" ? "tok-bob" : "tok-alice" };
+        },
+      },
+    });
+    expect(await signIns.signInWithCli("github.com", { user: "alice" })).toMatchObject({
+      ok: true,
+    });
+    expect(await signIns.signInWithCli("github.com", { add: true, user: "bob" })).toMatchObject({
+      ok: true,
+    });
+    signIns.makeDefault("github.com", "bob");
+    asked.length = 0;
+    const got = await signIns.token("github.com");
+    expect(got).toBe("tok-bob");
+    expect(asked).toEqual(["bob"]);
+  });
+
+  it("answers the default for a repository when the chooser says default, whoever owns it", () => {
+    const { signIns } = setup();
+    signIns.setAccountChoice(() => undefined);
+    expect(signIns.accountFor("github.com", "bob", "app")).toBeUndefined();
+  });
+});
+
+describe("signing out the default", () => {
+  // INA-3's approved plan (#585), the review's finding: an unreadable account
+  // is never the one that takes the default's place, and nothing is deleted first.
+  it("promotes the oldest readable account and leaves an unreadable one alone", async () => {
+    const { root, store, signIns, signInAs } = setup();
+    await signInAs("tok_alice", false);
+    await signInAs("tok_bob", true);
+    mkdirSync(join(root, "github.com", "accounts", "aaa-broken"), { recursive: true });
+    writeFileSync(join(root, "github.com", "accounts", "aaa-broken", "sign-in.json"), "{not json");
+    signIns.signOut("github.com");
+    expect(signIns.loginOf("github.com")).toBe("Bob");
+    expect(store.read("github.com")).toMatchObject({ login: "Bob" });
+    expect(existsSync(join(root, "github.com", "accounts", "bob"))).toBe(false);
   });
 });

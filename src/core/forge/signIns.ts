@@ -287,7 +287,12 @@ export class ForgeSignIns {
   private readonly cliAsking = new Map<string, Promise<GitHubCliToken>>();
   private readonly routesKept = new Map<string, string>();
   private chooser:
-    | ((host: string, owner: string | undefined, name: string | undefined) => string | undefined)
+    | ((
+        host: string,
+        owner: string | undefined,
+        name: string | undefined,
+        pick?: string | null,
+      ) => string | undefined)
     | undefined;
 
   constructor(private readonly options: ForgeSignInsOptions) {
@@ -480,7 +485,10 @@ export class ForgeSignIns {
     owner: string | undefined,
     name: string | undefined,
   ): string | undefined {
-    return this.chooser?.(host, owner, name) ?? chooseAccount(this.accountsOn(host), owner, null);
+    // A chooser answering undefined means the default: never reselect by owner then.
+    return this.chooser
+      ? this.chooser(host, owner, name)
+      : chooseAccount(this.accountsOn(host), owner, null);
   }
 
   setAccountChoice(
@@ -488,6 +496,7 @@ export class ForgeSignIns {
       host: string,
       owner: string | undefined,
       name: string | undefined,
+      pick?: string | null,
     ) => string | undefined,
   ): void {
     this.chooser = chooser;
@@ -722,6 +731,8 @@ export class ForgeSignIns {
       ...(offered || !server ? {} : { kind: server.kind, gitUser: server.gitUser }),
       way: "cli",
       program,
+      // A named or added account is asked for by its login wherever its file ends up, a promoted default included.
+      ...(options.user || options.add ? { cliUser: reading.login ?? options.user } : {}),
     });
     if (!kept) return { ok: false, problem: "refused", host };
     const { account, before } = kept;
@@ -788,15 +799,24 @@ export class ForgeSignIns {
     if (account === undefined && others.length > 0) {
       // The default goes and the oldest account that remains takes its place,
       // keeping its own health and card under the default's name.
-      this.options.store.removeDefaultFiles(host);
-      const next = others[0] as string;
-      this.options.store.makeDefault(host, next);
-      const moved = this.health.get(slot(host, next));
-      this.health.delete(slot(host, next));
-      if (moved) this.health.set(slot(host), moved);
-      else this.health.delete(slot(host));
-      this.cliTokens.delete(slot(host));
-      this.cliTokens.delete(slot(host, next));
+      const next = others.find((id) => {
+        const record = this.options.store.read(host, id);
+        return record !== undefined && record !== "unreadable";
+      });
+      if (next === undefined) {
+        // No account that can be read takes over: only the default signs out.
+        this.options.store.removeDefaultFiles(host);
+        this.health.delete(slot(host));
+        this.cliTokens.delete(slot(host));
+      } else this.options.store.promote(host, next);
+      if (next !== undefined) {
+        const moved = this.health.get(slot(host, next));
+        this.health.delete(slot(host, next));
+        if (moved) this.health.set(slot(host), moved);
+        else this.health.delete(slot(host));
+        this.cliTokens.delete(slot(host));
+        this.cliTokens.delete(slot(host, next));
+      }
     } else {
       this.options.store.remove(host, account);
       if (!account) this.onServers.delete(host);
@@ -1048,7 +1068,11 @@ export class ForgeSignIns {
     const program = record.program;
     const asking = (
       cli && program
-        ? cli.token(program, host, account ? (record.login ?? account) : undefined)
+        ? cli.token(
+            program,
+            host,
+            record.cliUser ?? (account ? (record.login ?? account) : undefined),
+          )
         : Promise.resolve<GitHubCliToken>({
             problem: "missing",
             reason: "GitHub CLI is not available here",

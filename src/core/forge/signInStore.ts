@@ -41,6 +41,8 @@ export type ForgeSignInRecord = {
   way?: "cli";
   /** GitHub CLI's path on this computer, which the git helper runs too. */
   program?: string;
+  /** GitHub CLI's account for this sign-in, by login, when it was named or added; absent asks GitHub CLI's active one. */
+  cliUser?: string;
 };
 
 export const SIGN_IN_FILE = "sign-in.json";
@@ -103,9 +105,10 @@ export class ForgeSignInStore {
       .filter((account) => this.present(host, account))
       .map((account) => {
         const record = this.read(host, account);
-        return { account, at: record && record !== "unreadable" ? record.createdAt : 0 };
+        // An unreadable record ranks last, so it is never the one a promotion picks.
+        return { account, at: record && record !== "unreadable" ? record.createdAt : Infinity };
       })
-      .sort((a, b) => a.at - b.at || a.account.localeCompare(b.account))
+      .sort((a, b) => (a.at === b.at ? a.account.localeCompare(b.account) : a.at < b.at ? -1 : 1))
       .map((entry) => entry.account);
   }
 
@@ -128,21 +131,57 @@ export class ForgeSignInStore {
     const holding = join(hostDir, `${ACCOUNTS_DIR}.swap-${process.pid}`);
     mkdirSync(holding, { recursive: true, mode: 0o700 });
     const files = [SIGN_IN_FILE, COMMIT_IDENTITY_FILE];
+    // Each rename is journaled, so a failure partway puts every file back:
+    // the pair of sign-ins and their identities is never left half swapped.
+    const done: [string, string][] = [];
     const move = (from: string, to: string) => {
       for (const name of files) {
-        if (existsSync(join(from, name))) renameSync(join(from, name), join(to, name));
+        if (!existsSync(join(from, name))) continue;
+        renameSync(join(from, name), join(to, name));
+        done.push([join(to, name), join(from, name)]);
       }
     };
-    move(there, holding);
-    if (outgoing && outgoing !== "unreadable") {
-      const kept = this.dirFor(host, (outgoing.login as string).toLowerCase());
-      mkdirSync(kept, { recursive: true, mode: 0o700 });
-      move(hostDir, kept);
+    try {
+      move(there, holding);
+      if (outgoing && outgoing !== "unreadable") {
+        const kept = this.dirFor(host, (outgoing.login as string).toLowerCase());
+        mkdirSync(kept, { recursive: true, mode: 0o700 });
+        move(hostDir, kept);
+      }
+      move(holding, hostDir);
+    } catch (caught) {
+      for (const [now, was] of done.reverse()) {
+        try {
+          renameSync(now, was);
+        } catch {
+          // The file is where the earlier step left it; the next start reads it as an account.
+        }
+      }
+      rmSync(holding, { recursive: true, force: true });
+      throw caught;
     }
-    move(holding, hostDir);
     rmSync(holding, { recursive: true, force: true });
     if (!outgoing || outgoing === "unreadable") rmSync(there, { recursive: true, force: true });
     else if (!this.present(host, account)) rmSync(there, { recursive: true, force: true });
+  }
+
+  /**
+   * Replace the default with another account, whose files take its place;
+   * the old default's files are dropped only once the replacement is in
+   * (a sign-out of the default). The identity moves first: it names the
+   * sign-in it belongs to, so one left behind reads as none.
+   */
+  promote(host: string, account: string): void {
+    const incoming = this.read(host, account);
+    if (!incoming || incoming === "unreadable")
+      throw new Error(`No readable account ${account} on ${host}.`);
+    const hostDir = this.dirFor(host);
+    const there = this.dirFor(host, account);
+    rmSync(join(hostDir, COMMIT_IDENTITY_FILE), { force: true });
+    if (existsSync(join(there, COMMIT_IDENTITY_FILE)))
+      renameSync(join(there, COMMIT_IDENTITY_FILE), join(hostDir, COMMIT_IDENTITY_FILE));
+    renameSync(join(there, SIGN_IN_FILE), join(hostDir, SIGN_IN_FILE));
+    rmSync(there, { recursive: true, force: true });
   }
 
   /** The repositories a host's non-default accounts serve, `owner/name` in lower case to the account (`.` the default). */
@@ -227,6 +266,9 @@ export class ForgeSignInStore {
           ? { gitUser: parsed.gitUser }
           : {}),
         ...(cli ? { way: "cli" as const, program: parsed.program } : {}),
+        ...(cli && typeof parsed.cliUser === "string" && isAccountId(parsed.cliUser.toLowerCase())
+          ? { cliUser: parsed.cliUser }
+          : {}),
       };
     } catch {
       return "unreadable";

@@ -50,6 +50,8 @@ export type ForgeLocation = {
   dir: string;
   /** A verified fork that supplies task branches while requests target this location. */
   source?: { id: number; fullName: string };
+  /** The registered repository's own account pick (`repos.forge_account`), which outranks the automatic choice. */
+  account?: string;
 };
 
 export type ForgeChange = {
@@ -408,6 +410,8 @@ export function isTransientForgeFailure(caught: unknown): boolean {
 export type TeamQueueLeftovers = { files: string[]; rule?: string };
 
 export interface Forge {
+  /** The account that signs this forge's requests, as it is now: an account id, `.` for the host's default; absent where the host has one sign-in. */
+  readonly actor?: () => string;
   readonly kind: ForgeKind;
   readonly host: string | null;
   /** The person's word for where the project lives ("GitHub", a host's address), or null. */

@@ -806,6 +806,14 @@ export class GithubGatewayService {
           why: `where it goes changed since it was asked (now ${target.api.place}), so it was not sent`,
         });
       }
+      // An approval for one account does not authorize another: a repository
+      // pick, a promoted default or a refreshed membership may have changed it.
+      if (ask.actor !== undefined && ask.actor !== (target.forge.actor?.() ?? ".")) {
+        return done({
+          kind: "refused",
+          why: "the account that signs it changed since it was asked, so it was not sent",
+        });
+      }
       if (ask.file !== undefined) {
         if (this.options.tasks.get(taskId)?.deviceId) {
           throw new ForgeError("refused", PLACED_RELEASE_FILE_REFUSAL);
@@ -1058,6 +1066,7 @@ export class GithubGatewayService {
       host: target.forge.host ?? GITHUB_HOST,
       place: target.api.place,
       via: "account",
+      ...(target.forge.actor ? { actor: target.forge.actor() } : {}),
       method: "POST",
       path: route.path,
       body: write.body,
@@ -1081,6 +1090,7 @@ export class GithubGatewayService {
       host: target.forge.host ?? GITHUB_HOST,
       place: target.api.place,
       via: target.via,
+      ...(target.forge.actor ? { actor: target.forge.actor() } : {}),
       ...(route.own && target.via === "project" ? { own: true as const } : {}),
       method: route.method as ForgeWriteAsk["method"],
       path: route.path,
