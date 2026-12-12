@@ -1,6 +1,5 @@
 package com.getinfinitary.app.journeys
 
-import android.app.Notification
 import android.app.NotificationManager
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -83,7 +82,7 @@ class PushJourney : CardLayoutJourney() {
 
         // In front with this computer in reach, Home shows a new card itself, and its push posts no alert.
         reach()
-        home("homes-card")
+        val front = listed(home("homes-card").getString("title")).id
         deliver("push")
         assertEquals("No alert while Home shows the card: ${posted()}", emptyList<String>(), posted())
 
@@ -94,6 +93,9 @@ class PushJourney : CardLayoutJourney() {
         deliver("push")
         device.openNotification()
         requireVisible(By.textContains(title), "the alert naming the new card", REACH_MS)
+        val first = listed(title).id
+        // Android adds an alert on its own thread after notify() returns: by now one posted in front would show too.
+        assertEquals("Only the away card's alert, none for $front", listOf(first), posted())
         picture("push-notification")
 
         // A second card's alert goes once a view on the computer sees that card, by the withdrawal FCM brings; the first
@@ -101,9 +103,11 @@ class PushJourney : CardLayoutJourney() {
         val seen = home("homes-card").getString("title")
         deliver("push")
         requireVisible(By.textContains(seen), "the alert naming the second card", REACH_MS)
+        val second = listed(seen).id
+        assertEquals("Both away cards' alerts show", setOf(first, second), posted().toSet())
         home("shared-seen-mark", body = JSONObject().put("title", seen).toString())
-        deliverUntil("withdraw") { seen !in posted() }
-        assertTrue("The first card's alert stays: ${posted()}", title in posted())
+        deliverUntil("withdraw") { second !in posted() }
+        assertEquals("The first card's alert stays", listOf(first), posted())
 
         // The tap shows that very card, with no paging.
         requireVisible(By.textContains(title), "the alert naming the first card").click()
@@ -122,10 +126,13 @@ class PushJourney : CardLayoutJourney() {
         assertFalse("The question is asked once", exists(By.res("push-ask")))
     }
 
-    /** The titles of the alerts showing on the Cards channel. */
+    /**
+     * The card ids of the alerts showing on the Cards channel, from the extra the app puts on each; the alert's own title
+     * is the push's ask line, such as Decision, not the card's title.
+     */
     private fun posted(): List<String> = context.getSystemService(NotificationManager::class.java).activeNotifications
         .filter { it.notification.channelId == CardAlerts.CHANNEL }
-        .mapNotNull { it.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() }
+        .mapNotNull { it.notification.extras.getString(CardAlerts.CARD) }
 
     /** Hands the app each FCM message of `kind` the stand-in relay records until `done`, as FCM's service would. */
     private fun deliverUntil(kind: String, done: () -> Boolean) {
