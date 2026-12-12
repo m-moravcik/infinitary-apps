@@ -183,7 +183,7 @@ The parent page reaches native code only through a web message listener (`WebVie
 A phone whose System WebView cannot carry web messages draws no panel, so the tab never shows there, as it draws no card body.
 Every WebView of the app shares one renderer process, and every page's client claims its end (`WebRenderer`), so a renderer Android ends never ends the app: a panel's page is drawn afresh as a page that stopped answering is, and card bodies and pictures are drawn afresh at once.
 A panel as tall as its drawing counts toward the GPU's limit on the frost as a card body does ("Floating surfaces").
-A panel's taps point at the phone's own things as on the iPhone; Android's Settings has Appearance and no other section page, so `openSettings` opens Appearance or the list for `general`, and any other section, Automation included, opens nothing and answers false.
+A panel's taps point at the phone's own things as on the iPhone; Android's Settings has Appearance and Integrations as its section pages, so `openSettings` opens the list for `general`, Appearance, or Integrations while the computer's Google row shows, and any other section, Automation included, opens nothing and answers false.
 
 ### Files a panel shows
 

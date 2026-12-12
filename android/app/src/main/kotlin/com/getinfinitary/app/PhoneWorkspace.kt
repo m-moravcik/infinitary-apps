@@ -224,11 +224,12 @@ fun PhoneWorkspace(
         tab = PhoneTab.Home
     }
     panels.onTask = { id -> tab = PhoneTab.Tasks; rail = PhoneTab.Tasks; record = id }
-    // Android's Settings has its list and Appearance among the desktop's sections; any other opens nothing.
+    // Android's Settings has its list, Appearance and Integrations among the desktop's sections; any other opens nothing.
     panels.onSettings = { section ->
         when {
             section == "general" -> { settingsAt = null; sheet = PhoneSheet.Settings; true }
             section == "appearance" && appearance != null -> { settingsAt = section; sheet = PhoneSheet.Settings; true }
+            section == "integrations" && google?.state?.value?.read == true -> { settingsAt = section; sheet = PhoneSheet.Settings; true }
             else -> false
         }
     }

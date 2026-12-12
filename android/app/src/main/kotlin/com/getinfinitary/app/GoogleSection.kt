@@ -290,7 +290,6 @@ private fun GoogleSetup(google: PhoneGoogle, busy: Boolean, setupProblem: String
             PhoneField(
                 file, { file = it; if (it.isEmpty()) chosen = null }, PhoneMessages.`integrationsGoogleSetupField`(),
                 singleLine = true, tag = "google-setup-file", secret = true,
-                keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                 label = PhoneMessages.`integrationsGoogleSetupField`(),
             )
             PhoneButton(PhoneMessages.`integrationsGoogleSetupChoose`(), enabled = !busy, tag = "google-setup-choose") {

@@ -72,16 +72,24 @@ private enum class SettingsPage { List, Computer, Appearance, Integrations }
 @Composable
 fun SettingsSheet(
     home: PhoneHome, session: PhoneSession, appearance: PhoneAppearance?, google: PhoneGoogle?, frosted: Boolean,
-    /** The desktop's section a panel opened Settings at: "appearance" opens that page; otherwise the list. */
+    /** The desktop's section a panel opened Settings at: "appearance" and "integrations" open their pages; otherwise the list. */
     opening: String? = null,
     onClose: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val mac by session.mac.collectAsState()
     val reach by session.reach.collectAsState()
-    var page by rememberSaveable { mutableStateOf(if (opening == "appearance" && appearance != null) SettingsPage.Appearance else SettingsPage.List) }
-    val back = { page = SettingsPage.List }
     val googleState = google?.state?.collectAsState()?.value
+    var page by rememberSaveable {
+        mutableStateOf(
+            when {
+                opening == "appearance" && appearance != null -> SettingsPage.Appearance
+                opening == "integrations" && googleState?.read == true -> SettingsPage.Integrations
+                else -> SettingsPage.List
+            },
+        )
+    }
+    val back = { page = SettingsPage.List }
     // Integrations shows once the computer answered its connections; one that cannot hides it.
     LaunchedEffect(google, reach) { if (reach == PhoneReach.InReach) google?.refresh() }
     // A page the computer stopped answering leaves for the list.
