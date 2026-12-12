@@ -323,6 +323,55 @@ export const forgeCliSignInResultSchema = z.discriminatedUnion("ok", [
 ]);
 export type ForgeCliSignInResult = z.infer<typeof forgeCliSignInResultSchema>;
 
+/**
+ * One order about the accounts signed in on a host of this computer's own
+ * (docs/forge.md, "Several accounts on one host"): adding another beside the
+ * default through the same flows as the first, choosing the default, signing
+ * one out, and keeping an account's commit identity. An account is named by
+ * its id, its lower-case login; the order's key never comes back.
+ */
+export const forgeAccountOrderSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("add-code"), host: z.string().min(1).max(253) }).strict(),
+  z.object({ kind: z.literal("add-key"), input: forgeKeySignInSchema }).strict(),
+  z
+    .object({
+      kind: z.literal("add-cli"),
+      host: z.string().min(1).max(253),
+      /** The GitHub CLI account to keep, by login; none asks for the one it has active. */
+      user: z.string().min(1).max(100).optional(),
+    })
+    .strict(),
+  z.object({ kind: z.literal("cli-users"), host: z.string().min(1).max(253) }).strict(),
+  z
+    .object({
+      kind: z.literal("make-default"),
+      host: z.string().min(1).max(253),
+      account: z.string().min(1).max(100),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("sign-out"),
+      host: z.string().min(1).max(253),
+      /** Absent signs out the default, and the oldest other account takes its place. */
+      account: z.string().min(1).max(100).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("commit-identity"),
+      host: z.string().min(1).max(253),
+      account: z.string().min(1).max(100).optional(),
+      identity: commitIdentitySchema.nullable(),
+      revision: z.string().length(64),
+    })
+    .strict(),
+]);
+export type ForgeAccountOrder = z.infer<typeof forgeAccountOrderSchema>;
+
+/** The GitHub CLI accounts an `cli-users` order lists, by login. */
+export const forgeAccountUsersSchema = z.object({ users: z.array(z.string().max(100)) }).strict();
+
 /** The words for GitHub CLI's sign-in: GitHub's own name for the program, as the captain chose. */
 export const FORGE_CLI_WORDS = {
   offer: forgeCliOffer(),

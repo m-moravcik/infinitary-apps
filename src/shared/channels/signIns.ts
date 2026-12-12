@@ -22,6 +22,8 @@ import {
 import { customApiFileViewSchema } from "../customApiFile";
 import {
   commitIdentitySchema,
+  forgeAccountOrderSchema,
+  forgeAccountUsersSchema,
   forgeBrowserSignInSchema,
   forgeChangesViewSchema,
   forgeCliSignInResultSchema,
@@ -437,6 +439,22 @@ export const signInChannels = {
     reach: "views",
     request: z.tuple([z.string().min(1).max(2000), DEVICE]),
     response: forgeCliSignInResultSchema,
+  },
+  // Another account beside a host's default, on this computer: its sign-in by the
+  // same code, key or GitHub CLI, the default's choice, a sign-out and an
+  // account's commit identity (docs/forge.md, "Several accounts on one host").
+  "inf:forges:account": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([forgeAccountOrderSchema]),
+    response: z.union([
+      forgesViewSchema,
+      forgeSignInFlowSchema,
+      forgeKeySignInResultSchema,
+      forgeCliSignInResultSchema,
+      forgeAccountUsersSchema,
+    ]),
   },
   "inf:forges:cancel": {
     effect: "change",

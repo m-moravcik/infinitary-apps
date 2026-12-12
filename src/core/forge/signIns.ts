@@ -21,6 +21,7 @@ import {
 import {
   type CommitIdentity,
   commitIdentitySchema,
+  type ForgeAccountOrder,
   type ForgeBrowserSignIn,
   type ForgeCliSignInResult,
   type ForgeKeySignIn,
@@ -1129,6 +1130,48 @@ export class ForgeSignIns {
     this.record(host, before, "none", "signed out", account);
     this.changed(host, before, "none", account);
     this.pushView();
+  }
+
+  /**
+   * One order about a host's accounts (`inf:forges:account`): adding another
+   * beside the default by the same flows as the first, choosing the default,
+   * signing one out, and an account's commit identity.
+   */
+  async accountOrder(
+    order: ForgeAccountOrder,
+  ): Promise<
+    | ForgesView
+    | ForgeSignInFlow
+    | ForgeKeySignInResult
+    | ForgeCliSignInResult
+    | { users: string[] }
+  > {
+    switch (order.kind) {
+      case "add-code":
+        return this.signIn(order.host, { add: true });
+      case "add-key":
+        return this.signInWithKey({ ...order.input, addAccount: true });
+      case "add-cli":
+        return this.signInWithCli(order.host, {
+          add: true,
+          ...(order.user ? { user: order.user } : {}),
+        });
+      case "cli-users": {
+        const program = this.options.cli?.find();
+        const users =
+          program && this.options.cli?.users ? await this.options.cli.users(program, order.host) : [];
+        return { users };
+      }
+      case "make-default":
+        this.makeDefault(order.host, order.account);
+        return this.view();
+      case "sign-out":
+        this.signOut(order.host, order.account);
+        return this.view();
+      case "commit-identity":
+        this.setCommitIdentity(order.host, order.identity, order.revision, order.account);
+        return this.view();
+    }
   }
 
   /** Make another account the host's default; the old default keeps its own sign-in as an account. */

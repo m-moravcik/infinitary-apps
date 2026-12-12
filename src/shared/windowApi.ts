@@ -85,6 +85,7 @@ import type {
   ForgeBrowserSignIn,
   ForgeChangesView,
   ForgeCliSignInResult,
+  ForgeAccountOrder,
   ForgeKeySignIn,
   ForgeKeySignInResult,
   ForgeProjectListing,
@@ -1406,6 +1407,8 @@ export type FirstmateApi = {
       deviceId?: string,
     ) => Promise<ForgesView>;
     signOut: (host: string, deviceId?: string) => Promise<ForgesView>;
+    /** An order about the accounts on one of this computer's hosts (`forgeAccountOrderSchema`). */
+    account: (order: ForgeAccountOrder) => Promise<InvokeResponse<"inf:forges:account">>;
     /** The person's open proposed changes there, newest first (the `forge.changes` read). */
     changes: () => Promise<ForgeChangesView>;
     onChange: (listener: (view: ForgesView) => void) => () => void;

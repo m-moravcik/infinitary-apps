@@ -16,6 +16,7 @@ import {
   CREW_GROUPING,
   DEVICE_ADDS_BY_ADDRESS,
   DEVICE_SAVED_NAMES,
+  FORGE_ACCOUNTS,
   FORGE_COMMIT_IDENTITY,
   HOME_ADDED_ADDRESSES,
   HOME_MOVE_WORK,
@@ -104,6 +105,7 @@ export function unnumberedFor(hello: ViewHello, name: FoldedInto16): Unnumbered 
 export function unreadLook(hello: ViewHello): string[] {
   return [
     ...(listsChange(hello.changes, FORGE_COMMIT_IDENTITY) ? [] : ["commitIdentity"]),
+    ...(listsChange(hello.changes, FORGE_ACCOUNTS) ? [] : ["account"]),
     ...(viewHas(hello, "language-choice") ? [] : ["language"]),
     ...(viewHas(hello, "font-choice") ? [] : ["fonts"]),
     ...(listsChange(hello.changes, AMBIENT_MUSIC) ? [] : ["ambientMusic", "ambientVolume"]),

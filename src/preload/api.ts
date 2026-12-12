@@ -984,6 +984,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         deviceId
           ? invoke("inf:forges:sign-out", host, deviceId)
           : invoke("inf:forges:sign-out", host),
+      account: (order) => invoke("inf:forges:account", order),
       changes: () => invoke("inf:forges:changes"),
       onChange: (listener) => subscribe("inf:forges", listener),
     },

@@ -25,6 +25,8 @@ import { type JournalEntry, pushFrameIn } from "./journal";
 import { type ActionReads, frameWithoutUnreadActions } from "./taskAllow";
 
 export const FORGE_COMMIT_IDENTITY = contractChange("forge-commit-identity");
+/** Several accounts signed in on one host (`forge-accounts.md`). */
+export const FORGE_ACCOUNTS = contractChange("forge-accounts");
 /** The ambient music's switch and volume in the look (`ambient-music.md`). */
 export const AMBIENT_MUSIC = contractChange("ambient-music");
 export const AMBIENT_PAUSE = contractChange("ambient-pause");
@@ -340,6 +342,21 @@ export function threadLinesFor(
  */
 export function lookFor(channel: string, value: unknown, unread: readonly string[]): unknown {
   if (unread.length === 0 || !value || typeof value !== "object") return value;
+  if (
+    unread.includes("account") &&
+    ["inf:forges", "inf:forges:list", "inf:forges:cancel", "inf:forges:sign-out"].includes(
+      channel,
+    ) &&
+    value &&
+    typeof value === "object" &&
+    "signIns" in value &&
+    Array.isArray(value.signIns)
+  )
+    return lookFor(
+      channel,
+      { ...value, signIns: value.signIns.filter((row) => !("account" in row)) },
+      unread.filter((field) => field !== "account"),
+    );
   if (
     unread.includes("commitIdentity") &&
     ["inf:forges", "inf:forges:list", "inf:forges:cancel", "inf:forges:sign-out"].includes(

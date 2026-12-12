@@ -1285,6 +1285,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     "inf:forges:list": () => services.forges.view(),
 
+    "inf:forges:account": (order) => services.forges.accountOrder(order),
+
     "inf:forges:changes": () => services.forgeChanges(),
 
     ...secretsHandlers(services),
