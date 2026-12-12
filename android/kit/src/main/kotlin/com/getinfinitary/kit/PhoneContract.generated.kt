@@ -589,6 +589,8 @@ object PhoneGoogleWords {
     const val clientFileBytes = 16384
     /** Seconds between the computer's follow-up checks after a check that finds Google refusing (`GOOGLE_FOLLOW_UP_WAITS_MS`). */
     val followUpWaits: List<Double> = listOf(5.0, 15.0, 30.0, 60.0, 120.0)
+    /** Milliseconds a sign-in waits for the browser before the computer ends it (`SIGN_IN_WAIT_MS`). */
+    const val signInWaitMs = 900000L
     const val kind = "google"
     const val name = "Google"
     data class Item(val name: String?, val text: String)
