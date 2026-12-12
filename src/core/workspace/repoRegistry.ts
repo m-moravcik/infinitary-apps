@@ -1427,11 +1427,14 @@ export class RepoRegistry {
     }
     const repoName = this.uniqueName(name ?? nameFromOrigin(origin), parent);
     const target = join(parent, repoName);
+    // A pasted link names no account: the owner rule picks one for this clone only, never saved.
+    const at = forgeOf(origin, this.options.knownHosts?.());
+    const cloneAs = account ?? this.accounts.forAddress(at.host, at.owner ?? "", at.name ?? "");
     // The credential belongs to this clone's own git processes, never to a route other operations read.
     const cloned = await cloneProject(origin, target, {
       bare: false,
       timeoutMs: CLONE_TIMEOUT_MS,
-      ...(account === undefined ? {} : { env: { INFINITARY_GIT_ACCOUNT: account } }),
+      ...(cloneAs === undefined ? {} : { env: { INFINITARY_GIT_ACCOUNT: cloneAs } }),
     });
     this.linkFromFleetRoot(parent, repoName);
     // An empty remote's answer here: seed it like init so task worktrees can branch.

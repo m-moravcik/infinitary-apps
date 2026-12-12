@@ -188,6 +188,7 @@ export function startHomeForges(options: {
   repos.accounts.setCheck((host, id) =>
     host === null ? false : forgeSignIns.accountsOn(host).some((entry) => entry.id === id),
   );
+  repos.accounts.setAutomatic(accountChoice.accountFor);
   repoAccountLogins = () =>
     Object.fromEntries(
       repos.list().flatMap((repo) => {

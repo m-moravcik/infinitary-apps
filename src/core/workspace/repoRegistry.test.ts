@@ -111,6 +111,16 @@ describe("RepoRegistry.setup initial history", () => {
     expect(() => registry.configure(repo.id, { forgeAccount: null })).not.toThrow();
   });
 
+  it("asks the owner rule for the account of an address no project holds, and nothing for an address it cannot read", async () => {
+    registry.accounts.setAutomatic((host, owner, name) =>
+      host === "github.com" && owner === "acme" && name === "app" ? "200" : undefined,
+    );
+    expect(registry.accounts.forAddress("github.com", "acme", "app")).toBe("200");
+    expect(registry.accounts.forAddress("github.com", "other", "app")).toBeUndefined();
+    expect(registry.accounts.forAddress(null, "acme", "app")).toBeUndefined();
+    expect(registry.accounts.forAddress("github.com", "", "")).toBeUndefined();
+  });
+
   it("checks a pick against the host a new address gives, and drops it when the host changes", async () => {
     const { repo } = await registry.setup({ kind: "init", name: "observatory" });
     registry.accounts.setCheck((host, id) => host === "github.com" && id === "100");
