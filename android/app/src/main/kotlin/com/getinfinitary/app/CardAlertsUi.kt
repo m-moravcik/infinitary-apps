@@ -28,10 +28,12 @@ import kotlinx.coroutines.launch
 /** The one-sentence ask before Android's own question, shown once after joining a computer that takes alerts. */
 @Composable
 fun CardAlertAsk(pushes: PhonePushes, session: PhoneSession) {
+    // The scope outlives the dialog: answer() hides it at once, then waits for Android's own question, and a scope
+    // remembered inside the dialog would cancel that wait and never fetch the token.
+    val scope = rememberCoroutineScope()
     val asking by pushes.asking.collectAsState()
     if (!asking) return
     val palette = LocalPalette.current
-    val scope = rememberCoroutineScope()
     val mac by session.mac.collectAsState()
     AlertDialog(
         modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("push-ask"),
