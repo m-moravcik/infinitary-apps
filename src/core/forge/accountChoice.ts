@@ -146,6 +146,9 @@ export function createAccountChoice(options: {
         for (const host of hosts) {
           const accounts = options.signIns.accountsOn(host);
           if (accounts.length < 2) continue;
+          // Every answer of the host is read first and kept together, so the API, the Git routes and
+          // Settings never see a mixture of old and new ones.
+          const staged = new Map<string, { logins: readonly string[]; at: number } | null>();
           for (const { account, id: who } of accounts) {
             if (!who) continue;
             const id = key(host, who);
@@ -159,12 +162,17 @@ export function createAccountChoice(options: {
               // an answer read as one account is never kept for the other.
               const still = options.signIns.accountsOn(host).find((a) => a.account === account);
               if (still?.id !== who) continue;
-              kept.set(id, { logins, at: now() });
-              if (JSON.stringify(logins) !== JSON.stringify(earlier?.logins)) changed = true;
+              staged.set(id, { logins, at: now() });
             } catch {
               // A host that cannot say leaves no fresh answer, so the default serves.
-              if (kept.delete(id)) changed = true;
+              staged.set(id, null);
             }
+          }
+          for (const [id, answer] of staged) {
+            const earlier = kept.get(id);
+            if (answer) kept.set(id, answer);
+            else kept.delete(id);
+            if (JSON.stringify(answer?.logins) !== JSON.stringify(earlier?.logins)) changed = true;
           }
         }
         if (changed) options.changed?.();

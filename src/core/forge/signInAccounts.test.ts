@@ -561,6 +561,53 @@ describe("a swap a stop interrupted", () => {
     expect(existsSync(join(host, "swap.journal"))).toBe(false);
   });
 
+  it("keeps both sign-ins when an undo stops after it restored the old default into the path the promotion used", () => {
+    const root = join(scratchDir("infinitary-swap-undo-reused-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write("github.com", record("tok_alice", "alice", "100"));
+    store.write("github.com", record("tok_bob", "bob", "200"), "200");
+    const host = store.dirFor("github.com");
+    const holding = join(host, "accounts.swap");
+    const there = store.dirFor("github.com", "200");
+    const kept = store.dirFor("github.com", "100");
+    mkdirSync(holding, { recursive: true });
+    mkdirSync(kept, { recursive: true });
+    const aside: [string, string] = [join(there, "sign-in.json"), join(holding, "sign-in.json")];
+    const away: [string, string] = [join(host, "sign-in.json"), join(kept, "sign-in.json")];
+    const into: [string, string] = [join(holding, "sign-in.json"), join(host, "sign-in.json")];
+    // The undo put every file back, then stopped before it counted its last move: the default path
+    // holds Alice, the target of the third step, whose source in the holding folder is empty again.
+    renameSync(aside[0], aside[1]);
+    renameSync(away[0], away[1]);
+    renameSync(into[0], into[1]);
+    renameSync(into[1], into[0]);
+    renameSync(away[1], away[0]);
+    renameSync(aside[1], aside[0]);
+    writeFileSync(
+      join(host, "swap.journal"),
+      JSON.stringify({
+        steps: [aside, away, into],
+        drop: [holding],
+        cleanup: [there],
+        done: 1,
+        back: true,
+      }),
+    );
+
+    new ForgeSignInStore(root).recoverAll();
+
+    expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
+    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
+    expect(existsSync(join(host, "swap.journal"))).toBe(false);
+  });
+
   it("never replays a finished step, so a stop after a default's sign-out keeps its replacement", () => {
     const root = join(scratchDir("infinitary-swap-done-"), "forges");
     const store = new ForgeSignInStore(root);

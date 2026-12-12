@@ -125,11 +125,9 @@ if [ "$way" = cli ]; then
   # A verified account takes the credential only when the host says it belongs to that person.
   if [ -n "$verified" ]; then
     [ -n "$token" ] || exit 1
-    if [ "$host" = github.com ]; then
-      who=$(GH_TOKEN="$token" "$program" api user --hostname "$host" --jq .id 2>/dev/null | head -n 1)
-    else
-      who=$(GH_ENTERPRISE_TOKEN="$token" "$program" api user --hostname "$host" --jq .id 2>/dev/null | head -n 1)
-    fi
+    # GitHub CLI reads GH_TOKEN on github.com and *.ghe.com and GH_ENTERPRISE_TOKEN on a server of
+    # one's own; both are set so the credential asked about is the one returned, on any host.
+    who=$(GH_TOKEN="$token" GH_ENTERPRISE_TOKEN="$token" "$program" api user --hostname "$host" --jq .id 2>/dev/null | head -n 1)
     [ "$who" = "$verified" ] || exit 1
   fi
 else

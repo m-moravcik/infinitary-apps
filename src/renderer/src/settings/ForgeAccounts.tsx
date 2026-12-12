@@ -15,6 +15,7 @@ export function ForgeAccounts({
   accounts,
   githubCli,
   addable,
+  onSignIn,
 }: {
   host: string;
   /** Every row of the host, the default first. */
@@ -22,6 +23,8 @@ export function ForgeAccounts({
   githubCli: boolean;
   /** The host signs in with a code (github.com); other hosts add an account with a key made there. */
   addable: boolean;
+  /** Told of each sign-in the row starts, so the flow's New code and Try again restart this one. */
+  onSignIn?: (start: () => Promise<unknown>) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [users, setUsers] = useState<string[] | null>(null);
@@ -41,6 +44,10 @@ export function ForgeAccounts({
     } finally {
       setBusy(false);
     }
+  };
+  const startSignIn = (start: () => Promise<unknown>) => {
+    onSignIn?.(start);
+    void run(start);
   };
   const addWithCli = () =>
     run(async () => {
@@ -66,7 +73,7 @@ export function ForgeAccounts({
                   onClick={() =>
                     !addable && server && row.way !== "cli"
                       ? setKeyingAgain(row.account ?? DEFAULT_ACCOUNT)
-                      : void run(() =>
+                      : startSignIn(() =>
                           window.infinitary.forges.account({
                             kind: "add-code",
                             host,
@@ -133,7 +140,7 @@ export function ForgeAccounts({
             variant="secondary"
             disabled={busy}
             onClick={() =>
-              void run(() => window.infinitary.forges.account({ kind: "add-code", host }))
+              startSignIn(() => window.infinitary.forges.account({ kind: "add-code", host }))
             }
           >
             {m.settingsIntegrationsAddAccount()}

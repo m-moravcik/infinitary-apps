@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createAccountChoice, ORGANIZATIONS_KEPT_MS } from "./accountChoice";
 
-/**
- * INA-3's approved plan (#585), the review's finding: an organization picks
- * an account only on a complete, fresh answer from every account of the host.
- */
 // An account's id is the host's number for the person, which a renamed login keeps.
 const ACCOUNTS = [
   { account: undefined, login: "alice", id: "100" },
@@ -154,7 +150,46 @@ describe("the account an organization's repository uses", () => {
     expect(choice.routes("github.com").get("acme/app")).toBe("200");
   });
 
-  // The review's finding on expiry (#585): the API, the Git routes and Settings stop using an answer together.
+  // The API, the Git routes and Settings stop using an organization answer together.
+  it("keeps deciding on the earlier answers until every account has answered again, then publishes once", async () => {
+    let clock = 1_000;
+    let changes = 0;
+    let round: Record<string, string[]> = { "100": [], "200": ["acme"] };
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let hold = false;
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => [REPO as never],
+      organizations: async (_host, account) => {
+        if (hold && account === "200") await gate;
+        return round[account ?? "100"] ?? [];
+      },
+      now: () => clock,
+      changed: () => changes++,
+      after: () => {},
+    });
+    await choice.refresh();
+    expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
+    changes = 0;
+
+    // Membership moves to the first account; its answer arrives while the second's is still being read.
+    clock += ORGANIZATIONS_KEPT_MS / 2;
+    round = { "100": ["acme"], "200": [] };
+    hold = true;
+    const reading = choice.refresh();
+    await Promise.resolve();
+    expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
+    expect(changes).toBe(0);
+
+    release();
+    await reading;
+    expect(choice.accountFor("github.com", "acme", "app")).toBeUndefined();
+    expect(changes).toBe(1);
+  });
+
   it("tells the routes and Settings when an answer lapses, without waiting for a refresh", async () => {
     const { choice, changes, later, tick } = setup({ "100": [], "200": ["acme"] });
     await choice.refresh();

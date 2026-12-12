@@ -200,8 +200,8 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await passwordFor("other/thing")).toEqual(["gho_alice"]);
   });
 
-  // The review's finding on real Git (#585): clone, fetch and push each go out as the repository's
-  // own account, a promoted default included, against a host that serves repositories to their owners only.
+  // Clone, fetch and push each go out as the repository's own account, a promoted default included,
+  // against a host that serves repositories to their owners only.
   it("clones, fetches and pushes each repository as its own account, and refuses the other's", async () => {
     const people: Record<string, string> = { gho_alice: "alice", gho_pexelo: "pexelo-sk" };
     const served = scratchDir("infinitary-git-served-");

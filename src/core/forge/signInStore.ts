@@ -263,10 +263,11 @@ export class ForgeSignInStore {
       try {
         // The undo is its own journaled phase: a stop during it is finished backwards, never forwards
         // over a step that is blocked.
-        write(completed, true);
-        this.undoSteps(hostDir, steps, completed);
+        // The step after the last counted one may be half done, so it is undone too.
+        const remaining = Math.min(steps.length, completed + 1);
+        write(remaining, true);
+        this.undoSteps(hostDir, steps, remaining, (count) => write(count, true));
         rmSync(journal, { force: true });
-        rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });
       } catch {
         // Something could not move back: the journal stays, and the next start finishes the undo.
       }
@@ -276,13 +277,26 @@ export class ForgeSignInStore {
     rmSync(journal, { force: true });
   }
 
-  /** Moves back, last first, every counted step whose target holds the file and whose source is empty. */
-  private undoSteps(hostDir: string, steps: [string, string][], done: number): void {
-    for (const [from, to] of steps.slice(0, done).reverse())
+  /**
+   * Moves back, last first, each of the first `remaining` steps whose target holds the file and whose
+   * source is empty, and lowers the count after each. A restart then never looks again at a step whose
+   * target an earlier undo has since refilled: undoing a move out of the default path puts the old default
+   * where the step that moved a file into it had its target.
+   */
+  private undoSteps(
+    hostDir: string,
+    steps: [string, string][],
+    remaining: number,
+    progress: (count: number) => void,
+  ): void {
+    for (let index = Math.min(steps.length, remaining) - 1; index >= 0; index--) {
+      const [from, to] = steps[index] as [string, string];
       if (existsSync(to) && !existsSync(from)) {
         mkdirSync(dirname(from), { recursive: true, mode: 0o700 });
         renameSync(to, from);
       }
+      progress(index);
+    }
     rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });
   }
 
@@ -322,7 +336,16 @@ export class ForgeSignInStore {
     // A journal naming a path outside the host's folder is not ours: it is left alone.
     if (!pairs.every(([from, to]) => inside(from) && inside(to))) return;
     if (plan.back === true) {
-      this.undoSteps(hostDir, pairs, Math.min(pairs.length, Math.floor(Number(plan.done)) || 0));
+      const remaining = Math.min(pairs.length, Math.floor(Number(plan.done)) || 0);
+      this.undoSteps(hostDir, pairs, remaining, (count) => {
+        const temp = `${journal}.${process.pid}.tmp`;
+        writeFileSync(
+          temp,
+          JSON.stringify({ steps: pairs, drop: [], cleanup: [], done: count, back: true }),
+          { mode: 0o600 },
+        );
+        renameSync(temp, journal);
+      });
       rmSync(journal, { force: true });
       return;
     }

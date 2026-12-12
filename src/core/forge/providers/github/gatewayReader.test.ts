@@ -90,7 +90,7 @@ describe("the GitHub gateway for an unsafe data reader", () => {
     ]);
   });
 
-  // The review's finding on kept writes (#585): approval for one account never sends as another.
+  // Approval for one account never sends as another.
   it("sends a kept write only while the account that asked still signs it", async () => {
     let account = "100";
     const { service, writeAs, seen, presentReaderAsk, tasks } = await fixture({

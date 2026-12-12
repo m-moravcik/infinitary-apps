@@ -248,31 +248,37 @@ export function IntegrationsTab() {
     };
   }, []);
 
-  // The account a sign-in again is for, kept so New code and Try again restart that account's flow,
-  // never a host-level one that could replace the default.
-  const signInFor = useRef<string | undefined>(undefined);
-  const signIn = useCallback(() => {
+  // The sign-in the row last started, kept so New code and Try again restart that very flow: another
+  // account's, or an added account's, never a host-level one that could replace the default.
+  const restartSignIn = useRef<(() => Promise<unknown>) | undefined>(undefined);
+  const runSignIn = useCallback((start: () => Promise<unknown>) => {
+    restartSignIn.current = start;
     setError(null);
     setStarting(true);
-    const account = signInFor.current;
-    void (
-      account === undefined
-        ? window.infinitary.forges.signIn(INTEGRATIONS_SIGN_IN_HOST)
-        : window.infinitary.forges.account({
-            kind: "add-code",
-            host: INTEGRATIONS_SIGN_IN_HOST,
-            account,
-          })
-    )
+    void start()
       .catch(() => undefined)
       .finally(() => setStarting(false));
   }, []);
+  const signIn = useCallback(
+    () =>
+      runSignIn(
+        restartSignIn.current ?? (() => window.infinitary.forges.signIn(INTEGRATIONS_SIGN_IN_HOST)),
+      ),
+    [runSignIn],
+  );
   const signInAgainAs = useCallback(
-    (account: string | undefined) => {
-      signInFor.current = account;
-      signIn();
-    },
-    [signIn],
+    (account: string | undefined) =>
+      runSignIn(
+        account === undefined
+          ? () => window.infinitary.forges.signIn(INTEGRATIONS_SIGN_IN_HOST)
+          : () =>
+              window.infinitary.forges.account({
+                kind: "add-code",
+                host: INTEGRATIONS_SIGN_IN_HOST,
+                account,
+              }),
+      ),
+    [runSignIn],
   );
 
   // A sign-in in the browser: a second one ends the first, whose answer is
@@ -707,6 +713,9 @@ export function IntegrationsTab() {
                     accounts={onHost}
                     githubCli={forges.githubCli === true && forge.server?.kind !== "gitlab"}
                     addable={forge.host === INTEGRATIONS_SIGN_IN_HOST}
+                    onSignIn={(start) => {
+                      restartSignIn.current = start;
+                    }}
                   />
                 )}
               {integration.held && (

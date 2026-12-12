@@ -1156,8 +1156,6 @@ export class ForgeSignIns {
     )
       .catch((caught): GitHubCliToken => ({ problem: "failed", reason: messageOf(caught) }))
       .then(async (answer): Promise<GitHubCliToken> => {
-        // With several accounts on the host, GitHub CLI's answer is the account's only when the
-        // host says so: its active user may be another person's, which no request may carry.
         // A verified account takes GitHub CLI's answer only when the host says it is that person:
         // the CLI's active user may be another's, and a check that cannot be made is no match.
         const provider = this.provider(host);
