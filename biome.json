@@ -594,6 +594,8 @@
         "!src/core/devices/relay.test.ts",
         "!src/core/devices/dnsSd.test.ts",
         "!src/core/devices/computerUpdate.test.ts",
+        "!src/core/devices/computerUpdateDownload.test.ts",
+        "!src/core/devices/computerUpdateTrial.test.ts",
         "!src/core/devices/packageWorkerUpdate.test.ts",
         "!src/core/devices/packageConnectionUpdate.test.ts",
         "!src/core/devices/computerUpdateLimit.test.ts",

@@ -437,7 +437,9 @@ describe("local direct unit reach", () => {
       ],
       "src/core/connection/homeApp.ts": [
         "src/core/devices/computerUpdate.test.ts",
+        "src/core/devices/computerUpdateDownload.test.ts",
         "src/core/devices/computerUpdateLimit.test.ts",
+        "src/core/devices/computerUpdateTrial.test.ts",
         "src/core/devices/joinCommand.test.ts",
         "src/core/devices/packageConnectionUpdate.test.ts",
         "src/core/devices/packageKeptCopy.test.ts",
@@ -661,7 +663,9 @@ describe("local direct unit reach", () => {
     const readers = [
       "src/core/devices/computerRestart.test.ts",
       "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/computerUpdateDownload.test.ts",
       "src/core/devices/computerUpdateLimit.test.ts",
+      "src/core/devices/computerUpdateTrial.test.ts",
       "src/core/devices/packageConnectionUpdate.test.ts",
       "src/core/devices/packageKeptCopy.test.ts",
       "src/core/devices/packageWorkerUpdate.test.ts",
