@@ -159,6 +159,11 @@ describe("a phone that says its own Tailscale", () => {
       ],
       warn: true,
     });
+    // The Android app keeps its switch in Settings, Your computer, which has no Devices page.
+    expect(phoneTailnetWords({ state: "off" }, "Studio", "Pixel 9", "android")?.lines).toEqual([
+      "Not on Tailscale. On another network, Pixel 9 cannot reach Studio.",
+      "Turn it on in Infinitary on Pixel 9, under Settings, Your computer.",
+    ]);
     expect(phoneTailnetWords({ state: "on" }, "Studio", "iPad")).toEqual({
       lines: ["On Tailscale in Infinitary."],
       warn: false,

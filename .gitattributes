@@ -15,6 +15,7 @@ android/app/src/main/res/values*/strings.xml linguist-generated
 android/app/src/main/res/values*/colors.xml linguist-generated
 android/app/src/main/res/xml/locales_config.xml linguist-generated
 android/app/src/main/assets/cards/** linguist-generated
+android/app/src/main/assets/licenses/tailscale-NOTICE.txt linguist-generated
 src/shared/appParts.generated.json linguist-generated
 docs/contract.json linguist-generated
 resources/runbooks/architecture/skills/advanced-architecture/parts/map.html linguist-generated

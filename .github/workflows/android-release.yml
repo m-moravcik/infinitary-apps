@@ -112,6 +112,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
         with:
           cache-read-only: true
+      # Restored from main or built before the upload key exists; the bundle links it for every ABI.
+      - uses: ./.github/actions/android-tailscale
       - name: Lay out the upload key
         env:
           UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}

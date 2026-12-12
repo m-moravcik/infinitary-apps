@@ -4885,6 +4885,7 @@
 "settingsDevicesTailscaleOtherTailnet" = "別のTailscaleネットワーク（%3$@）に参加しています。別のネットワークからは、%1$@は%2$@に接続できません。";
 "settingsDevicesTailscalePhoneInApp" = "InfinitaryでTailscaleに参加しています。";
 "settingsDevicesTailscalePhoneTurnOn" = "%1$@のInfinitaryで、設定のデバイスからオンにしてください。";
+"settingsDevicesTailscalePhoneTurnOnAndroid" = "%1$@のInfinitaryで、設定のコンピューターからオンにしてください。";
 "settingsDevicesTailscaleSignIn" = "Tailscale にサインイン";
 "settingsDevicesTailscaleSignOut" = "サインアウト";
 "settingsDevicesTailscaleStarting" = "Tailscale を起動中…";

@@ -134974,6 +134974,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Turn it on in Infinitary on ${device}, under Settings, Devices.`;
   }
+  function settingsDevicesTailscalePhoneTurnOnAndroid(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `شغّله في Infinitary على ${device}، ضمن الإعدادات، حاسوبك.`;
+      case "de":
+        return `Schalte es in Infinitary auf ${device} ein, unter Einstellungen, Dein Computer.`;
+      case "es":
+        return `Actívalo en Infinitary en ${device}, en Configuración, Tu computadora.`;
+      case "fr":
+        return `Activez-le dans Infinitary sur ${device}, dans Réglages, Votre ordinateur.`;
+      case "ja":
+        return `${device}のInfinitaryで、設定のコンピューターからオンにしてください。`;
+      case "ko":
+        return `${device}의 Infinitary에서 설정, 내 컴퓨터에서 켜세요.`;
+      case "pt-BR":
+        return `Ative no Infinitary em ${device}, em Ajustes, Seu computador.`;
+      case "ru":
+        return `Включите его в Infinitary на устройстве ${device}: Настройки, Ваш компьютер.`;
+      case "vi":
+        return `Hãy bật trong Infinitary trên ${device}, ở Cài đặt, Máy tính của bạn.`;
+      case "zh-Hans":
+        return `请在 ${device} 上的 Infinitary 中打开它：设置，你的电脑。`;
+      case "zh-Hant":
+        return `請在 ${device} 上的 Infinitary 中開啟它：設定，你的電腦。`;
+      case "en-XA":
+        return `[Ţûŕñ îţ öñ îñ Îñƒîñîţáŕý öñ ${device}, ûñðéŕ Šéţţîñĝš, Ýöûŕ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Turn it on in Infinitary on ‬${device}‮, under Settings, Your computer.‬`;
+    }
+    return `Turn it on in Infinitary on ${device}, under Settings, Your computer.`;
+  }
   function settingsDevicesTailscaleSignIn() {
     switch (currentLanguage()) {
       case "ar":
@@ -214738,6 +214770,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesTailscaleOtherTailnet,
     settingsDevicesTailscalePhoneInApp,
     settingsDevicesTailscalePhoneTurnOn,
+    settingsDevicesTailscalePhoneTurnOnAndroid,
     settingsDevicesTailscaleSignIn,
     settingsDevicesTailscaleSignOut,
     settingsDevicesTailscaleStarting,
@@ -220807,6 +220840,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesTailscaleOtherTailnet": ["device", "home", "tailnet"],
     "settingsDevicesTailscalePhoneInApp": [],
     "settingsDevicesTailscalePhoneTurnOn": ["device"],
+    "settingsDevicesTailscalePhoneTurnOnAndroid": ["device"],
     "settingsDevicesTailscaleSignIn": [],
     "settingsDevicesTailscaleSignOut": [],
     "settingsDevicesTailscaleStarting": [],

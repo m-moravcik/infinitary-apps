@@ -39,8 +39,8 @@ const steps = ({ job }: RunJob) => (job as { steps?: Step[] }).steps ?? [];
 
 /**
  * Whether each cache a job keeps is written, as GitHub evaluates it in that job once its build ran with that outcome
- * and found nothing cached, and the job then stood at that status: each Gradle setup step's writing and each cache
- * save step's running, in the job's order.
+ * and found nothing cached, and the job then stood at that status: each Gradle setup step's writing, each Tailscale
+ * library step's saving and each cache save step's running, in the job's order.
  */
 function writes(
   run: RunJob,
@@ -54,6 +54,9 @@ function writes(
   return steps(run).flatMap((step) => {
     if (step.uses?.startsWith("gradle/actions/setup-gradle@"))
       return [!workflowValue(String(step.with?.["cache-read-only"]), ran)];
+    // The action saves a library it built only when its save input is true; a step without the input never saves.
+    if (step.uses === "./.github/actions/android-tailscale")
+      return [String(workflowValue(String(step.with?.save ?? "false"), ran)) === "true"];
     if (step.uses?.startsWith("actions/cache/save@"))
       return [Boolean(workflowValue(String(step.if), ran, status))];
     return [];
@@ -104,8 +107,8 @@ describe("the Android check's caches", () => {
     expect(jobs.map((each) => each.name)).toEqual([
       "Main push · Fill the Android Gradle cache / Main push · Android build, JVM tests and pictures (Linux)",
     ]);
-    // Gradle's cache, then Robolectric's framework.
-    expect(jobs.flatMap((job) => writes(job))).toEqual([true, true]);
+    // Gradle's cache, the Tailscale library, then Robolectric's framework.
+    expect(jobs.flatMap((job) => writes(job))).toEqual([true, true, true]);
     // Robolectric fetches its framework only while the JVM tests run, and Gradle's restored build cache can answer
     // them without running, so main reruns them when it has no copy saved.
     expect(jobs.flatMap((job) => rerunsTests(job, false))).toEqual([true]);
@@ -120,11 +123,12 @@ describe("the Android check's caches", () => {
     const [fill] = runJobs(FILE, { github: PUSH });
     if (!fill) throw new Error("No fill job on a push to main.");
     // setup-gradle saves Gradle's home after a failed build too, which the discard job below deletes; Robolectric's
-    // framework is saved only after a build that passed, whose JVM tests fetched all of it.
-    expect(writes(fill, "failure", FAILED)).toEqual([true, false]);
+    // framework is saved only after a build that passed, whose JVM tests fetched all of it. The Tailscale library is
+    // saved before the build, once its own script built it whole.
+    expect(writes(fill, "failure", FAILED)).toEqual([true, true, false]);
     // A later step that failed, such as the journeys' fetch, leaves the framework the build fetched whole.
-    expect(writes(fill, "success", FAILED)).toEqual([true, true]);
-    expect(writes(fill, "success", CANCELLED)).toEqual([true, false]);
+    expect(writes(fill, "success", FAILED)).toEqual([true, true, true]);
+    expect(writes(fill, "success", CANCELLED)).toEqual([true, true, false]);
 
     const discards = (result: string) =>
       runJobs(FILE, { github: PUSH, needs: { fill: { result } } })
@@ -269,8 +273,8 @@ describe("the Android check's caches", () => {
         },
       },
     });
-    expect(batch.flatMap((job) => writes(job))).toEqual([false, false]);
-    expect(request.flatMap((job) => writes(job))).toEqual([false, false, false]);
+    expect(batch.flatMap((job) => writes(job))).toEqual([false, false, false]);
+    expect(request.flatMap((job) => writes(job))).toEqual([false, false, false, false, false]);
     expect(batch.flatMap((job) => rerunsTests(job, false))).toEqual([false]);
     // A batch runs no journey and a request's own emulator job fetches what it reads, so neither fetches it twice.
     expect(batch.flatMap((job) => fetchesJourneyInputs(job, "success"))).toEqual([false]);
@@ -314,8 +318,8 @@ describe("the Android check's caches", () => {
       needs: { request: dealt },
     });
     // Each runs the build job, with its setup and framework save, and one emulator job.
-    expect(release.flatMap((job) => writes(job))).toEqual([false, false, false]);
-    expect(request.flatMap((job) => writes(job))).toEqual([false, false, false]);
+    expect(release.flatMap((job) => writes(job))).toEqual([false, false, false, false, false]);
+    expect(request.flatMap((job) => writes(job))).toEqual([false, false, false, false, false]);
     expect([...release, ...request].flatMap((job) => rerunsTests(job, false))).toEqual([
       false,
       false,
@@ -340,6 +344,11 @@ describe("the Android check's caches", () => {
       "android/kit/build.gradle.kts",
       "android/gradle.properties",
       ".github/workflows/android.yml",
+      // The Tailscale library's cache is keyed by its sources and build script, so a change to them builds anew.
+      "android/tailscale/go.mod",
+      "android/tailscale/tailscale.go",
+      "scripts/build-android-tailscale.sh",
+      ".github/actions/android-tailscale/action.yml",
     ]) {
       expect(existsSync(join(root, file)), file).toBe(true);
       expect(selected(file), file).toBe(true);

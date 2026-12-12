@@ -38,11 +38,23 @@ import kotlin.coroutines.resumeWithException
 /**
  * One attempt's pinned connection to a computer: TLS 1.3 only, the computer trusted by the pin of its key alone, the
  * phone's own certificate presented, and no cookies, cache, proxy, redirects or silent retries. Each attempt owns one.
+ * With `tailscale`, every connection goes through the phone's own Tailscale device (`PhoneSocks5Sockets`), and the
+ * pinned TLS inside it is the same.
  */
-class PinnedTransport(private val pin: String, private val phone: PhoneIdentity, purpose: Purpose, sockets: SocketFactory = SocketFactory.getDefault()) {
+class PinnedTransport(
+    private val pin: String,
+    private val phone: PhoneIdentity,
+    purpose: Purpose,
+    sockets: SocketFactory = SocketFactory.getDefault(),
+    tailscale: PhoneTailscaleProxy? = null,
+) {
     enum class Purpose { Pairing, Connection }
 
     private val rejectedPin = AtomicBoolean(false)
+    private val answeredPreflight = AtomicBoolean(false)
+
+    /** True once a route answered the pinned preflight, so the pairing request may have been sent on it. */
+    val preflightAnswered: Boolean get() = answeredPreflight.get()
 
     /** True once the computer presented a key whose pin is not the one this transport trusts. */
     val pinRejected: Boolean get() = rejectedPin.get()
@@ -84,7 +96,8 @@ class PinnedTransport(private val pin: String, private val phone: PhoneIdentity,
             .connectionSpecs(listOf(ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS).tlsVersions(TlsVersion.TLS_1_3).build()))
             // The pin, not the name, says which computer answered; its certificate names no address the phone dials.
             .hostnameVerifier { _, _ -> true }
-            .socketFactory(sockets)
+            .socketFactory(tailscale?.let(::PhoneSocks5Sockets) ?: sockets)
+            .apply { if (tailscale != null) dns(PhoneSocks5Sockets.TailnetNames) }
             .proxy(Proxy.NO_PROXY)
             .followRedirects(false)
             .followSslRedirects(false)
@@ -117,6 +130,7 @@ class PinnedTransport(private val pin: String, private val phone: PhoneIdentity,
             try {
                 val status = execute(Request.Builder().url(JoinLink.url(address, PhoneContract.connectionPath)).build()).use { it.code }
                 if (status != 426) continue
+                answeredPreflight.set(true)
             } catch (error: Exception) {
                 if (rejectedPin.get()) throw PhoneError.WrongMac
                 if (error is kotlinx.coroutines.CancellationException) throw error

@@ -761,6 +761,7 @@
   "settingsDevicesTailscaleOtherTailnet": "在另一个 Tailscale 网络 {tailnet} 上。在其他网络中，{device} 无法连接 {home}。",
   "settingsDevicesTailscalePhoneInApp": "在 Infinitary 中使用 Tailscale。",
   "settingsDevicesTailscalePhoneTurnOn": "请在 {device} 上的 Infinitary 中打开它：设置，设备。",
+  "settingsDevicesTailscalePhoneTurnOnAndroid": "请在 {device} 上的 Infinitary 中打开它：设置，你的电脑。",
   "settingsDevicesTailscaleSignIn": "登录 Tailscale",
   "settingsDevicesTailscaleSignOut": "退出登录",
   "settingsDevicesTailscaleStarting": "正在启动 Tailscale…",

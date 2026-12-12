@@ -632,6 +632,7 @@ internal fun ComputerPanel(home: PhoneHome, session: PhoneSession, onClose: () -
     val palette = LocalPalette.current
     val mac by session.mac.collectAsState()
     val reach by session.reach.collectAsState()
+    val overTailscale by session.overTailscale.collectAsState()
     val kept by home.kept.collectAsState()
     val answering by home.answering.collectAsState()
     var asking by remember { mutableStateOf(false) }
@@ -662,7 +663,7 @@ internal fun ComputerPanel(home: PhoneHome, session: PhoneSession, onClose: () -
                         Box(Modifier.size(7.dp).background(if (inReach) palette.ok else palette.warning, CircleShape))
                         Spacer(Modifier.size(6.dp))
                         Text(
-                            if (inReach) PhoneMessages.`phoneReachLive`() else PhoneMessages.`phoneReachOutOfReach`(),
+                            reachWords(reach, overTailscale),
                             style = PhoneFonts.micro, color = palette.text,
                         )
                         Spacer(Modifier.size(PhoneTheme.space2))
@@ -692,6 +693,7 @@ internal fun ComputerPanel(home: PhoneHome, session: PhoneSession, onClose: () -
             KeptRow(PhoneIcons.plus, PhoneMessages.`phoneComputerAddTitle`(), PhoneMessages.`phoneComputerAddLine`(), "add-computer") {
                 onClose(); home.addAnother()
             }
+            TailscaleSection(home)
     }
     if (asking) {
         AlertDialog(

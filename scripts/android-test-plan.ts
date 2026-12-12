@@ -37,6 +37,7 @@ export const ANDROID_PARTS = [
   { name: "join-away", test: "com.getinfinitary.app.journeys.JoinAwayJourney", iphone: "join-away" },
   { name: "homes", test: "com.getinfinitary.app.journeys.HomesJourney", iphone: "homes", secondHome: true },
   { name: "address", test: "com.getinfinitary.app.journeys.AddressJourney", iphone: "address" },
+  { name: "tailscale", test: "com.getinfinitary.app.journeys.TailscaleJourney", iphone: "tailscale" },
   // The iPhone's task-list parts (issue #46): each sizes its own board through `TaskListJourney`, which only they read.
   { name: "task-updates-bottom", test: "com.getinfinitary.app.journeys.TaskListStartAtBottomJourney", iphone: "task-updates-bottom", owns: [TASK_LIST_JOURNEY] },
   { name: "task-updates-middle", test: "com.getinfinitary.app.journeys.TaskListStartInMiddleJourney", iphone: "task-updates-middle", owns: [TASK_LIST_JOURNEY] },
@@ -92,6 +93,9 @@ export const ANDROID_LANE_FILES = [
   "scripts/affected-android.ts",
   "scripts/android-part-times.json",
   "scripts/android-journeys.ts",
+  "scripts/android-alignment.ts",
+  "scripts/build-android-tailscale.sh",
+  ".github/actions/android-tailscale/action.yml",
 ] as const;
 
 /** A path whose change the Android check reads: the app, a phone generator, or the check itself. */

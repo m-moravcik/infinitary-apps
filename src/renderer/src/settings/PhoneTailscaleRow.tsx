@@ -1,3 +1,4 @@
+import type { DeviceSystem } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import { phoneTailnetWords, type Tailnet } from "./deviceTailnet";
 
@@ -10,12 +11,14 @@ export function PhoneTailscaleRow({
   tailnet,
   home,
   phone,
+  system,
 }: {
   tailnet: Tailnet;
   home: string;
   phone: string;
+  system?: DeviceSystem;
 }) {
-  const words = phoneTailnetWords(tailnet, home, phone);
+  const words = phoneTailnetWords(tailnet, home, phone, system);
   if (!words) return null;
   return (
     <div className="fm-devices-tailscale-peer" data-phone-tailscale="">

@@ -4885,6 +4885,7 @@
 "settingsDevicesTailscaleOtherTailnet" = "Đang ở mạng Tailscale khác, %3$@. Ở mạng khác, %1$@ không thể kết nối tới %2$@.";
 "settingsDevicesTailscalePhoneInApp" = "Đang dùng Tailscale trong Infinitary.";
 "settingsDevicesTailscalePhoneTurnOn" = "Hãy bật trong Infinitary trên %1$@, ở Cài đặt, Thiết bị.";
+"settingsDevicesTailscalePhoneTurnOnAndroid" = "Hãy bật trong Infinitary trên %1$@, ở Cài đặt, Máy tính của bạn.";
 "settingsDevicesTailscaleSignIn" = "Đăng nhập Tailscale";
 "settingsDevicesTailscaleSignOut" = "Đăng xuất";
 "settingsDevicesTailscaleStarting" = "Đang khởi động Tailscale…";
