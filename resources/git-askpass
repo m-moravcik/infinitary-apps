@@ -106,6 +106,16 @@ if [ "$way" = cli ]; then
   else
     token=$("$program" auth token --hostname "$host" 2>/dev/null | head -n 1)
   fi
+  # A verified account takes the credential only when the host says it belongs to that person.
+  if [ -n "$verified" ]; then
+    [ -n "$token" ] || exit 1
+    if [ "$host" = github.com ]; then
+      who=$(GH_TOKEN="$token" "$program" api user --hostname "$host" --jq .id 2>/dev/null | head -n 1)
+    else
+      who=$(GH_ENTERPRISE_TOKEN="$token" "$program" api user --hostname "$host" --jq .id 2>/dev/null | head -n 1)
+    fi
+    [ "$who" = "$verified" ] || exit 1
+  fi
 else
   token=$(sed -n 's/.*"token":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
 fi

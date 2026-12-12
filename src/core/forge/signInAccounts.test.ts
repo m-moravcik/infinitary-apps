@@ -541,15 +541,14 @@ describe("a swap a stop interrupted", () => {
     const there = store.dirFor("github.com", "200");
     const kept = store.dirFor("github.com", "100");
     mkdirSync(holding, { recursive: true });
-    const steps = [
-      [join(there, "sign-in.json"), join(holding, "sign-in.json")],
-      [join(host, "sign-in.json"), join(kept, "sign-in.json")],
-    ];
+    const aside: [string, string] = [join(there, "sign-in.json"), join(holding, "sign-in.json")];
+    const away: [string, string] = [join(host, "sign-in.json"), join(kept, "sign-in.json")];
+    const steps = [aside, away];
     // The forward run moved both files, then its third move failed and the undo began and stopped after its first move.
-    renameSync(steps[0][0], steps[0][1]);
+    renameSync(aside[0], aside[1]);
     mkdirSync(kept, { recursive: true });
-    renameSync(steps[1][0], steps[1][1]);
-    renameSync(steps[1][1], steps[1][0]);
+    renameSync(away[0], away[1]);
+    renameSync(away[1], away[0]);
     writeFileSync(
       join(host, "swap.journal"),
       JSON.stringify({ steps, drop: [holding], cleanup: [there], done: 2, back: true }),

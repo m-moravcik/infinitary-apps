@@ -969,12 +969,19 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET decision_cards = ? WHERE id = ?")
             .run(changes.decisionCards, id);
-        if (changes.forgeAccount !== undefined)
+        // An account's number belongs to its host: a new host drops the old pick unless a new one comes with it.
+        const pick =
+          changes.forgeAccount !== undefined
+            ? changes.forgeAccount
+            : repo.forgeAccount && where.host !== (repo.host?.name ?? null)
+              ? null
+              : undefined;
+        if (pick !== undefined)
           this.db
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET forge_account = ? WHERE id = ?")
-            .run(changes.forgeAccount, id);
-        if (changes.forgeAccount !== undefined) this.reposChanged();
+            .run(pick, id);
+        if (pick !== undefined) this.reposChanged();
         // As for scope and rigor: the app's saved branch stays beneath the file's.
         if (changes.workingBranch !== undefined && !fileManages(repo, "workingBranch"))
           this.db
@@ -1022,15 +1029,6 @@ export class RepoRegistry {
       );
     if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
       throw new Error(m.settingsProjectsWorkingBranchInvalid());
-    // A saved pick is an account's number on the host: a login or an account not signed in is refused.
-    if (
-      changes.forgeAccount &&
-      !this.accounts.allows(repo.host?.name ?? null, changes.forgeAccount)
-    )
-      // i18n-exempt: a tool answer served to the first mate
-      throw new Error(
-        "That is not the id of an account signed in on this project's host. Use an id from the project's account list, not a login.",
-      );
     const fromFile = fileSettingsRefusal(repo, changes);
     if (fromFile) throw new Error(fromFile);
     const name = changes.name ?? repo.name;
@@ -1056,6 +1054,13 @@ export class RepoRegistry {
       changes.origin === undefined
         ? repo.host
         : repoHostFrom(forgeOf(changes.origin, this.options.knownHosts?.()));
+    // A saved pick is an account's number on the host the project would live on: a login, or an
+    // account not signed in there, is refused.
+    if (changes.forgeAccount && !this.accounts.allows(host?.name ?? null, changes.forgeAccount))
+      // i18n-exempt: a tool answer served to the first mate
+      throw new Error(
+        "That is not the id of an account signed in on this project's host. Use an id from the project's account list, not a login.",
+      );
     if (
       (changes.delivery ?? repo.delivery) === "queue-pr" &&
       !deliveryChoices(host, true).includes("queue-pr")

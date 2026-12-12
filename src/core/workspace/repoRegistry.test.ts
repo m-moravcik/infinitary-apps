@@ -112,6 +112,25 @@ describe("RepoRegistry.setup initial history", () => {
     expect(() => registry.configure(repo.id, { forgeAccount: null })).not.toThrow();
   });
 
+  // The review's finding on host-scoped ids (#585): a pick is checked against the host the project will be on.
+  it("checks a pick against the host a new address gives, and drops it when the host changes", async () => {
+    const { repo } = await registry.setup({ kind: "init", name: "observatory" });
+    registry.accounts.setCheck((host, id) => host === "github.com" && id === "100");
+    registry.configure(repo.id, {
+      origin: "https://github.com/octo/observatory.git",
+      forgeAccount: "100",
+    });
+    expect(registry.get(repo.id)?.forgeAccount).toBe("100");
+    expect(() =>
+      registry.configure(repo.id, {
+        origin: "https://gitlab.com/octo/observatory.git",
+        forgeAccount: "100",
+      }),
+    ).toThrow(/not the id/);
+    registry.configure(repo.id, { origin: "https://gitlab.com/octo/observatory.git" });
+    expect(registry.get(repo.id)?.forgeAccount).toBeUndefined();
+  });
+
   // The captain's ask on the fork-review disclosure: a per-project setting,
   // on by default, that can be turned off or given another line.
   it("keeps a project's line saying a crewmate wrote it: default, own line, off, default again", async () => {

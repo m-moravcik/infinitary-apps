@@ -1147,7 +1147,7 @@ export class ForgeSignIns {
         ? cli.token(
             program,
             host,
-            record.cliUser ?? (account ? (record.login ?? account) : undefined),
+            record.cliUser ?? (account || record.userId ? (record.login ?? account) : undefined),
           )
         : Promise.resolve<GitHubCliToken>({
             problem: "missing",
@@ -1163,7 +1163,7 @@ export class ForgeSignIns {
         const provider = this.provider(host);
         if ("token" in answer && record.userId) {
           const who = provider ? await whoAmI(provider, answer.token) : undefined;
-          if (!who || who.state !== "ok" || (who.id && who.id !== record.userId))
+          if (!who || who.state !== "ok" || who.id !== record.userId)
             return {
               problem: "failed",
               // i18n-exempt: a health log line, read by developers
