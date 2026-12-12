@@ -220,7 +220,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     );
     chmodSync(program, 0o755);
     const store = new ForgeSignInStore(join(home, "forges"));
-    const cli = { way: "cli" as const, program, scopes: [], createdAt: 1 };
+    const cli = { token: "", way: "cli" as const, program, scopes: [], createdAt: 1 };
     store.write(name, { ...cli, login: "alice", userId: "100" });
     store.write(name, { ...cli, login: "bob", userId: "200" }, "200");
     configureGitSignIn({
