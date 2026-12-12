@@ -1,8 +1,9 @@
-import type { ForgeSignInView } from "@shared/forges";
+import { FORGE_SECTION_WORDS, type ForgeSignInView } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import { useState } from "react";
 import { Badge, Button } from "../design";
 import { CommitIdentity } from "./CommitIdentity";
+import { forgeRowView } from "./ForgeSection";
 
 /**
  * The accounts on a host beside its first (default) one, as rows under the
@@ -24,12 +25,16 @@ export function ForgeAccounts({
 }) {
   const [busy, setBusy] = useState(false);
   const [users, setUsers] = useState<string[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
+    setProblem(null);
     try {
-      await action();
-    } catch {
-      // The host's own row says what the sign-in could not do.
+      const answer = await action();
+      if (typeof answer === "object" && answer !== null && "ok" in answer && answer.ok === false)
+        setProblem(FORGE_SECTION_WORDS.keyFailed);
+    } catch (caught) {
+      setProblem(caught instanceof Error ? caught.message : String(caught));
     } finally {
       setBusy(false);
     }
@@ -47,6 +52,21 @@ export function ForgeAccounts({
           {accounts.map((row, index) => (
             <li key={row.account ?? "default"} data-forge-account={row.account ?? ""}>
               <span className="fm-forges-name">{row.login ?? row.account ?? row.name}</span>{" "}
+              <span className="fm-forges-sub" data-forge-account-state={row.state}>
+                {forgeRowView(row).label}
+              </span>{" "}
+              {forgeRowView(row).reauth && addable && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(() => window.infinitary.forges.account({ kind: "add-code", host }))
+                  }
+                >
+                  {m.settingsIntegrationsSignInAgain()}
+                </Button>
+              )}
               {index === 0 ? (
                 <Badge tone="outline">{m.settingsIntegrationsDefaultAccount()}</Badge>
               ) : (
@@ -114,6 +134,11 @@ export function ForgeAccounts({
           </Button>
         )}
       </div>
+      {problem && (
+        <p role="alert" data-forge-account-problem="">
+          {problem}
+        </p>
+      )}
       {users && (
         <div className="fm-forges-aside-actions" data-forge-cli-users={host}>
           {users.map((user) => (

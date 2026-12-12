@@ -7,7 +7,7 @@ export function CommitIdentity({
   connection,
   deviceId,
 }: {
-  connection: Pick<ForgeSignInView, "host" | "commitIdentity" | "identityRevision">;
+  connection: Pick<ForgeSignInView, "host" | "commitIdentity" | "identityRevision" | "account">;
   deviceId?: string;
 }) {
   const id = useId();
@@ -24,7 +24,22 @@ export function CommitIdentity({
     setBusy(true);
     setError(false);
     try {
-      await window.infinitary.forges.setCommitIdentity(connection.host, value, revision, deviceId);
+      // Another account's identity goes through the account order: its revision is its own.
+      if (connection.account)
+        await window.infinitary.forges.account({
+          kind: "commit-identity",
+          host: connection.host,
+          account: connection.account,
+          identity: value,
+          revision,
+        });
+      else
+        await window.infinitary.forges.setCommitIdentity(
+          connection.host,
+          value,
+          revision,
+          deviceId,
+        );
       setName(value?.name ?? "");
       setEmail(value?.email ?? "");
     } catch {

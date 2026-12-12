@@ -138,8 +138,13 @@ export function startHomeForges(options: {
       integrationsChanged();
       onAccountsChanged();
     },
-    onHealthChange: (change) => onForgeHealth(change),
-    onRenewed: (forgeHost) => onForgeRenewed(forgeHost),
+    // Another account's health is its own row's in Settings: it raises no card for the host and wakes no other account's work.
+    onHealthChange: (change) => {
+      if (!change.account) onForgeHealth(change);
+    },
+    onRenewed: (forgeHost, account) => {
+      if (!account) onForgeRenewed(forgeHost);
+    },
     // A GitHub host may sign in through the person's own GitHub CLI instead (docs/forge.md).
     cli: githubCliFor(forgeEndpoints),
     log: (message) => console.info(message),

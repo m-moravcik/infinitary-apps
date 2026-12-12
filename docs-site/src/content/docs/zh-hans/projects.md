@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "5e3946ed0339e309"
+    "034efd53ff30f53a"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -73,9 +73,10 @@ description: 如何把项目添加到 Infinitary、在一个项目中放入多�
 为了克隆项目并提交它的改动，Infinitary 会使用你在 GitHub、GitLab 或 Bitbucket 上的登录。
 
 如果你使用多个 GitHub 账户，例如一个个人账户和一个组织账户，请在**设置 → 集成**中用**添加另一个账户**添加第二个，可通过代码或 GitHub CLI。
-每个项目使用登录名与其仓库所有者相同的账户，或属于其组织的唯一账户，否则使用你的第一个账户。
+每个项目使用登录名与其仓库所有者相同的账户，或属于其组织的唯一账户，否则使用你的默认账户。
 当有两个或更多账户已登录时，项目设置会显示账户选择，你可以为该项目固定一个账户。
 该项目的 Git、拉取请求和提交姓名随后都会使用该账户。
+这适用于通过 HTTPS 的 Git；地址使用 SSH 的仓库仍使用你已有的 SSH 密钥。
 在**设置 → 集成**中，你可以将另一个账户设为默认、退出某个账户的登录，或为它设置专属的**提交身份**。
 
 如果你点击 **GitHub 仓库**、**GitLab 仓库** 或 **Bitbucket 仓库** 时还没有登录，这一行会显示 **登录 GitHub**、**登录 GitLab** 或 **登录 Bitbucket**，而不是你的项目。
