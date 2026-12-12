@@ -71,6 +71,7 @@ import {
 } from "../storage/projectStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
+import { AccountClones } from "./accountClones";
 import { branchWhereProjectLives } from "./branchWhereProjectLives";
 import { cloneProject } from "./clone";
 import { APP_GIT_IDENTITY, git, isGitRepo } from "./git";
@@ -367,12 +368,8 @@ export class RepoRegistry {
   /** Who hears a project's Runs on change (`onRunsOn`). */
   private readonly runsOnListeners = new Set<(repo: RepoView) => void>();
   private readonly reposListeners = new Set<() => void>();
-  private accountSignedIn: ((host: string | null, id: string) => boolean) | undefined;
-
-  /** Tells the registry which account ids are signed in on a host, so a saved pick can only name one. */
-  setAccountCheck(check: (host: string | null, id: string) => boolean): void {
-    this.accountSignedIn = check;
-  }
+  /** Which accounts are signed in on a host, and the clones in flight (`AccountClones`). */
+  readonly accounts = new AccountClones();
   private readonly addressListeners = new Set<(former: RepoView, origin: string | null) => void>();
   /** Who hears a project's line of approved changes or its open batch change (`onBatch`). */
   private readonly batchListeners = new Set<(repo: RepoView) => void>();
@@ -1028,8 +1025,7 @@ export class RepoRegistry {
     // A saved pick is an account's number on the host: a login or an account not signed in is refused.
     if (
       changes.forgeAccount &&
-      this.accountSignedIn &&
-      !this.accountSignedIn(repo.host?.name ?? null, changes.forgeAccount)
+      !this.accounts.allows(repo.host?.name ?? null, changes.forgeAccount)
     )
       // i18n-exempt: a tool answer served to the first mate
       throw new Error(
@@ -1379,17 +1375,6 @@ export class RepoRegistry {
     return { id: projectId, name, was: project.name };
   }
 
-  /**
-   * The account each clone in flight is made as, by origin: the git helper's
-   * routes read it, so a repository no registered address names yet is still
-   * fetched as the account that found it.
-   */
-  private readonly clonesAs = new Map<string, string>();
-
-  pendingClones(): { origin: string; account: string }[] {
-    return [...this.clonesAs].map(([origin, account]) => ({ origin, account }));
-  }
-
   private async clone(
     originRaw: string,
     name: string | undefined,
@@ -1398,23 +1383,19 @@ export class RepoRegistry {
   ): Promise<RepoSetupResult> {
     if (account === undefined) return this.cloneAs(originRaw, name, into);
     const origin = originRaw.trim();
-    const host = forgeOf(origin, this.options.knownHosts?.()).host;
-    if (this.accountSignedIn && !this.accountSignedIn(host, account))
+    if (!this.accounts.allows(forgeOf(origin, this.options.knownHosts?.()).host, account))
       // i18n-exempt: a tool answer served to the first mate
       throw new Error("The account that found this project is no longer signed in on its host.");
-    this.clonesAs.set(origin, account);
-    this.reposChanged();
-    try {
-      const done = await this.cloneAs(originRaw, name, into);
-      // The pick is the project's own from here on, kept where a later default change never moves it.
-      if (done.created)
-        return { ...done, repo: this.configure(done.repo.id, { forgeAccount: account }) };
-      return done;
-    } finally {
-      // The clone's route goes with it, never kept until the next refresh.
-      this.clonesAs.delete(origin);
-      this.reposChanged();
-    }
+    const done = await this.accounts.during(
+      origin,
+      account,
+      () => this.reposChanged(),
+      () => this.cloneAs(originRaw, name, into),
+    );
+    // The pick is the project's own from here on, kept where a later default change never moves it.
+    return done.created
+      ? { ...done, repo: this.configure(done.repo.id, { forgeAccount: account }) }
+      : done;
   }
 
   private async cloneAs(

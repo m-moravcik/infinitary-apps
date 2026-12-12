@@ -156,7 +156,7 @@ export function startHomeForges(options: {
   const accountChoice = createAccountChoice({
     signIns: forgeSignIns,
     repos: () => repos.list(),
-    pending: () => repos.pendingClones(),
+    pending: () => repos.accounts.pending(),
     organizations: async (forgeHost, account, expect) => {
       if (changeRequestKind(kindOfHost(forgeHost, forgeSignIns.knownHosts())) !== "github")
         return [];
@@ -186,7 +186,7 @@ export function startHomeForges(options: {
     },
   });
   forgeSignIns.setAccountChoice(accountChoice.accountFor);
-  repos.setAccountCheck((host, id) =>
+  repos.accounts.setCheck((host, id) =>
     host === null ? false : forgeSignIns.accountsOn(host).some((entry) => entry.id === id),
   );
   repoAccountLogins = () =>
