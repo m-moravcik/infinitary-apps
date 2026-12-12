@@ -80,6 +80,8 @@
   "panelCommandGone": "Bảng của lệnh này hiện không có ở đây",
   "panelCommandHidden": "Bảng {title} đang bị ẩn",
   "panelCommandNothingToShow": "{title} không có gì để hiển thị",
+  "panelCommandOffInFilter": "{title} đang tắt do bộ lọc dự án",
+  "panelCommandOffInProject": "{title} đang tắt trong {project}",
   "panelCommandRecording": "Đang có bản ghi đang chạy",
   "panelCouldNotOpen": "Không thể mở bảng này. {failure}",
   "panelExpand": "Mở rộng {title}",

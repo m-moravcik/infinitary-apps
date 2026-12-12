@@ -3478,6 +3478,8 @@
     <string name="panelCommandGone">Панели этой команды сейчас нет</string>
     <string name="panelCommandHidden">Панель %1$s скрыта</string>
     <string name="panelCommandNothingToShow">Панели %1$s нечего показать</string>
+    <string name="panelCommandOffInFilter">Панель %1$s скрыта фильтром проектов</string>
+    <string name="panelCommandOffInProject">Панель %2$s скрыта в проекте %1$s</string>
     <string name="panelCommandRecording">Идёт запись</string>
     <string name="panelCouldNotOpen">Не удалось открыть эту панель. %1$s</string>
     <string name="panelExpand">Развернуть панель %1$s</string>
@@ -4667,6 +4669,22 @@
     </plurals>
     <string name="projectsMoveTitleInto">Перенести %2$s в проект %1$s?</string>
     <string name="projectsMoveTitleOwn">Перенести %1$s в отдельный проект?</string>
+    <string name="projectsPickerAll">Все проекты</string>
+    <string name="projectsPickerCancel">Отменить</string>
+    <string name="projectsPickerClear">Очистить</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="one">Выбран %1$s из %2$s</item>
+        <item quantity="few">Выбрано %1$s из %2$s</item>
+        <item quantity="many">Выбрано %1$s из %2$s</item>
+        <item quantity="other">Выбрано %1$s из %2$s</item>
+    </plurals>
+    <string name="projectsPickerList">Проекты</string>
+    <string name="projectsPickerNoMatch">Нет подходящих проектов</string>
+    <string name="projectsPickerNone">Выберите хотя бы один проект</string>
+    <string name="projectsPickerSave">Сохранить</string>
+    <string name="projectsPickerSearch">Искать по названию или ключу</string>
+    <string name="projectsPickerSelectShown">Выбрать все показанные</string>
+    <string name="projectsPickerSelected">Выбранные проекты</string>
     <string name="projectsSetupBatchAdd">Добавить проекты</string>
     <string name="projectsSetupBatchLead">Ваш старпом предлагает добавить эти проекты. Снимите отметку с тех, что хотите пропустить, или откройте строку, чтобы изменить её настройки. Ничего не изменится, пока вы не нажмёте «Добавить проекты».</string>
     <string name="projectsSetupBatchListLegend">Проекты для добавления</string>
@@ -4689,6 +4707,13 @@
     <string name="projectsSetupWorkTitleClone">%2$s в клоне репозитория %1$s?</string>
     <string name="projectsSetupWorkTitleFolder">%2$s в папке %1$s?</string>
     <string name="projectsSetupWorkTitleNew">%1$s в новом проекте?</string>
+    <plurals name="projectsTagCount">
+        <item quantity="one">%1$s проект</item>
+        <item quantity="few">%1$s проекта</item>
+        <item quantity="many">%1$s проектов</item>
+        <item quantity="other">%1$s проекта</item>
+    </plurals>
+    <string name="projectsTagTitle">Показывается только в проектах: %1$s</string>
     <string name="projectsWorkingBranchMissing">Ветки %1$s нет там, где размещён этот проект, поэтому работа не может начаться с неё.</string>
     <string name="projectsWorkingBranchUpdate">Компьютер %2$s нужно обновить, прежде чем новая работа сможет начинаться с ветки %1$s.</string>
     <plurals name="recordAgeDays">
@@ -6579,6 +6604,7 @@
     <string name="settingsPanelsKeysMove">переместить ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">открыть или свернуть ·</string>
     <string name="settingsPanelsKeysOtherRail">другая колонка ·</string>
+    <string name="settingsPanelsKeysProjects">проекты ·</string>
     <string name="settingsPanelsKeysRemove">удалить</string>
     <string name="settingsPanelsKeysShowOrHide">показать или скрыть ·</string>
     <string name="settingsPanelsLeftBottom">Левая колонка, внизу</string>
@@ -6587,6 +6613,11 @@
     <string name="settingsPanelsMore">В строке «Ещё»</string>
     <string name="settingsPanelsNone">Нет панелей</string>
     <string name="settingsPanelsNothing">Сейчас нечего показать</string>
+    <string name="settingsPanelsOffIn">Скрыта в проекте %1$s</string>
+    <string name="settingsPanelsOffInFilter">Скрыта фильтром проектов</string>
+    <string name="settingsPanelsProjects">Проекты</string>
+    <string name="settingsPanelsProjectsLegend">Где показывать панель «%1$s»</string>
+    <string name="settingsPanelsProjectsOf">Проекты, где видна панель «%1$s»</string>
     <string name="settingsPanelsReset">Сбросить к исходным</string>
     <string name="settingsPanelsResetConfirm">Подтвердить сброс</string>
     <string name="settingsPanelsRightBottom">Правая колонка, внизу</string>

@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "Its panel is not here now";
 "panelCommandHidden" = "The %1$@ panel is hidden";
 "panelCommandNothingToShow" = "%1$@ has nothing to show";
+"panelCommandOffInFilter" = "%1$@ is off for the project filter";
+"panelCommandOffInProject" = "%2$@ is off in %1$@";
 "panelCommandRecording" = "A recording is running";
 "panelCouldNotOpen" = "This panel could not be opened. %1$@";
 "panelExpand" = "Expand %1$@";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "Not now";
 "projectsMoveTitleInto" = "Move %2$@ into %1$@?";
 "projectsMoveTitleOwn" = "Move %1$@ into a project of its own?";
+"projectsPickerAll" = "All projects";
+"projectsPickerCancel" = "Cancel";
+"projectsPickerClear" = "Clear";
+"projectsPickerList" = "Projects";
+"projectsPickerNoMatch" = "No project matches";
+"projectsPickerNone" = "Choose at least one project";
+"projectsPickerSave" = "Save";
+"projectsPickerSearch" = "Search by name or key";
+"projectsPickerSelectShown" = "Select all shown";
+"projectsPickerSelected" = "Selected projects";
 "projectsSetupBatchAdd" = "Add projects";
 "projectsSetupBatchLead" = "Your first mate asks to add these projects. Untick any you want to skip, or open a row to change its settings. Nothing changes until you click Add projects.";
 "projectsSetupBatchListLegend" = "Projects to add";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "%2$@ in a clone of %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ in %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ in a new project?";
+"projectsTagTitle" = "Shown only in %1$@";
 "projectsWorkingBranchMissing" = "%1$@ is not a branch where this project lives, so work cannot start from it.";
 "projectsWorkingBranchUpdate" = "%2$@ must be updated before new work can start from %1$@.";
 "recordAgeJustNow" = "just now";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "move ·";
 "settingsPanelsKeysOpenOrCollapse" = "open or collapse ·";
 "settingsPanelsKeysOtherRail" = "other rail ·";
+"settingsPanelsKeysProjects" = "projects ·";
 "settingsPanelsKeysRemove" = "remove";
 "settingsPanelsKeysShowOrHide" = "show or hide ·";
 "settingsPanelsLeftBottom" = "Left rail, bottom";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "In the More row";
 "settingsPanelsNone" = "No panels";
 "settingsPanelsNothing" = "Nothing to show right now";
+"settingsPanelsOffIn" = "Off in %1$@";
+"settingsPanelsOffInFilter" = "Off for the project filter";
+"settingsPanelsProjects" = "Projects";
+"settingsPanelsProjectsLegend" = "Show %1$@ in";
+"settingsPanelsProjectsOf" = "Projects %1$@ shows in";
 "settingsPanelsReset" = "Reset to defaults";
 "settingsPanelsResetConfirm" = "Confirm reset";
 "settingsPanelsRightBottom" = "Right rail, bottom";

@@ -3254,6 +3254,8 @@
     <string name="panelCommandGone">Its panel is not here now</string>
     <string name="panelCommandHidden">The %1$s panel is hidden</string>
     <string name="panelCommandNothingToShow">%1$s has nothing to show</string>
+    <string name="panelCommandOffInFilter">%1$s is off for the project filter</string>
+    <string name="panelCommandOffInProject">%2$s is off in %1$s</string>
     <string name="panelCommandRecording">A recording is running</string>
     <string name="panelCouldNotOpen">This panel could not be opened. %1$s</string>
     <string name="panelExpand">Expand %1$s</string>
@@ -4359,6 +4361,20 @@
     </plurals>
     <string name="projectsMoveTitleInto">Move %2$s into %1$s?</string>
     <string name="projectsMoveTitleOwn">Move %1$s into a project of its own?</string>
+    <string name="projectsPickerAll">All projects</string>
+    <string name="projectsPickerCancel">Cancel</string>
+    <string name="projectsPickerClear">Clear</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="one">%1$s of %2$s selected</item>
+        <item quantity="other">%1$s of %2$s selected</item>
+    </plurals>
+    <string name="projectsPickerList">Projects</string>
+    <string name="projectsPickerNoMatch">No project matches</string>
+    <string name="projectsPickerNone">Choose at least one project</string>
+    <string name="projectsPickerSave">Save</string>
+    <string name="projectsPickerSearch">Search by name or key</string>
+    <string name="projectsPickerSelectShown">Select all shown</string>
+    <string name="projectsPickerSelected">Selected projects</string>
     <string name="projectsSetupBatchAdd">Add projects</string>
     <string name="projectsSetupBatchLead">Your first mate asks to add these projects. Untick any you want to skip, or open a row to change its settings. Nothing changes until you click Add projects.</string>
     <string name="projectsSetupBatchListLegend">Projects to add</string>
@@ -4379,6 +4395,11 @@
     <string name="projectsSetupWorkTitleClone">%2$s in a clone of %1$s?</string>
     <string name="projectsSetupWorkTitleFolder">%2$s in %1$s?</string>
     <string name="projectsSetupWorkTitleNew">%1$s in a new project?</string>
+    <plurals name="projectsTagCount">
+        <item quantity="one">%1$s project</item>
+        <item quantity="other">%1$s projects</item>
+    </plurals>
+    <string name="projectsTagTitle">Shown only in %1$s</string>
     <string name="projectsWorkingBranchMissing">%1$s is not a branch where this project lives, so work cannot start from it.</string>
     <string name="projectsWorkingBranchUpdate">%2$s must be updated before new work can start from %1$s.</string>
     <plurals name="recordAgeDays">
@@ -6169,6 +6190,7 @@
     <string name="settingsPanelsKeysMove">move ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">open or collapse ·</string>
     <string name="settingsPanelsKeysOtherRail">other rail ·</string>
+    <string name="settingsPanelsKeysProjects">projects ·</string>
     <string name="settingsPanelsKeysRemove">remove</string>
     <string name="settingsPanelsKeysShowOrHide">show or hide ·</string>
     <string name="settingsPanelsLeftBottom">Left rail, bottom</string>
@@ -6177,6 +6199,11 @@
     <string name="settingsPanelsMore">In the More row</string>
     <string name="settingsPanelsNone">No panels</string>
     <string name="settingsPanelsNothing">Nothing to show right now</string>
+    <string name="settingsPanelsOffIn">Off in %1$s</string>
+    <string name="settingsPanelsOffInFilter">Off for the project filter</string>
+    <string name="settingsPanelsProjects">Projects</string>
+    <string name="settingsPanelsProjectsLegend">Show %1$s in</string>
+    <string name="settingsPanelsProjectsOf">Projects %1$s shows in</string>
     <string name="settingsPanelsReset">Reset to defaults</string>
     <string name="settingsPanelsResetConfirm">Confirm reset</string>
     <string name="settingsPanelsRightBottom">Right rail, bottom</string>

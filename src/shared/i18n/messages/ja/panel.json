@@ -80,6 +80,8 @@
   "panelCommandGone": "そのパネルは今ここにありません",
   "panelCommandHidden": "{title} パネルは非表示です",
   "panelCommandNothingToShow": "{title} に表示するものはありません",
+  "panelCommandOffInFilter": "{title} はプロジェクトの絞り込みで非表示です",
+  "panelCommandOffInProject": "{title} は {project} では非表示です",
   "panelCommandRecording": "録音中です",
   "panelCouldNotOpen": "このパネルを開けませんでした。{failure}",
   "panelExpand": "{title} を展開",

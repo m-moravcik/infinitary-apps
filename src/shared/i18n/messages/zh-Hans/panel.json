@@ -80,6 +80,8 @@
   "panelCommandGone": "它的面板现在不在这里",
   "panelCommandHidden": "{title} 面板已隐藏",
   "panelCommandNothingToShow": "{title} 没有可显示的内容",
+  "panelCommandOffInFilter": "{title} 因项目筛选已关闭",
+  "panelCommandOffInProject": "{title} 在 {project} 中已关闭",
   "panelCommandRecording": "正在录音",
   "panelCouldNotOpen": "无法打开这个面板。{failure}",
   "panelExpand": "展开 {title}",

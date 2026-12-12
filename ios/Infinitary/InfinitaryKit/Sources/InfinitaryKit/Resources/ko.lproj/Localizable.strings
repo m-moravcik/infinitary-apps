@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "해당 패널이 지금 여기에 없어요";
 "panelCommandHidden" = "%1$@ 패널이 숨겨져 있어요";
 "panelCommandNothingToShow" = "%1$@에 보여 줄 것이 없어요";
+"panelCommandOffInFilter" = "%1$@이(가) 프로젝트 필터로 꺼져 있어요";
+"panelCommandOffInProject" = "%2$@이(가) %1$@에서 꺼져 있어요";
 "panelCommandRecording" = "녹음 중이에요";
 "panelCouldNotOpen" = "이 패널을 열 수 없었어요. %1$@";
 "panelExpand" = "%1$@ 펼치기";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "나중에";
 "projectsMoveTitleInto" = "%2$@을(를) %1$@(으)로 옮길까요?";
 "projectsMoveTitleOwn" = "%1$@을(를) 별도 프로젝트로 옮길까요?";
+"projectsPickerAll" = "모든 프로젝트";
+"projectsPickerCancel" = "취소";
+"projectsPickerClear" = "지우기";
+"projectsPickerList" = "프로젝트";
+"projectsPickerNoMatch" = "일치하는 프로젝트가 없어요";
+"projectsPickerNone" = "프로젝트를 하나 이상 고르세요";
+"projectsPickerSave" = "저장";
+"projectsPickerSearch" = "이름이나 키로 검색";
+"projectsPickerSelectShown" = "보이는 항목 모두 선택";
+"projectsPickerSelected" = "선택한 프로젝트";
 "projectsSetupBatchAdd" = "프로젝트 추가";
 "projectsSetupBatchLead" = "일등항해사가 이 프로젝트들을 추가하자고 해요. 건너뛸 항목은 선택을 해제하거나, 행을 열어 설정을 바꿀 수 있어요. \"프로젝트 추가\"를 클릭하기 전에는 아무것도 바뀌지 않아요.";
 "projectsSetupBatchListLegend" = "추가할 프로젝트";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "%1$@ 복제본에서 %2$@ 작업을 시작할까요?";
 "projectsSetupWorkTitleFolder" = "%1$@에서 %2$@ 작업을 시작할까요?";
 "projectsSetupWorkTitleNew" = "새 프로젝트에서 %1$@ 작업을 시작할까요?";
+"projectsTagTitle" = "%1$@에서만 표시";
 "projectsWorkingBranchMissing" = "%1$@은(는) 이 프로젝트가 있는 곳의 브랜치가 아니므로 거기서 작업을 시작할 수 없습니다.";
 "projectsWorkingBranchUpdate" = "새 작업을 %1$@에서 시작하기 전에 %2$@을(를) 업데이트해야 합니다.";
 "recordAgeJustNow" = "방금";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "이동 ·";
 "settingsPanelsKeysOpenOrCollapse" = "펼치기 또는 접기 ·";
 "settingsPanelsKeysOtherRail" = "다른 레일 ·";
+"settingsPanelsKeysProjects" = "프로젝트 ·";
 "settingsPanelsKeysRemove" = "제거";
 "settingsPanelsKeysShowOrHide" = "표시 또는 숨기기 ·";
 "settingsPanelsLeftBottom" = "왼쪽 레일, 아래";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "‘더 보기’ 줄에 있음";
 "settingsPanelsNone" = "패널 없음";
 "settingsPanelsNothing" = "지금은 보여 줄 것이 없어요";
+"settingsPanelsOffIn" = "%1$@에서 꺼짐";
+"settingsPanelsOffInFilter" = "프로젝트 필터로 꺼짐";
+"settingsPanelsProjects" = "프로젝트";
+"settingsPanelsProjectsLegend" = "%1$@ 표시 범위";
+"settingsPanelsProjectsOf" = "%1$@이(가) 표시되는 프로젝트";
 "settingsPanelsReset" = "기본값으로 재설정";
 "settingsPanelsResetConfirm" = "재설정 확인";
 "settingsPanelsRightBottom" = "오른쪽 레일, 아래";

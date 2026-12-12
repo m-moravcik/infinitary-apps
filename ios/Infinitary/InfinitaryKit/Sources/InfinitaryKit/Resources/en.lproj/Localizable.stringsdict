@@ -2467,6 +2467,22 @@
       <string>%1$ld open tasks join %2$@, keys kept:</string>
     </dict>
   </dict>
+  <key>projectsPickerCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld of %2$@ selected</string>
+      <key>other</key>
+      <string>%1$ld of %2$@ selected</string>
+    </dict>
+  </dict>
   <key>projectsSetupBatchTitle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2481,6 +2497,22 @@
       <string>Add %1$ld project?</string>
       <key>other</key>
       <string>Add %1$ld projects?</string>
+    </dict>
+  </dict>
+  <key>projectsTagCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld project</string>
+      <key>other</key>
+      <string>%1$ld projects</string>
     </dict>
   </dict>
   <key>recordAgeDays</key>

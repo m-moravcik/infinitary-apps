@@ -3254,6 +3254,8 @@
     <string name="panelCommandGone">Sein Panel ist gerade nicht da</string>
     <string name="panelCommandHidden">Das Panel %1$s ist ausgeblendet</string>
     <string name="panelCommandNothingToShow">%1$s hat nichts anzuzeigen</string>
+    <string name="panelCommandOffInFilter">%1$s ist durch den Projektfilter aus</string>
+    <string name="panelCommandOffInProject">%2$s ist in %1$s aus</string>
     <string name="panelCommandRecording">Eine Aufnahme läuft</string>
     <string name="panelCouldNotOpen">Dieses Panel konnte nicht geöffnet werden. %1$s</string>
     <string name="panelExpand">%1$s ausklappen</string>
@@ -4359,6 +4361,20 @@
     </plurals>
     <string name="projectsMoveTitleInto">%2$s in %1$s verschieben?</string>
     <string name="projectsMoveTitleOwn">%1$s in ein eigenes Projekt verschieben?</string>
+    <string name="projectsPickerAll">Alle Projekte</string>
+    <string name="projectsPickerCancel">Abbrechen</string>
+    <string name="projectsPickerClear">Leeren</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="one">%1$s von %2$s ausgewählt</item>
+        <item quantity="other">%1$s von %2$s ausgewählt</item>
+    </plurals>
+    <string name="projectsPickerList">Projekte</string>
+    <string name="projectsPickerNoMatch">Kein Projekt passt</string>
+    <string name="projectsPickerNone">Mindestens ein Projekt auswählen</string>
+    <string name="projectsPickerSave">Speichern</string>
+    <string name="projectsPickerSearch">Nach Name oder Schlüssel suchen</string>
+    <string name="projectsPickerSelectShown">Alle angezeigten auswählen</string>
+    <string name="projectsPickerSelected">Ausgewählte Projekte</string>
     <string name="projectsSetupBatchAdd">Projekte hinzufügen</string>
     <string name="projectsSetupBatchLead">Dein erster Offizier möchte diese Projekte hinzufügen. Entferne das Häkchen bei allen, die du überspringen möchtest, oder öffne eine Zeile, um ihre Einstellungen zu ändern. Nichts ändert sich, bis du auf „Projekte hinzufügen“ klickst.</string>
     <string name="projectsSetupBatchListLegend">Hinzuzufügende Projekte</string>
@@ -4379,6 +4395,11 @@
     <string name="projectsSetupWorkTitleClone">%2$s in einem Klon von %1$s?</string>
     <string name="projectsSetupWorkTitleFolder">%2$s in %1$s?</string>
     <string name="projectsSetupWorkTitleNew">%1$s in einem neuen Projekt?</string>
+    <plurals name="projectsTagCount">
+        <item quantity="one">%1$s Projekt</item>
+        <item quantity="other">%1$s Projekte</item>
+    </plurals>
+    <string name="projectsTagTitle">Nur in %1$s angezeigt</string>
     <string name="projectsWorkingBranchMissing">%1$s ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen.</string>
     <string name="projectsWorkingBranchUpdate">%2$s muss aktualisiert werden, bevor neue Arbeit von %1$s starten kann.</string>
     <plurals name="recordAgeDays">
@@ -6169,6 +6190,7 @@
     <string name="settingsPanelsKeysMove">verschieben ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">aufklappen oder einklappen ·</string>
     <string name="settingsPanelsKeysOtherRail">andere Leiste ·</string>
+    <string name="settingsPanelsKeysProjects">Projekte ·</string>
     <string name="settingsPanelsKeysRemove">entfernen</string>
     <string name="settingsPanelsKeysShowOrHide">anzeigen oder ausblenden ·</string>
     <string name="settingsPanelsLeftBottom">Linke Leiste, unten</string>
@@ -6177,6 +6199,11 @@
     <string name="settingsPanelsMore">In der Zeile „Mehr“</string>
     <string name="settingsPanelsNone">Keine Panels</string>
     <string name="settingsPanelsNothing">Gerade nichts anzuzeigen</string>
+    <string name="settingsPanelsOffIn">Aus in %1$s</string>
+    <string name="settingsPanelsOffInFilter">Aus durch den Projektfilter</string>
+    <string name="settingsPanelsProjects">Projekte</string>
+    <string name="settingsPanelsProjectsLegend">%1$s anzeigen in</string>
+    <string name="settingsPanelsProjectsOf">Projekte, in denen %1$s erscheint</string>
     <string name="settingsPanelsReset">Auf Standard zurücksetzen</string>
     <string name="settingsPanelsResetConfirm">Zurücksetzen bestätigen</string>
     <string name="settingsPanelsRightBottom">Rechte Leiste, unten</string>

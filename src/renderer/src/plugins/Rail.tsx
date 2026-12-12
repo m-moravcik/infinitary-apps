@@ -1,5 +1,6 @@
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import { offForFocus } from "@shared/panelProjects";
 import type { FrameTheme } from "@shared/plugins/frameDocument";
 import type { RailSide } from "@shared/plugins/manifest";
 import {
@@ -11,6 +12,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useHeldFocus } from "../app/projectFocus";
 import { FOOT_COUNT, HEADER_COUNT, HEADERS_ONLY } from "../app/promptFoot";
 import { RowMenu } from "../design/core/RowMenu";
 import { focusWithRing } from "../design/focus";
@@ -40,7 +42,8 @@ import { SidePanelChrome } from "./SidePanelChrome";
  * no shown panel zero width, no padding, and no paint (design/styles.css).
  * That is the whole of "empty means invisible": no measurement, no flag, no
  * frame of chrome before the first data arrives. A panel whose own code
- * took it off its rail (piece 5) stays in it, hidden, so its page runs on;
+ * took it off its rail (piece 5), or one the window's project focus takes
+ * off (docs/project-focus.md), stays in it, hidden, so its page runs on;
  * a hidden panel is not a shown one, so it docks nothing. The left rail
  * opens with the create-your-own-panel slot while it shows (./CreatePanelSlot).
  */
@@ -266,7 +269,11 @@ function PanelMount({
   // place, hidden, so its page runs on and comes back as it was.
   const said = useRailSaid(panel.id);
   const speaks = panel.rail !== undefined;
-  const offRail = panel.rail?.decides === true && said.shown !== true;
+  // Off for the window's project focus (docs/project-focus.md, "Panels and
+  // the focus"): the same out-of-sight place, so it keeps its page, its
+  // place, its collapse and the More pick, and comes back as it was.
+  const offForProject = offForFocus(useRailLayout(), panel.id, useHeldFocus());
+  const offRail = (panel.rail?.decides === true && said.shown !== true) || offForProject;
   const summary = collapsed && speaks ? said.summary : null;
   const toggle = () => {
     setReveal(true);

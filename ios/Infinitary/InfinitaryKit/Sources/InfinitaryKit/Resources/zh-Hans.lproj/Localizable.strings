@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "它的面板现在不在这里";
 "panelCommandHidden" = "%1$@ 面板已隐藏";
 "panelCommandNothingToShow" = "%1$@ 没有可显示的内容";
+"panelCommandOffInFilter" = "%1$@ 因项目筛选已关闭";
+"panelCommandOffInProject" = "%2$@ 在 %1$@ 中已关闭";
 "panelCommandRecording" = "正在录音";
 "panelCouldNotOpen" = "无法打开这个面板。%1$@";
 "panelExpand" = "展开 %1$@";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "暂不";
 "projectsMoveTitleInto" = "把 %2$@ 移入 %1$@？";
 "projectsMoveTitleOwn" = "把 %1$@ 移入一个单独的项目？";
+"projectsPickerAll" = "所有项目";
+"projectsPickerCancel" = "取消";
+"projectsPickerClear" = "清除";
+"projectsPickerList" = "项目";
+"projectsPickerNoMatch" = "没有匹配的项目";
+"projectsPickerNone" = "至少选择一个项目";
+"projectsPickerSave" = "保存";
+"projectsPickerSearch" = "按名称或键搜索";
+"projectsPickerSelectShown" = "全选显示的项目";
+"projectsPickerSelected" = "选定的项目";
 "projectsSetupBatchAdd" = "添加项目";
 "projectsSetupBatchLead" = "你的大副请求添加以下项目。取消勾选想跳过的项目，或展开某一行修改其设置。点击“添加项目”之前，不会更改任何内容。";
 "projectsSetupBatchListLegend" = "要添加的项目";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "在 %1$@ 的克隆中%2$@？";
 "projectsSetupWorkTitleFolder" = "在 %1$@ 中%2$@？";
 "projectsSetupWorkTitleNew" = "在新项目中%1$@？";
+"projectsTagTitle" = "仅在 %1$@ 中显示";
 "projectsWorkingBranchMissing" = "%1$@ 不是该项目所在位置的分支，因此无法从它开始工作。";
 "projectsWorkingBranchUpdate" = "必须先更新 %2$@，新工作才能从 %1$@ 开始。";
 "recordAgeJustNow" = "刚刚";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "移动 ·";
 "settingsPanelsKeysOpenOrCollapse" = "展开或折叠 ·";
 "settingsPanelsKeysOtherRail" = "另一侧栏 ·";
+"settingsPanelsKeysProjects" = "项目 ·";
 "settingsPanelsKeysRemove" = "移除";
 "settingsPanelsKeysShowOrHide" = "显示或隐藏 ·";
 "settingsPanelsLeftBottom" = "左侧栏，底部";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "在“更多”一行中";
 "settingsPanelsNone" = "没有面板";
 "settingsPanelsNothing" = "目前没有可显示的内容";
+"settingsPanelsOffIn" = "在 %1$@ 中关闭";
+"settingsPanelsOffInFilter" = "因项目筛选关闭";
+"settingsPanelsProjects" = "项目";
+"settingsPanelsProjectsLegend" = "在以下项目显示 %1$@";
+"settingsPanelsProjectsOf" = "显示 %1$@ 的项目";
 "settingsPanelsReset" = "恢复默认";
 "settingsPanelsResetConfirm" = "确认重置";
 "settingsPanelsRightBottom" = "右侧栏，底部";

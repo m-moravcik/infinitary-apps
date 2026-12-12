@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "它的面板目前不在這裡";
 "panelCommandHidden" = "「%1$@」面板已隱藏";
 "panelCommandNothingToShow" = "「%1$@」沒有可顯示的內容";
+"panelCommandOffInFilter" = "「%1$@」因專案篩選已關閉";
+"panelCommandOffInProject" = "「%2$@」在 %1$@ 中已關閉";
 "panelCommandRecording" = "正在錄音";
 "panelCouldNotOpen" = "無法開啟這個面板。%1$@";
 "panelExpand" = "展開 %1$@";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "暫時不要";
 "projectsMoveTitleInto" = "將 %2$@ 移入 %1$@？";
 "projectsMoveTitleOwn" = "將 %1$@ 移入一個單獨的專案？";
+"projectsPickerAll" = "所有專案";
+"projectsPickerCancel" = "取消";
+"projectsPickerClear" = "清除";
+"projectsPickerList" = "專案";
+"projectsPickerNoMatch" = "沒有相符的專案";
+"projectsPickerNone" = "至少選擇一個專案";
+"projectsPickerSave" = "儲存";
+"projectsPickerSearch" = "依名稱或鍵搜尋";
+"projectsPickerSelectShown" = "全選顯示的專案";
+"projectsPickerSelected" = "選定的專案";
 "projectsSetupBatchAdd" = "新增專案";
 "projectsSetupBatchLead" = "你的大副請求新增以下專案。取消勾選想略過的專案，或展開任一列修改其設定。按下「新增專案」之前，不會變更任何內容。";
 "projectsSetupBatchListLegend" = "要新增的專案";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "在 %1$@ 的複製本中%2$@？";
 "projectsSetupWorkTitleFolder" = "在 %1$@ 中%2$@？";
 "projectsSetupWorkTitleNew" = "在新專案中%1$@？";
+"projectsTagTitle" = "僅在 %1$@ 中顯示";
 "projectsWorkingBranchMissing" = "%1$@ 不是此專案所在位置的分支，因此無法從它開始工作。";
 "projectsWorkingBranchUpdate" = "必須先更新 %2$@，新工作才能從 %1$@ 開始。";
 "recordAgeJustNow" = "剛剛";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "移動 ·";
 "settingsPanelsKeysOpenOrCollapse" = "展開或收合 ·";
 "settingsPanelsKeysOtherRail" = "另一側欄 ·";
+"settingsPanelsKeysProjects" = "專案 ·";
 "settingsPanelsKeysRemove" = "移除";
 "settingsPanelsKeysShowOrHide" = "顯示或隱藏 ·";
 "settingsPanelsLeftBottom" = "左側欄，下方";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "在「更多」那一列";
 "settingsPanelsNone" = "沒有面板";
 "settingsPanelsNothing" = "目前沒有可顯示的內容";
+"settingsPanelsOffIn" = "在 %1$@ 中關閉";
+"settingsPanelsOffInFilter" = "因專案篩選關閉";
+"settingsPanelsProjects" = "專案";
+"settingsPanelsProjectsLegend" = "在以下專案顯示「%1$@」";
+"settingsPanelsProjectsOf" = "顯示「%1$@」的專案";
 "settingsPanelsReset" = "重設為預設值";
 "settingsPanelsResetConfirm" = "確認重設";
 "settingsPanelsRightBottom" = "右側欄，下方";

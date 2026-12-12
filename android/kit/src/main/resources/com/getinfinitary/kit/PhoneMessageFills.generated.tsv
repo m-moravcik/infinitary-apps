@@ -2915,6 +2915,8 @@ panelCollapse	title
 panelCommandGone		
 panelCommandHidden	title	
 panelCommandNothingToShow	title	
+panelCommandOffInFilter	title	
+panelCommandOffInProject	project,title	
 panelCommandRecording		
 panelCouldNotOpen	failure	
 panelExpand	title	
@@ -3894,6 +3896,17 @@ projectsMoveNotNow
 projectsMoveOpenTasks	count,project	count
 projectsMoveTitleInto	project,repositories	
 projectsMoveTitleOwn	repositories	
+projectsPickerAll		
+projectsPickerCancel		
+projectsPickerClear		
+projectsPickerCount	count,total	count
+projectsPickerList		
+projectsPickerNoMatch		
+projectsPickerNone		
+projectsPickerSave		
+projectsPickerSearch		
+projectsPickerSelectShown		
+projectsPickerSelected		
 projectsSetupBatchAdd		
 projectsSetupBatchLead		
 projectsSetupBatchListLegend		
@@ -3911,6 +3924,8 @@ projectsSetupWorkSuggested	autonomy,care,delivery
 projectsSetupWorkTitleClone	name,work	
 projectsSetupWorkTitleFolder	name,work	
 projectsSetupWorkTitleNew	work	
+projectsTagCount	count	count
+projectsTagTitle	projects	
 projectsWorkingBranchMissing	branch	
 projectsWorkingBranchUpdate	branch,name	
 recordAgeDays	count	count
@@ -5551,6 +5566,7 @@ settingsPanelsIntro
 settingsPanelsKeysMove		
 settingsPanelsKeysOpenOrCollapse		
 settingsPanelsKeysOtherRail		
+settingsPanelsKeysProjects		
 settingsPanelsKeysRemove		
 settingsPanelsKeysShowOrHide		
 settingsPanelsLeftBottom		
@@ -5559,6 +5575,11 @@ settingsPanelsLeftTop
 settingsPanelsMore		
 settingsPanelsNone		
 settingsPanelsNothing		
+settingsPanelsOffIn	project	
+settingsPanelsOffInFilter		
+settingsPanelsProjects		
+settingsPanelsProjectsLegend	title	
+settingsPanelsProjectsOf	title	
 settingsPanelsReset		
 settingsPanelsResetConfirm		
 settingsPanelsRightBottom		

@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "そのパネルは今ここにありません";
 "panelCommandHidden" = "%1$@ パネルは非表示です";
 "panelCommandNothingToShow" = "%1$@ に表示するものはありません";
+"panelCommandOffInFilter" = "%1$@ はプロジェクトの絞り込みで非表示です";
+"panelCommandOffInProject" = "%2$@ は %1$@ では非表示です";
 "panelCommandRecording" = "録音中です";
 "panelCouldNotOpen" = "このパネルを開けませんでした。%1$@";
 "panelExpand" = "%1$@ を展開";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "今はしない";
 "projectsMoveTitleInto" = "%2$@ を %1$@ に移動しますか？";
 "projectsMoveTitleOwn" = "%1$@ を単独のプロジェクトに移動しますか？";
+"projectsPickerAll" = "すべてのプロジェクト";
+"projectsPickerCancel" = "キャンセル";
+"projectsPickerClear" = "クリア";
+"projectsPickerList" = "プロジェクト";
+"projectsPickerNoMatch" = "一致するプロジェクトはありません";
+"projectsPickerNone" = "プロジェクトを 1 つ以上選んでください";
+"projectsPickerSave" = "保存";
+"projectsPickerSearch" = "名前またはキーで検索";
+"projectsPickerSelectShown" = "表示中をすべて選択";
+"projectsPickerSelected" = "選んだプロジェクト";
 "projectsSetupBatchAdd" = "プロジェクトを追加";
 "projectsSetupBatchLead" = "一等航海士がこれらのプロジェクトの追加を求めています。スキップしたいもののチェックを外すか、行を開いて設定を変更してください。「プロジェクトを追加」をクリックするまで、何も変更されません。";
 "projectsSetupBatchListLegend" = "追加するプロジェクト";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "%1$@ のクローンで「%2$@」を始めますか？";
 "projectsSetupWorkTitleFolder" = "%1$@ で「%2$@」を始めますか？";
 "projectsSetupWorkTitleNew" = "新しいプロジェクトで「%1$@」を始めますか？";
+"projectsTagTitle" = "%1$@ でのみ表示";
 "projectsWorkingBranchMissing" = "%1$@ はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。";
 "projectsWorkingBranchUpdate" = "新しい作業を %1$@ から始める前に、%2$@ を更新する必要があります。";
 "recordAgeJustNow" = "たった今";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "移動 ·";
 "settingsPanelsKeysOpenOrCollapse" = "開く/折りたたむ ·";
 "settingsPanelsKeysOtherRail" = "反対のパネル列 ·";
+"settingsPanelsKeysProjects" = "プロジェクト ·";
 "settingsPanelsKeysRemove" = "削除";
 "settingsPanelsKeysShowOrHide" = "表示/非表示 ·";
 "settingsPanelsLeftBottom" = "左のパネル列、下";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "「その他」の行にあります";
 "settingsPanelsNone" = "パネルなし";
 "settingsPanelsNothing" = "今は表示するものがありません";
+"settingsPanelsOffIn" = "%1$@ では非表示";
+"settingsPanelsOffInFilter" = "プロジェクトの絞り込みで非表示";
+"settingsPanelsProjects" = "プロジェクト";
+"settingsPanelsProjectsLegend" = "%1$@ を表示するプロジェクト";
+"settingsPanelsProjectsOf" = "%1$@ を表示するプロジェクト";
 "settingsPanelsReset" = "初期設定に戻す";
 "settingsPanelsResetConfirm" = "リセットを確定";
 "settingsPanelsRightBottom" = "右のパネル列、下";

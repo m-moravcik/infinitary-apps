@@ -697,6 +697,49 @@ describe("SettingsStore preferences", () => {
     });
   });
 
+  // INF-12223: each panel's projects live in a row of their own for the same
+  // reason, and Reset to defaults and an older build's writes keep them.
+  it("keeps each panel's projects out of the layout row an older build reads, and through a write that carries none", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const row = (key: string) =>
+      (
+        db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as
+          | { value: string }
+          | undefined
+      )?.value;
+    settings.setLayout({
+      collapsedPanels: {},
+      hiddenPanels: {},
+      placements: {},
+      panelProjects: { now: ["proj-api", "proj-site"] },
+    });
+    expect(Object.keys(JSON.parse(row("layout") ?? "{}")).sort()).toEqual([
+      "collapsedPanels",
+      "hiddenPanels",
+      "placements",
+    ]);
+    expect(JSON.parse(row("panel-projects") ?? "null")).toEqual({
+      panels: { now: ["proj-api", "proj-site"] },
+    });
+    settings.setLayout({ collapsedPanels: { now: true }, hiddenPanels: {}, placements: {} });
+    expect(new SettingsStore(db).getLayout()).toEqual({
+      collapsedPanels: { now: true },
+      hiddenPanels: {},
+      placements: {},
+      panelProjects: { now: ["proj-api", "proj-site"] },
+    });
+    // Every panel back on All projects leaves no row.
+    settings.setLayout({
+      collapsedPanels: {},
+      hiddenPanels: {},
+      placements: {},
+      panelProjects: {},
+    });
+    expect(row("panel-projects")).toBeUndefined();
+    expect(settings.getLayout().panelProjects).toBeUndefined();
+  });
+
   it("answers the default for an unreadable row rather than throwing", () => {
     const db = openInMemoryDatabase();
     const settings = new SettingsStore(db);

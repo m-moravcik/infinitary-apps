@@ -73,6 +73,7 @@ import {
   layoutSchema,
   type PersonalPanels,
   panelArrangementSchema,
+  panelProjectsSchema,
   personalPanelsSchema,
   splitSize,
   themeSchema,
@@ -150,6 +151,9 @@ const panelArrangementRowSchema = z.strictObject({
   arrangement: panelArrangementSchema,
   morePick: z.string().min(1).max(64).optional(),
 });
+
+/** The `panel-projects` row: the projects each panel shows in (`src/shared/panelProjects.ts`). */
+const panelProjectsRowSchema = z.strictObject({ panels: panelProjectsSchema });
 
 /** The `card-maximize` row: whether Keep cards maximized is on, and whether cards are maximized now. */
 const cardMaximizeRowSchema = z.strictObject({
@@ -750,12 +754,17 @@ export class SettingsStore {
     const {
       arrangement: _row,
       morePick: _pick,
+      panelProjects: _projects,
       ...layout
     } = parsed.success ? parsed.data : DEFAULT_LAYOUT;
+    const projects = panelProjectsRowSchema.safeParse(this.get("panel-projects"));
+    const withProjects: Layout = projects.success
+      ? { ...layout, panelProjects: projects.data.panels }
+      : layout;
     const arranged = panelArrangementRowSchema.safeParse(this.get("panel-arrangement"));
-    if (!arranged.success) return layout;
+    if (!arranged.success) return withProjects;
     return {
-      ...layout,
+      ...withProjects,
       arrangement: arranged.data.arrangement,
       ...(arranged.data.morePick ? { morePick: arranged.data.morePick } : {}),
     };
@@ -764,12 +773,17 @@ export class SettingsStore {
   /**
    * Saves the layout. One without an arrangement keeps the saved
    * arrangement and More pick; one with an arrangement saves both as given.
+   * Each panel's projects follow the same rule: a layout without them keeps
+   * the saved ones, and an empty record removes the row.
    */
   setLayout(layout: Layout): void {
-    const { arrangement, morePick, ...rest } = layout;
+    const { arrangement, morePick, panelProjects, ...rest } = layout;
     this.set("layout", rest);
     if (arrangement)
       this.set("panel-arrangement", { arrangement, ...(morePick ? { morePick } : {}) });
+    if (panelProjects === undefined) return;
+    if (Object.keys(panelProjects).length === 0) this.remove("panel-projects");
+    else this.set("panel-projects", { panels: panelProjects });
   }
 
   /**

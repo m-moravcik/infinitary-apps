@@ -3142,6 +3142,8 @@
     <string name="panelCommandGone">Bảng của lệnh này hiện không có ở đây</string>
     <string name="panelCommandHidden">Bảng %1$s đang bị ẩn</string>
     <string name="panelCommandNothingToShow">%1$s không có gì để hiển thị</string>
+    <string name="panelCommandOffInFilter">%1$s đang tắt do bộ lọc dự án</string>
+    <string name="panelCommandOffInProject">%2$s đang tắt trong %1$s</string>
     <string name="panelCommandRecording">Đang có bản ghi đang chạy</string>
     <string name="panelCouldNotOpen">Không thể mở bảng này. %1$s</string>
     <string name="panelExpand">Mở rộng %1$s</string>
@@ -4205,6 +4207,19 @@
     </plurals>
     <string name="projectsMoveTitleInto">Chuyển %2$s vào %1$s?</string>
     <string name="projectsMoveTitleOwn">Chuyển %1$s thành dự án riêng?</string>
+    <string name="projectsPickerAll">Tất cả dự án</string>
+    <string name="projectsPickerCancel">Hủy</string>
+    <string name="projectsPickerClear">Xóa chọn</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="other">Đã chọn %1$s/%2$s</item>
+    </plurals>
+    <string name="projectsPickerList">Dự án</string>
+    <string name="projectsPickerNoMatch">Không có dự án nào khớp</string>
+    <string name="projectsPickerNone">Chọn ít nhất một dự án</string>
+    <string name="projectsPickerSave">Lưu</string>
+    <string name="projectsPickerSearch">Tìm theo tên hoặc mã</string>
+    <string name="projectsPickerSelectShown">Chọn tất cả đang hiện</string>
+    <string name="projectsPickerSelected">Dự án đã chọn</string>
     <string name="projectsSetupBatchAdd">Thêm dự án</string>
     <string name="projectsSetupBatchLead">Thuyền phó của bạn đề nghị thêm các dự án này. Bỏ chọn mục bạn muốn bỏ qua, hoặc mở một dòng để đổi cài đặt. Chưa có gì thay đổi cho đến khi bạn nhấp Thêm dự án.</string>
     <string name="projectsSetupBatchListLegend">Các dự án cần thêm</string>
@@ -4224,6 +4239,10 @@
     <string name="projectsSetupWorkTitleClone">%2$s trong một bản clone của %1$s?</string>
     <string name="projectsSetupWorkTitleFolder">%2$s trong %1$s?</string>
     <string name="projectsSetupWorkTitleNew">%1$s trong một dự án mới?</string>
+    <plurals name="projectsTagCount">
+        <item quantity="other">%1$s dự án</item>
+    </plurals>
+    <string name="projectsTagTitle">Chỉ hiện trong %1$s</string>
     <string name="projectsWorkingBranchMissing">%1$s không phải là một nhánh tại nơi lưu trữ dự án này, nên không thể bắt đầu công việc từ nhánh đó.</string>
     <string name="projectsWorkingBranchUpdate">Cần cập nhật %2$s trước khi công việc mới có thể bắt đầu từ %1$s.</string>
     <plurals name="recordAgeDays">
@@ -5964,6 +5983,7 @@
     <string name="settingsPanelsKeysMove">di chuyển ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">mở hoặc thu gọn ·</string>
     <string name="settingsPanelsKeysOtherRail">thanh bên kia ·</string>
+    <string name="settingsPanelsKeysProjects">dự án ·</string>
     <string name="settingsPanelsKeysRemove">gỡ bỏ</string>
     <string name="settingsPanelsKeysShowOrHide">hiện hoặc ẩn ·</string>
     <string name="settingsPanelsLeftBottom">Thanh bên trái, phía dưới</string>
@@ -5972,6 +5992,11 @@
     <string name="settingsPanelsMore">Trong hàng Thêm</string>
     <string name="settingsPanelsNone">Không có bảng nào</string>
     <string name="settingsPanelsNothing">Hiện chưa có gì để hiển thị</string>
+    <string name="settingsPanelsOffIn">Tắt trong %1$s</string>
+    <string name="settingsPanelsOffInFilter">Tắt do bộ lọc dự án</string>
+    <string name="settingsPanelsProjects">Dự án</string>
+    <string name="settingsPanelsProjectsLegend">Hiện %1$s trong</string>
+    <string name="settingsPanelsProjectsOf">Các dự án hiện %1$s</string>
     <string name="settingsPanelsReset">Đặt lại mặc định</string>
     <string name="settingsPanelsResetConfirm">Xác nhận đặt lại</string>
     <string name="settingsPanelsRightBottom">Thanh bên phải, phía dưới</string>

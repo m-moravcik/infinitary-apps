@@ -80,6 +80,8 @@
   "panelCommandGone": "Son panneau n’est pas là pour l’instant",
   "panelCommandHidden": "Le panneau {title} est masqué",
   "panelCommandNothingToShow": "{title} n’a rien à afficher",
+  "panelCommandOffInFilter": "{title} est masqué par le filtre de projet",
+  "panelCommandOffInProject": "{title} est masqué dans {project}",
   "panelCommandRecording": "Un enregistrement est en cours",
   "panelCouldNotOpen": "Ce panneau n’a pas pu être ouvert. {failure}",
   "panelExpand": "Déplier {title}",

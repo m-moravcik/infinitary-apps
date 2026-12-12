@@ -80,6 +80,8 @@
   "panelCommandGone": "لوحتها غير موجودة الآن",
   "panelCommandHidden": "لوحة {title} مخفية",
   "panelCommandNothingToShow": "ليس لدى {title} ما يعرضه",
+  "panelCommandOffInFilter": "{title} متوقفة بسبب عامل تصفية المشاريع",
+  "panelCommandOffInProject": "{title} متوقفة في {project}",
   "panelCommandRecording": "يجري تسجيل الآن",
   "panelCouldNotOpen": "تعذّر فتح هذه اللوحة. {failure}",
   "panelExpand": "توسيع {title}",

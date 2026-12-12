@@ -80,6 +80,8 @@
   "panelCommandGone": "Панели этой команды сейчас нет",
   "panelCommandHidden": "Панель {title} скрыта",
   "panelCommandNothingToShow": "Панели {title} нечего показать",
+  "panelCommandOffInFilter": "Панель {title} скрыта фильтром проектов",
+  "panelCommandOffInProject": "Панель {title} скрыта в проекте {project}",
   "panelCommandRecording": "Идёт запись",
   "panelCouldNotOpen": "Не удалось открыть эту панель. {failure}",
   "panelExpand": "Развернуть панель {title}",

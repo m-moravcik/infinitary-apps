@@ -177,6 +177,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the same command-line cap, shared with the rest of what the session passes; merged rules past 16,000 characters leave Automatic review not allowed rather than cut, and the administrator trims their rules",
     ),
   },
+  "src/shared/preferences.ts": {
+    PANEL_PROJECTS_MAX: record(
+      "a longer list is refused in words naming the bound; All projects covers every project",
+    ),
+  },
   "src/shared/zodRefusal.ts": {
     MAX_ENUM_LISTED: physical(
       "lists above 12 enum values print the total count and the first 8 values so a tool refusal stays readable",

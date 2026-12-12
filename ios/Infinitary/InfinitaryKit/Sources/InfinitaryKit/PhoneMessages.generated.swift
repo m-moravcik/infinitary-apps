@@ -2921,6 +2921,8 @@ public enum PhoneMessages {
     public static func `panelCommandGone`() -> String { PhoneWords.format("panelCommandGone", []) }
     public static func `panelCommandHidden`(`title`: String) -> String { PhoneWords.format("panelCommandHidden", [`title`]) }
     public static func `panelCommandNothingToShow`(`title`: String) -> String { PhoneWords.format("panelCommandNothingToShow", [`title`]) }
+    public static func `panelCommandOffInFilter`(`title`: String) -> String { PhoneWords.format("panelCommandOffInFilter", [`title`]) }
+    public static func `panelCommandOffInProject`(`project`: String, `title`: String) -> String { PhoneWords.format("panelCommandOffInProject", [`project`, `title`]) }
     public static func `panelCommandRecording`() -> String { PhoneWords.format("panelCommandRecording", []) }
     public static func `panelCouldNotOpen`(`failure`: String) -> String { PhoneWords.format("panelCouldNotOpen", [`failure`]) }
     public static func `panelExpand`(`title`: String) -> String { PhoneWords.format("panelExpand", [`title`]) }
@@ -3900,6 +3902,17 @@ public enum PhoneMessages {
     public static func `projectsMoveOpenTasks`(`count`: Int, `project`: String) -> String { PhoneWords.format("projectsMoveOpenTasks", [`count`, `project`]) }
     public static func `projectsMoveTitleInto`(`project`: String, `repositories`: String) -> String { PhoneWords.format("projectsMoveTitleInto", [`project`, `repositories`]) }
     public static func `projectsMoveTitleOwn`(`repositories`: String) -> String { PhoneWords.format("projectsMoveTitleOwn", [`repositories`]) }
+    public static func `projectsPickerAll`() -> String { PhoneWords.format("projectsPickerAll", []) }
+    public static func `projectsPickerCancel`() -> String { PhoneWords.format("projectsPickerCancel", []) }
+    public static func `projectsPickerClear`() -> String { PhoneWords.format("projectsPickerClear", []) }
+    public static func `projectsPickerCount`(`count`: Int, `total`: String) -> String { PhoneWords.format("projectsPickerCount", [`count`, `total`]) }
+    public static func `projectsPickerList`() -> String { PhoneWords.format("projectsPickerList", []) }
+    public static func `projectsPickerNoMatch`() -> String { PhoneWords.format("projectsPickerNoMatch", []) }
+    public static func `projectsPickerNone`() -> String { PhoneWords.format("projectsPickerNone", []) }
+    public static func `projectsPickerSave`() -> String { PhoneWords.format("projectsPickerSave", []) }
+    public static func `projectsPickerSearch`() -> String { PhoneWords.format("projectsPickerSearch", []) }
+    public static func `projectsPickerSelectShown`() -> String { PhoneWords.format("projectsPickerSelectShown", []) }
+    public static func `projectsPickerSelected`() -> String { PhoneWords.format("projectsPickerSelected", []) }
     public static func `projectsSetupBatchAdd`() -> String { PhoneWords.format("projectsSetupBatchAdd", []) }
     public static func `projectsSetupBatchLead`() -> String { PhoneWords.format("projectsSetupBatchLead", []) }
     public static func `projectsSetupBatchListLegend`() -> String { PhoneWords.format("projectsSetupBatchListLegend", []) }
@@ -3917,6 +3930,8 @@ public enum PhoneMessages {
     public static func `projectsSetupWorkTitleClone`(`name`: String, `work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleClone", [`name`, `work`]) }
     public static func `projectsSetupWorkTitleFolder`(`name`: String, `work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleFolder", [`name`, `work`]) }
     public static func `projectsSetupWorkTitleNew`(`work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleNew", [`work`]) }
+    public static func `projectsTagCount`(`count`: Int) -> String { PhoneWords.format("projectsTagCount", [`count`]) }
+    public static func `projectsTagTitle`(`projects`: String) -> String { PhoneWords.format("projectsTagTitle", [`projects`]) }
     public static func `projectsWorkingBranchMissing`(`branch`: String) -> String { PhoneWords.format("projectsWorkingBranchMissing", [`branch`]) }
     public static func `projectsWorkingBranchUpdate`(`branch`: String, `name`: String) -> String { PhoneWords.format("projectsWorkingBranchUpdate", [`branch`, `name`]) }
     public static func `recordAgeDays`(`count`: Int) -> String { PhoneWords.format("recordAgeDays", [`count`]) }
@@ -5557,6 +5572,7 @@ public enum PhoneMessages {
     public static func `settingsPanelsKeysMove`() -> String { PhoneWords.format("settingsPanelsKeysMove", []) }
     public static func `settingsPanelsKeysOpenOrCollapse`() -> String { PhoneWords.format("settingsPanelsKeysOpenOrCollapse", []) }
     public static func `settingsPanelsKeysOtherRail`() -> String { PhoneWords.format("settingsPanelsKeysOtherRail", []) }
+    public static func `settingsPanelsKeysProjects`() -> String { PhoneWords.format("settingsPanelsKeysProjects", []) }
     public static func `settingsPanelsKeysRemove`() -> String { PhoneWords.format("settingsPanelsKeysRemove", []) }
     public static func `settingsPanelsKeysShowOrHide`() -> String { PhoneWords.format("settingsPanelsKeysShowOrHide", []) }
     public static func `settingsPanelsLeftBottom`() -> String { PhoneWords.format("settingsPanelsLeftBottom", []) }
@@ -5565,6 +5581,11 @@ public enum PhoneMessages {
     public static func `settingsPanelsMore`() -> String { PhoneWords.format("settingsPanelsMore", []) }
     public static func `settingsPanelsNone`() -> String { PhoneWords.format("settingsPanelsNone", []) }
     public static func `settingsPanelsNothing`() -> String { PhoneWords.format("settingsPanelsNothing", []) }
+    public static func `settingsPanelsOffIn`(`project`: String) -> String { PhoneWords.format("settingsPanelsOffIn", [`project`]) }
+    public static func `settingsPanelsOffInFilter`() -> String { PhoneWords.format("settingsPanelsOffInFilter", []) }
+    public static func `settingsPanelsProjects`() -> String { PhoneWords.format("settingsPanelsProjects", []) }
+    public static func `settingsPanelsProjectsLegend`(`title`: String) -> String { PhoneWords.format("settingsPanelsProjectsLegend", [`title`]) }
+    public static func `settingsPanelsProjectsOf`(`title`: String) -> String { PhoneWords.format("settingsPanelsProjectsOf", [`title`]) }
     public static func `settingsPanelsReset`() -> String { PhoneWords.format("settingsPanelsReset", []) }
     public static func `settingsPanelsResetConfirm`() -> String { PhoneWords.format("settingsPanelsResetConfirm", []) }
     public static func `settingsPanelsRightBottom`() -> String { PhoneWords.format("settingsPanelsRightBottom", []) }
@@ -10303,6 +10324,8 @@ extension PhoneWords {
         "panelCommandGone": [],
         "panelCommandHidden": ["title"],
         "panelCommandNothingToShow": ["title"],
+        "panelCommandOffInFilter": ["title"],
+        "panelCommandOffInProject": ["project", "title"],
         "panelCommandRecording": [],
         "panelCouldNotOpen": ["failure"],
         "panelExpand": ["title"],
@@ -11282,6 +11305,17 @@ extension PhoneWords {
         "projectsMoveOpenTasks": ["count", "project"],
         "projectsMoveTitleInto": ["project", "repositories"],
         "projectsMoveTitleOwn": ["repositories"],
+        "projectsPickerAll": [],
+        "projectsPickerCancel": [],
+        "projectsPickerClear": [],
+        "projectsPickerCount": ["count", "total"],
+        "projectsPickerList": [],
+        "projectsPickerNoMatch": [],
+        "projectsPickerNone": [],
+        "projectsPickerSave": [],
+        "projectsPickerSearch": [],
+        "projectsPickerSelectShown": [],
+        "projectsPickerSelected": [],
         "projectsSetupBatchAdd": [],
         "projectsSetupBatchLead": [],
         "projectsSetupBatchListLegend": [],
@@ -11299,6 +11333,8 @@ extension PhoneWords {
         "projectsSetupWorkTitleClone": ["name", "work"],
         "projectsSetupWorkTitleFolder": ["name", "work"],
         "projectsSetupWorkTitleNew": ["work"],
+        "projectsTagCount": ["count"],
+        "projectsTagTitle": ["projects"],
         "projectsWorkingBranchMissing": ["branch"],
         "projectsWorkingBranchUpdate": ["branch", "name"],
         "recordAgeDays": ["count"],
@@ -12939,6 +12975,7 @@ extension PhoneWords {
         "settingsPanelsKeysMove": [],
         "settingsPanelsKeysOpenOrCollapse": [],
         "settingsPanelsKeysOtherRail": [],
+        "settingsPanelsKeysProjects": [],
         "settingsPanelsKeysRemove": [],
         "settingsPanelsKeysShowOrHide": [],
         "settingsPanelsLeftBottom": [],
@@ -12947,6 +12984,11 @@ extension PhoneWords {
         "settingsPanelsMore": [],
         "settingsPanelsNone": [],
         "settingsPanelsNothing": [],
+        "settingsPanelsOffIn": ["project"],
+        "settingsPanelsOffInFilter": [],
+        "settingsPanelsProjects": [],
+        "settingsPanelsProjectsLegend": ["title"],
+        "settingsPanelsProjectsOf": ["title"],
         "settingsPanelsReset": [],
         "settingsPanelsResetConfirm": [],
         "settingsPanelsRightBottom": [],
@@ -14921,7 +14963,9 @@ extension PhoneWords {
         "projectsMoveLeaves": "count",
         "projectsMoveListMore": "count",
         "projectsMoveOpenTasks": "count",
+        "projectsPickerCount": "count",
         "projectsSetupBatchTitle": "count",
+        "projectsTagCount": "count",
         "recordAgeDays": "count",
         "recordAgeHours": "count",
         "recordAgeMinutes": "count",

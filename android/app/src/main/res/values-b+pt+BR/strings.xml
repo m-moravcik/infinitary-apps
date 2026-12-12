@@ -3366,6 +3366,8 @@
     <string name="panelCommandGone">O painel dele não está aqui agora</string>
     <string name="panelCommandHidden">O painel %1$s está oculto</string>
     <string name="panelCommandNothingToShow">%1$s não tem nada para mostrar</string>
+    <string name="panelCommandOffInFilter">%1$s está desligado pelo filtro de projeto</string>
+    <string name="panelCommandOffInProject">%2$s está desligado em %1$s</string>
     <string name="panelCommandRecording">Há uma gravação em andamento</string>
     <string name="panelCouldNotOpen">Não foi possível abrir este painel. %1$s</string>
     <string name="panelExpand">Expandir %1$s</string>
@@ -4513,6 +4515,21 @@
     </plurals>
     <string name="projectsMoveTitleInto">Mover %2$s para %1$s?</string>
     <string name="projectsMoveTitleOwn">Mover %1$s para um projeto próprio?</string>
+    <string name="projectsPickerAll">Todos os projetos</string>
+    <string name="projectsPickerCancel">Cancelar</string>
+    <string name="projectsPickerClear">Limpar</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="one">%1$s de %2$s escolhido</item>
+        <item quantity="many">%1$s de %2$s escolhidos</item>
+        <item quantity="other">%1$s de %2$s escolhidos</item>
+    </plurals>
+    <string name="projectsPickerList">Projetos</string>
+    <string name="projectsPickerNoMatch">Nenhum projeto corresponde</string>
+    <string name="projectsPickerNone">Escolha pelo menos um projeto</string>
+    <string name="projectsPickerSave">Salvar</string>
+    <string name="projectsPickerSearch">Buscar por nome ou chave</string>
+    <string name="projectsPickerSelectShown">Escolher todos os mostrados</string>
+    <string name="projectsPickerSelected">Projetos escolhidos</string>
     <string name="projectsSetupBatchAdd">Adicionar projetos</string>
     <string name="projectsSetupBatchLead">Seu imediato pede para adicionar estes projetos. Desmarque os que quiser pular ou abra uma linha para mudar as configurações. Nada muda até você clicar em “Adicionar projetos”.</string>
     <string name="projectsSetupBatchListLegend">Projetos para adicionar</string>
@@ -4534,6 +4551,12 @@
     <string name="projectsSetupWorkTitleClone">%2$s em um clone de %1$s?</string>
     <string name="projectsSetupWorkTitleFolder">%2$s em %1$s?</string>
     <string name="projectsSetupWorkTitleNew">%1$s em um novo projeto?</string>
+    <plurals name="projectsTagCount">
+        <item quantity="one">%1$s projeto</item>
+        <item quantity="many">%1$s de projetos</item>
+        <item quantity="other">%1$s projetos</item>
+    </plurals>
+    <string name="projectsTagTitle">Mostrado só em %1$s</string>
     <string name="projectsWorkingBranchMissing">%1$s não é um branch onde este projeto vive, então o trabalho não pode começar dele.</string>
     <string name="projectsWorkingBranchUpdate">%2$s precisa ser atualizado antes que o trabalho novo possa começar de %1$s.</string>
     <plurals name="recordAgeDays">
@@ -6374,6 +6397,7 @@
     <string name="settingsPanelsKeysMove">mover ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">abrir ou recolher ·</string>
     <string name="settingsPanelsKeysOtherRail">outra barra ·</string>
+    <string name="settingsPanelsKeysProjects">projetos ·</string>
     <string name="settingsPanelsKeysRemove">remover</string>
     <string name="settingsPanelsKeysShowOrHide">mostrar ou ocultar ·</string>
     <string name="settingsPanelsLeftBottom">Barra lateral esquerda, embaixo</string>
@@ -6382,6 +6406,11 @@
     <string name="settingsPanelsMore">Na linha Mais</string>
     <string name="settingsPanelsNone">Nenhum painel</string>
     <string name="settingsPanelsNothing">Nada para mostrar agora</string>
+    <string name="settingsPanelsOffIn">Desligado em %1$s</string>
+    <string name="settingsPanelsOffInFilter">Desligado pelo filtro de projeto</string>
+    <string name="settingsPanelsProjects">Projetos</string>
+    <string name="settingsPanelsProjectsLegend">Mostrar %1$s em</string>
+    <string name="settingsPanelsProjectsOf">Projetos em que %1$s aparece</string>
     <string name="settingsPanelsReset">Redefinir para o padrão</string>
     <string name="settingsPanelsResetConfirm">Confirmar redefinição</string>
     <string name="settingsPanelsRightBottom">Barra lateral direita, embaixo</string>

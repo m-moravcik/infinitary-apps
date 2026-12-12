@@ -2775,6 +2775,24 @@
       <string>%1$ld tâches ouvertes rejoignent %2$@, clés conservées :</string>
     </dict>
   </dict>
+  <key>projectsPickerCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld sur %2$@ choisi</string>
+      <key>many</key>
+      <string>%1$ld sur %2$@ choisis</string>
+      <key>other</key>
+      <string>%1$ld sur %2$@ choisis</string>
+    </dict>
+  </dict>
   <key>projectsSetupBatchTitle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2791,6 +2809,24 @@
       <string>Ajouter %1$ld projets ?</string>
       <key>other</key>
       <string>Ajouter %1$ld projets ?</string>
+    </dict>
+  </dict>
+  <key>projectsTagCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld projet</string>
+      <key>many</key>
+      <string>%1$ld de projets</string>
+      <key>other</key>
+      <string>%1$ld projets</string>
     </dict>
   </dict>
   <key>recordAgeDays</key>

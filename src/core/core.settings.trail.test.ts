@@ -473,4 +473,64 @@ describe("the trail a change leaves, driven through the core with no Electron in
       server.mockRestore();
     }
   });
+
+  // INF-12223: the captain can ask the first mate to show a panel only in
+  // some projects, named as a person names them, and Activity says which.
+  it("sets the projects a panel shows in by name or key, refuses an unknown one with the list, and keeps them through a reset", async () => {
+    const old = await core.dispatch("inf:settings:layout:get", []);
+    await core.services.repos.setup({ kind: "init", name: "panel-site" });
+    await core.services.repos.setup({ kind: "init", name: "panel-api" });
+    const listed = await core.dispatch("inf:projects:list", []);
+    const projectOf = (name: string) => {
+      const found = listed.find((project) => project.name === name);
+      if (!found) throw new Error(`no project ${name}`);
+      return found;
+    };
+    const [siteProject, apiProject] = [projectOf("panel-site"), projectOf("panel-api")];
+    const feed: string[] = [];
+    let detach = () => {};
+    const change = createAppTools({
+      dispatch: core.dispatch,
+      actor: () => ({ kind: "firstmate", wake: "captain" }),
+    }).find((t) => t.name === "app_change");
+    if (!change) throw new Error("Missing app_change");
+    const projectsOfTasks = async () =>
+      (await core.dispatch("inf:settings:layout:get", [])).panelProjects?.now;
+    try {
+      detach = core.events.subscribe((channel, payload) => {
+        const event = payload as { type: string; text?: string };
+        if (channel === "inf:event" && event.type === "personalized") feed.push(event.text ?? "");
+      });
+      await change.run({
+        action: "panel",
+        value: { surface: "now", projects: ["Panel-Site", apiProject.key] },
+        evidence: "show tasks only in panel-site and panel-api",
+      });
+      expect(await projectsOfTasks()).toEqual([siteProject.id, apiProject.id]);
+      const refused = await change.run({
+        action: "panel",
+        value: { surface: "now", projects: ["nowhere"] },
+        evidence: "show tasks only in nowhere",
+      });
+      expect(refused.text).toContain('No project "nowhere"');
+      expect(refused.text).toContain(`panel-site (${siteProject.key})`);
+      expect(await projectsOfTasks()).toEqual([siteProject.id, apiProject.id]);
+      // Settings → Panels' Reset to defaults leaves each panel's projects.
+      await change.run({ action: "panel", value: { reset: true }, evidence: "reset my panels" });
+      expect(await projectsOfTasks()).toEqual([siteProject.id, apiProject.id]);
+      await change.run({
+        action: "panel",
+        value: { surface: "now", projects: "all" },
+        evidence: "show tasks in every project again",
+      });
+      expect(await projectsOfTasks()).toBeUndefined();
+      expect(feed.filter((line) => line.startsWith("Tasks"))).toEqual([
+        "Tasks shown only in panel-site, panel-api",
+        "Tasks shown in every project",
+      ]);
+    } finally {
+      detach();
+      await core.dispatch("inf:settings:layout:set", [{ ...old, panelProjects: {} }]);
+    }
+  });
 });

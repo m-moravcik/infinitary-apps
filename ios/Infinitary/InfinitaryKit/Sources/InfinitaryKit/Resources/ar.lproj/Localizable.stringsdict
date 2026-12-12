@@ -3699,6 +3699,30 @@
       <string>تنضم %1$ld مهمة مفتوحة إلى %2$@ مع الاحتفاظ برموزها:</string>
     </dict>
   </dict>
+  <key>projectsPickerCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld من %2$@ مختارة</string>
+      <key>one</key>
+      <string>%1$ld من %2$@ مختار</string>
+      <key>two</key>
+      <string>%1$ld من %2$@ مختاران</string>
+      <key>few</key>
+      <string>%1$ld من %2$@ مختارة</string>
+      <key>many</key>
+      <string>%1$ld من %2$@ مختارًا</string>
+      <key>other</key>
+      <string>%1$ld من %2$@ مختارة</string>
+    </dict>
+  </dict>
   <key>projectsSetupBatchTitle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3721,6 +3745,30 @@
       <string>إضافة %1$ld مشروعًا؟</string>
       <key>other</key>
       <string>إضافة %1$ld مشروع؟</string>
+    </dict>
+  </dict>
+  <key>projectsTagCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld مشروع</string>
+      <key>one</key>
+      <string>مشروع واحد</string>
+      <key>two</key>
+      <string>مشروعان</string>
+      <key>few</key>
+      <string>%1$ld مشاريع</string>
+      <key>many</key>
+      <string>%1$ld مشروعًا</string>
+      <key>other</key>
+      <string>%1$ld مشروع</string>
     </dict>
   </dict>
   <key>recordAgeDays</key>

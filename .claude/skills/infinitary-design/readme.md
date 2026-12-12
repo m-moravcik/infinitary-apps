@@ -338,7 +338,7 @@ The artwork source is `packaging/build/dmg-background.svg`, with literal colors 
 
 ## Index
 - `styles.css` → `tokens/` (colors, typography, spacing, effects, fonts)
-- `components/core/` — Button, IconButton, Input, Switch, GroupedPills, Badge, KeyCap, StatusDot, RowMenu, and CommandSearch, ConsentDialog (the one dialog that asks before something is shared or charged), KeyboardSettings, NextKeysHint (the next keys after a two-key shortcut's first), KeyReminder (an action's key after a mouse click on it), PanelsSettings, SettingsTabs, ProjectFocus (the top bar's project pill), TaskKey, the rule for every task key the app shows, and TaskPriorityMark, the chevron beside it on urgent, high and low work (prompt pages only)
+- `components/core/` — Button, IconButton, Input, Switch, GroupedPills, Badge, KeyCap, StatusDot, RowMenu, and CommandSearch, ConsentDialog (the one dialog that asks before something is shared or charged), KeyboardSettings, NextKeysHint (the next keys after a two-key shortcut's first), KeyReminder (an action's key after a mouse click on it), PanelsSettings, ProjectsPicker (which projects a setting applies to), SettingsTabs, ProjectFocus (the top bar's project pill), TaskKey, the rule for every task key the app shows, and TaskPriorityMark, the chevron beside it on urgent, high and low work (prompt pages only)
 - `components/mate/` — Firstmate (4D character), Crewmate (3D mini), CrewStrip
 - `components/voice/` — VoiceInput (idle ↔ recording states)
 - `components/cards/` — ResponseCard, CardStack, TaskRecord (the record card's body), TaskCrewmate (a task's Crewmate tab: its crewmate's session as a transcript, and a prompt that steers it), TaskBrowser (a task's own browser on the stage), PanelCard (one of a panel's cards on the stack)

@@ -21,7 +21,7 @@ import {
   type WorkInvokeChannel,
 } from "@shared/ipc";
 import type { KnowledgeDirectionChange, KnowledgeDirectionHeard } from "@shared/knowledge";
-import { PANEL_LINE_WORDS } from "@shared/panelActions";
+import { PANEL_LINE_WORDS, panelProjectsWords } from "@shared/panelActions";
 import {
   arrangePanels,
   defaultArrangement,
@@ -283,6 +283,13 @@ export function createCatalogDispatch({
           ),
         ),
       );
+      // A set without each panel's projects keeps the saved ones.
+      if (newLayout.panelProjects !== undefined) {
+        const was = oldLayout.panelProjects ?? {};
+        const now = newLayout.panelProjects;
+        for (const key of new Set([...Object.keys(was), ...Object.keys(now)]))
+          if (!isDeepStrictEqual(was[key], now[key])) changed.add(key);
+      }
       // A set without an arrangement keeps the saved one (INF-2344).
       if (newLayout.arrangement) {
         // The slot is the app's own chrome, not a panel: it is hidden or
@@ -459,15 +466,17 @@ export function createCatalogDispatch({
         for (const surface of surfaces) {
           const previous = prior.find((s) => s.id === surface.id);
           if (!previous) continue;
-          const state = (view: typeof surface) => ({
+          const state = (view: typeof surface, layout: Layout) => ({
             placement: view.placement,
             place: view.place ?? null,
             hidden: view.hidden,
+            projects: layout.panelProjects?.[view.id] ?? null,
           });
-          const was = state(previous);
-          const now = state(surface);
+          const was = state(previous, old);
+          const now = state(surface, next);
           const movedHere = moved.length === 1 && moved[0] === surface.id;
-          if (!movedHere && was.hidden === now.hidden) continue;
+          const projectsMoved = !isDeepStrictEqual(was.projects, now.projects);
+          if (!movedHere && was.hidden === now.hidden && !projectsMoved) continue;
           // A settled run's line says what changed since its first step.
           const start = (runOf(name, surface.id, actor)?.from as typeof was | undefined) ?? was;
           const descriptions: string[] = [];
@@ -480,6 +489,8 @@ export function createCatalogDispatch({
           )
             descriptions.push(`moved to ${whereNow(surface, surfaces)}`);
           if (start.hidden !== now.hidden) descriptions.push(now.hidden ? "hidden" : "shown");
+          if (!isDeepStrictEqual(start.projects ?? null, now.projects))
+            descriptions.push(panelProjectsWords(now.projects, services.taskProtocol.projects()));
           said = true;
           trail(name, { surface: surface.title, description: descriptions.join("; ") }, actor, {
             target: surface.id,

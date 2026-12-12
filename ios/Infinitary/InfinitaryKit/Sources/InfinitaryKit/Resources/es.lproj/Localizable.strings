@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "Su panel no está aquí ahora";
 "panelCommandHidden" = "El panel %1$@ está oculto";
 "panelCommandNothingToShow" = "%1$@ no tiene nada que mostrar";
+"panelCommandOffInFilter" = "%1$@ está apagado por el filtro de proyecto";
+"panelCommandOffInProject" = "%2$@ está apagado en %1$@";
 "panelCommandRecording" = "Hay una grabación en curso";
 "panelCouldNotOpen" = "No se pudo abrir este panel. %1$@";
 "panelExpand" = "Expandir %1$@";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "Ahora no";
 "projectsMoveTitleInto" = "¿Mover %2$@ a %1$@?";
 "projectsMoveTitleOwn" = "¿Mover %1$@ a un proyecto propio?";
+"projectsPickerAll" = "Todos los proyectos";
+"projectsPickerCancel" = "Cancelar";
+"projectsPickerClear" = "Borrar";
+"projectsPickerList" = "Proyectos";
+"projectsPickerNoMatch" = "Ningún proyecto coincide";
+"projectsPickerNone" = "Elige al menos un proyecto";
+"projectsPickerSave" = "Guardar";
+"projectsPickerSearch" = "Buscar por nombre o clave";
+"projectsPickerSelectShown" = "Elegir todos los mostrados";
+"projectsPickerSelected" = "Proyectos elegidos";
 "projectsSetupBatchAdd" = "Añadir proyectos";
 "projectsSetupBatchLead" = "Tu primer oficial pide añadir estos proyectos. Desmarca los que quieras omitir o abre una fila para cambiar sus ajustes. Nada cambia hasta que hagas clic en «Añadir proyectos».";
 "projectsSetupBatchListLegend" = "Proyectos para añadir";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "¿%2$@ en un clon de %1$@?";
 "projectsSetupWorkTitleFolder" = "¿%2$@ en %1$@?";
 "projectsSetupWorkTitleNew" = "¿%1$@ en un proyecto nuevo?";
+"projectsTagTitle" = "Solo se muestra en %1$@";
 "projectsWorkingBranchMissing" = "%1$@ no es una rama donde vive este proyecto, así que el trabajo no puede empezar desde ella.";
 "projectsWorkingBranchUpdate" = "%2$@ debe actualizarse antes de que el trabajo nuevo pueda empezar desde %1$@.";
 "recordAgeJustNow" = "justo ahora";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "mover ·";
 "settingsPanelsKeysOpenOrCollapse" = "abrir o contraer ·";
 "settingsPanelsKeysOtherRail" = "otra barra ·";
+"settingsPanelsKeysProjects" = "proyectos ·";
 "settingsPanelsKeysRemove" = "quitar";
 "settingsPanelsKeysShowOrHide" = "mostrar u ocultar ·";
 "settingsPanelsLeftBottom" = "Barra izquierda, abajo";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "En la fila Más";
 "settingsPanelsNone" = "Sin paneles";
 "settingsPanelsNothing" = "Nada que mostrar por ahora";
+"settingsPanelsOffIn" = "Apagado en %1$@";
+"settingsPanelsOffInFilter" = "Apagado por el filtro de proyecto";
+"settingsPanelsProjects" = "Proyectos";
+"settingsPanelsProjectsLegend" = "Mostrar %1$@ en";
+"settingsPanelsProjectsOf" = "Proyectos en los que se muestra %1$@";
 "settingsPanelsReset" = "Restablecer los valores predeterminados";
 "settingsPanelsResetConfirm" = "Confirmar el restablecimiento";
 "settingsPanelsRightBottom" = "Barra derecha, abajo";

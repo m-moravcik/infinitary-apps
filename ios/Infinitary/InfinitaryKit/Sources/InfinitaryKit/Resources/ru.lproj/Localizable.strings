@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "Панели этой команды сейчас нет";
 "panelCommandHidden" = "Панель %1$@ скрыта";
 "panelCommandNothingToShow" = "Панели %1$@ нечего показать";
+"panelCommandOffInFilter" = "Панель %1$@ скрыта фильтром проектов";
+"panelCommandOffInProject" = "Панель %2$@ скрыта в проекте %1$@";
 "panelCommandRecording" = "Идёт запись";
 "panelCouldNotOpen" = "Не удалось открыть эту панель. %1$@";
 "panelExpand" = "Развернуть панель %1$@";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "Не сейчас";
 "projectsMoveTitleInto" = "Перенести %2$@ в проект %1$@?";
 "projectsMoveTitleOwn" = "Перенести %1$@ в отдельный проект?";
+"projectsPickerAll" = "Все проекты";
+"projectsPickerCancel" = "Отменить";
+"projectsPickerClear" = "Очистить";
+"projectsPickerList" = "Проекты";
+"projectsPickerNoMatch" = "Нет подходящих проектов";
+"projectsPickerNone" = "Выберите хотя бы один проект";
+"projectsPickerSave" = "Сохранить";
+"projectsPickerSearch" = "Искать по названию или ключу";
+"projectsPickerSelectShown" = "Выбрать все показанные";
+"projectsPickerSelected" = "Выбранные проекты";
 "projectsSetupBatchAdd" = "Добавить проекты";
 "projectsSetupBatchLead" = "Ваш старпом предлагает добавить эти проекты. Снимите отметку с тех, что хотите пропустить, или откройте строку, чтобы изменить её настройки. Ничего не изменится, пока вы не нажмёте «Добавить проекты».";
 "projectsSetupBatchListLegend" = "Проекты для добавления";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "%2$@ в клоне репозитория %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ в папке %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ в новом проекте?";
+"projectsTagTitle" = "Показывается только в проектах: %1$@";
 "projectsWorkingBranchMissing" = "Ветки %1$@ нет там, где размещён этот проект, поэтому работа не может начаться с неё.";
 "projectsWorkingBranchUpdate" = "Компьютер %2$@ нужно обновить, прежде чем новая работа сможет начинаться с ветки %1$@.";
 "recordAgeJustNow" = "только что";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "переместить ·";
 "settingsPanelsKeysOpenOrCollapse" = "открыть или свернуть ·";
 "settingsPanelsKeysOtherRail" = "другая колонка ·";
+"settingsPanelsKeysProjects" = "проекты ·";
 "settingsPanelsKeysRemove" = "удалить";
 "settingsPanelsKeysShowOrHide" = "показать или скрыть ·";
 "settingsPanelsLeftBottom" = "Левая колонка, внизу";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "В строке «Ещё»";
 "settingsPanelsNone" = "Нет панелей";
 "settingsPanelsNothing" = "Сейчас нечего показать";
+"settingsPanelsOffIn" = "Скрыта в проекте %1$@";
+"settingsPanelsOffInFilter" = "Скрыта фильтром проектов";
+"settingsPanelsProjects" = "Проекты";
+"settingsPanelsProjectsLegend" = "Где показывать панель «%1$@»";
+"settingsPanelsProjectsOf" = "Проекты, где видна панель «%1$@»";
 "settingsPanelsReset" = "Сбросить к исходным";
 "settingsPanelsResetConfirm" = "Подтвердить сброс";
 "settingsPanelsRightBottom" = "Правая колонка, внизу";

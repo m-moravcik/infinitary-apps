@@ -86473,6 +86473,71 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${title} has nothing to show`;
   }
+  function panelCommandOffInFilter(input2) {
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${title} متوقفة بسبب عامل تصفية المشاريع`;
+      case "de":
+        return `${title} ist durch den Projektfilter aus`;
+      case "es":
+        return `${title} está apagado por el filtro de proyecto`;
+      case "fr":
+        return `${title} est masqué par le filtre de projet`;
+      case "ja":
+        return `${title} はプロジェクトの絞り込みで非表示です`;
+      case "ko":
+        return `${title}이(가) 프로젝트 필터로 꺼져 있어요`;
+      case "pt-BR":
+        return `${title} está desligado pelo filtro de projeto`;
+      case "ru":
+        return `Панель ${title} скрыта фильтром проектов`;
+      case "vi":
+        return `${title} đang tắt do bộ lọc dự án`;
+      case "zh-Hans":
+        return `${title} 因项目筛选已关闭`;
+      case "zh-Hant":
+        return `「${title}」因專案篩選已關閉`;
+      case "en-XA":
+        return `[${title} îš öƒƒ ƒöŕ ţĥé þŕöĵéçţ ƒîļţéŕ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${title}‮ is off for the project filter‬`;
+    }
+    return `${title} is off for the project filter`;
+  }
+  function panelCommandOffInProject(input2) {
+    const project = input2.project;
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${title} متوقفة في ${project}`;
+      case "de":
+        return `${title} ist in ${project} aus`;
+      case "es":
+        return `${title} está apagado en ${project}`;
+      case "fr":
+        return `${title} est masqué dans ${project}`;
+      case "ja":
+        return `${title} は ${project} では非表示です`;
+      case "ko":
+        return `${title}이(가) ${project}에서 꺼져 있어요`;
+      case "pt-BR":
+        return `${title} está desligado em ${project}`;
+      case "ru":
+        return `Панель ${title} скрыта в проекте ${project}`;
+      case "vi":
+        return `${title} đang tắt trong ${project}`;
+      case "zh-Hans":
+        return `${title} 在 ${project} 中已关闭`;
+      case "zh-Hant":
+        return `「${title}」在 ${project} 中已關閉`;
+      case "en-XA":
+        return `[${title} îš öƒƒ îñ ${project} ~~~~]`;
+      case "ar-XB":
+        return `${title}‮ is off in ‬${project}`;
+    }
+    return `${title} is off in ${project}`;
+  }
   function panelCommandRecording() {
     switch (currentLanguage()) {
       case "ar":
@@ -94201,6 +94266,427 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Move ${repositories} into a project of its own?`;
   }
+  function projectsPickerAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل المشاريع`;
+      case "de":
+        return `Alle Projekte`;
+      case "es":
+        return `Todos los proyectos`;
+      case "fr":
+        return `Tous les projets`;
+      case "ja":
+        return `すべてのプロジェクト`;
+      case "ko":
+        return `모든 프로젝트`;
+      case "pt-BR":
+        return `Todos os projetos`;
+      case "ru":
+        return `Все проекты`;
+      case "vi":
+        return `Tất cả dự án`;
+      case "zh-Hans":
+        return `所有项目`;
+      case "zh-Hant":
+        return `所有專案`;
+      case "en-XA":
+        return `[Åļļ þŕöĵéçţš ~~~~]`;
+      case "ar-XB":
+        return `‮All projects‬`;
+    }
+    return `All projects`;
+  }
+  function projectsPickerCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "ru":
+        return `Отменить`;
+      case "vi":
+        return `Hủy`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function projectsPickerClear() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مسح`;
+      case "de":
+        return `Leeren`;
+      case "es":
+        return `Borrar`;
+      case "fr":
+        return `Effacer`;
+      case "ja":
+        return `クリア`;
+      case "ko":
+        return `지우기`;
+      case "pt-BR":
+        return `Limpar`;
+      case "ru":
+        return `Очистить`;
+      case "vi":
+        return `Xóa chọn`;
+      case "zh-Hans":
+        return `清除`;
+      case "zh-Hant":
+        return `清除`;
+      case "en-XA":
+        return `[Çļéáŕ ~~]`;
+      case "ar-XB":
+        return `‮Clear‬`;
+    }
+    return `Clear`;
+  }
+  function projectsPickerCount(input2) {
+    const count = formatNumber(input2.count);
+    const total = input2.total;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} من ${total} مختارة`;
+          case "one":
+            return `${count} من ${total} مختار`;
+          case "two":
+            return `${count} من ${total} مختاران`;
+          case "few":
+            return `${count} من ${total} مختارة`;
+          case "many":
+            return `${count} من ${total} مختارًا`;
+          default:
+            return `${count} من ${total} مختارة`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} von ${total} ausgewählt`;
+          default:
+            return `${count} von ${total} ausgewählt`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} de ${total} elegido`;
+          case "many":
+            return `${count} de ${total} elegidos`;
+          default:
+            return `${count} de ${total} elegidos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} sur ${total} choisi`;
+          case "many":
+            return `${count} sur ${total} choisis`;
+          default:
+            return `${count} sur ${total} choisis`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${total} 件中 ${count} 件を選択`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${total}개 중 ${count}개 선택`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} de ${total} escolhido`;
+          case "many":
+            return `${count} de ${total} escolhidos`;
+          default:
+            return `${count} de ${total} escolhidos`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Выбран ${count} из ${total}`;
+          case "few":
+            return `Выбрано ${count} из ${total}`;
+          case "many":
+            return `Выбрано ${count} из ${total}`;
+          default:
+            return `Выбрано ${count} из ${total}`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `Đã chọn ${count}/${total}`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `已选 ${count}/${total}`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `已選 ${count}/${total}`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} öƒ ${total} šéļéçţéð ~~~~~]`;
+          default:
+            return `[${count} öƒ ${total} šéļéçţéð ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ of ‬${total}‮ selected‬`;
+          default:
+            return `${count}‮ of ‬${total}‮ selected‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} of ${total} selected`;
+      default:
+        return `${count} of ${total} selected`;
+    }
+  }
+  function projectsPickerList() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشاريع`;
+      case "de":
+        return `Projekte`;
+      case "es":
+        return `Proyectos`;
+      case "fr":
+        return `Projets`;
+      case "ja":
+        return `プロジェクト`;
+      case "ko":
+        return `프로젝트`;
+      case "pt-BR":
+        return `Projetos`;
+      case "ru":
+        return `Проекты`;
+      case "vi":
+        return `Dự án`;
+      case "zh-Hans":
+        return `项目`;
+      case "zh-Hant":
+        return `專案`;
+      case "en-XA":
+        return `[Þŕöĵéçţš ~~~]`;
+      case "ar-XB":
+        return `‮Projects‬`;
+    }
+    return `Projects`;
+  }
+  function projectsPickerNoMatch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يطابق أي مشروع`;
+      case "de":
+        return `Kein Projekt passt`;
+      case "es":
+        return `Ningún proyecto coincide`;
+      case "fr":
+        return `Aucun projet ne correspond`;
+      case "ja":
+        return `一致するプロジェクトはありません`;
+      case "ko":
+        return `일치하는 프로젝트가 없어요`;
+      case "pt-BR":
+        return `Nenhum projeto corresponde`;
+      case "ru":
+        return `Нет подходящих проектов`;
+      case "vi":
+        return `Không có dự án nào khớp`;
+      case "zh-Hans":
+        return `没有匹配的项目`;
+      case "zh-Hant":
+        return `沒有相符的專案`;
+      case "en-XA":
+        return `[Ñö þŕöĵéçţ ɱáţçĥéš ~~~~~~]`;
+      case "ar-XB":
+        return `‮No project matches‬`;
+    }
+    return `No project matches`;
+  }
+  function projectsPickerNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر مشروعًا واحدًا على الأقل`;
+      case "de":
+        return `Mindestens ein Projekt auswählen`;
+      case "es":
+        return `Elige al menos un proyecto`;
+      case "fr":
+        return `Choisissez au moins un projet`;
+      case "ja":
+        return `プロジェクトを 1 つ以上選んでください`;
+      case "ko":
+        return `프로젝트를 하나 이상 고르세요`;
+      case "pt-BR":
+        return `Escolha pelo menos um projeto`;
+      case "ru":
+        return `Выберите хотя бы один проект`;
+      case "vi":
+        return `Chọn ít nhất một dự án`;
+      case "zh-Hans":
+        return `至少选择一个项目`;
+      case "zh-Hant":
+        return `至少選擇一個專案`;
+      case "en-XA":
+        return `[Çĥööšé áţ ļéášţ öñé þŕöĵéçţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose at least one project‬`;
+    }
+    return `Choose at least one project`;
+  }
+  function projectsPickerSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حفظ`;
+      case "de":
+        return `Speichern`;
+      case "es":
+        return `Guardar`;
+      case "fr":
+        return `Enregistrer`;
+      case "ja":
+        return `保存`;
+      case "ko":
+        return `저장`;
+      case "pt-BR":
+        return `Salvar`;
+      case "ru":
+        return `Сохранить`;
+      case "vi":
+        return `Lưu`;
+      case "zh-Hans":
+        return `保存`;
+      case "zh-Hant":
+        return `儲存`;
+      case "en-XA":
+        return `[Šáṽé ~~]`;
+      case "ar-XB":
+        return `‮Save‬`;
+    }
+    return `Save`;
+  }
+  function projectsPickerSearch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `البحث بالاسم أو المفتاح`;
+      case "de":
+        return `Nach Name oder Schlüssel suchen`;
+      case "es":
+        return `Buscar por nombre o clave`;
+      case "fr":
+        return `Chercher par nom ou clé`;
+      case "ja":
+        return `名前またはキーで検索`;
+      case "ko":
+        return `이름이나 키로 검색`;
+      case "pt-BR":
+        return `Buscar por nome ou chave`;
+      case "ru":
+        return `Искать по названию или ключу`;
+      case "vi":
+        return `Tìm theo tên hoặc mã`;
+      case "zh-Hans":
+        return `按名称或键搜索`;
+      case "zh-Hant":
+        return `依名稱或鍵搜尋`;
+      case "en-XA":
+        return `[Šéáŕçĥ ƀý ñáɱé öŕ ķéý ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Search by name or key‬`;
+    }
+    return `Search by name or key`;
+  }
+  function projectsPickerSelectShown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختيار كل المعروض`;
+      case "de":
+        return `Alle angezeigten auswählen`;
+      case "es":
+        return `Elegir todos los mostrados`;
+      case "fr":
+        return `Choisir tous ceux affichés`;
+      case "ja":
+        return `表示中をすべて選択`;
+      case "ko":
+        return `보이는 항목 모두 선택`;
+      case "pt-BR":
+        return `Escolher todos os mostrados`;
+      case "ru":
+        return `Выбрать все показанные`;
+      case "vi":
+        return `Chọn tất cả đang hiện`;
+      case "zh-Hans":
+        return `全选显示的项目`;
+      case "zh-Hant":
+        return `全選顯示的專案`;
+      case "en-XA":
+        return `[Šéļéçţ áļļ šĥöŵñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Select all shown‬`;
+    }
+    return `Select all shown`;
+  }
+  function projectsPickerSelected() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مشاريع مختارة`;
+      case "de":
+        return `Ausgewählte Projekte`;
+      case "es":
+        return `Proyectos elegidos`;
+      case "fr":
+        return `Projets choisis`;
+      case "ja":
+        return `選んだプロジェクト`;
+      case "ko":
+        return `선택한 프로젝트`;
+      case "pt-BR":
+        return `Projetos escolhidos`;
+      case "ru":
+        return `Выбранные проекты`;
+      case "vi":
+        return `Dự án đã chọn`;
+      case "zh-Hans":
+        return `选定的项目`;
+      case "zh-Hant":
+        return `選定的專案`;
+      case "en-XA":
+        return `[Šéļéçţéð þŕöĵéçţš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Selected projects‬`;
+    }
+    return `Selected projects`;
+  }
   function projectsSetupBatchAdd() {
     switch (currentLanguage()) {
       case "ar":
@@ -94819,6 +95305,148 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${work}‮ in a new project?‬`;
     }
     return `${work} in a new project?`;
+  }
+  function projectsTagCount(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} مشروع`;
+          case "one":
+            return `مشروع واحد`;
+          case "two":
+            return `مشروعان`;
+          case "few":
+            return `${count} مشاريع`;
+          case "many":
+            return `${count} مشروعًا`;
+          default:
+            return `${count} مشروع`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Projekt`;
+          default:
+            return `${count} Projekte`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} proyecto`;
+          case "many":
+            return `${count} de proyectos`;
+          default:
+            return `${count} proyectos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} projet`;
+          case "many":
+            return `${count} de projets`;
+          default:
+            return `${count} projets`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 件のプロジェクト`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `프로젝트 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} projeto`;
+          case "many":
+            return `${count} de projetos`;
+          default:
+            return `${count} projetos`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} проект`;
+          case "few":
+            return `${count} проекта`;
+          case "many":
+            return `${count} проектов`;
+          default:
+            return `${count} проекта`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} dự án`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个项目`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個專案`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} þŕöĵéçţ ~~~]`;
+          default:
+            return `[${count} þŕöĵéçţš ~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ project‬`;
+          default:
+            return `${count}‮ projects‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} project`;
+      default:
+        return `${count} projects`;
+    }
+  }
+  function projectsTagTitle(input2) {
+    const projects = input2.projects;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تظهر فقط في ${projects}`;
+      case "de":
+        return `Nur in ${projects} angezeigt`;
+      case "es":
+        return `Solo se muestra en ${projects}`;
+      case "fr":
+        return `Affiché seulement dans ${projects}`;
+      case "ja":
+        return `${projects} でのみ表示`;
+      case "ko":
+        return `${projects}에서만 표시`;
+      case "pt-BR":
+        return `Mostrado só em ${projects}`;
+      case "ru":
+        return `Показывается только в проектах: ${projects}`;
+      case "vi":
+        return `Chỉ hiện trong ${projects}`;
+      case "zh-Hans":
+        return `仅在 ${projects} 中显示`;
+      case "zh-Hant":
+        return `僅在 ${projects} 中顯示`;
+      case "en-XA":
+        return `[Šĥöŵñ öñļý îñ ${projects} ~~~~~]`;
+      case "ar-XB":
+        return `‮Shown only in ‬${projects}`;
+    }
+    return `Shown only in ${projects}`;
   }
   function projectsWorkingBranchMissing(input2) {
     const branch = input2.branch;
@@ -150219,6 +150847,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `other rail ·`;
   }
+  function settingsPanelsKeysProjects() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشاريع ·`;
+      case "de":
+        return `Projekte ·`;
+      case "es":
+        return `proyectos ·`;
+      case "fr":
+        return `projets ·`;
+      case "ja":
+        return `プロジェクト ·`;
+      case "ko":
+        return `프로젝트 ·`;
+      case "pt-BR":
+        return `projetos ·`;
+      case "ru":
+        return `проекты ·`;
+      case "vi":
+        return `dự án ·`;
+      case "zh-Hans":
+        return `项目 ·`;
+      case "zh-Hant":
+        return `專案 ·`;
+      case "en-XA":
+        return `[þŕöĵéçţš · ~~~~]`;
+      case "ar-XB":
+        return `‮projects ·‬`;
+    }
+    return `projects ·`;
+  }
   function settingsPanelsKeysRemove() {
     switch (currentLanguage()) {
       case "ar":
@@ -150466,6 +151125,164 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Nothing to show right now‬`;
     }
     return `Nothing to show right now`;
+  }
+  function settingsPanelsOffIn(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقفة في ${project}`;
+      case "de":
+        return `Aus in ${project}`;
+      case "es":
+        return `Apagado en ${project}`;
+      case "fr":
+        return `Masqué dans ${project}`;
+      case "ja":
+        return `${project} では非表示`;
+      case "ko":
+        return `${project}에서 꺼짐`;
+      case "pt-BR":
+        return `Desligado em ${project}`;
+      case "ru":
+        return `Скрыта в проекте ${project}`;
+      case "vi":
+        return `Tắt trong ${project}`;
+      case "zh-Hans":
+        return `在 ${project} 中关闭`;
+      case "zh-Hant":
+        return `在 ${project} 中關閉`;
+      case "en-XA":
+        return `[Öƒƒ îñ ${project} ~~~]`;
+      case "ar-XB":
+        return `‮Off in ‬${project}`;
+    }
+    return `Off in ${project}`;
+  }
+  function settingsPanelsOffInFilter() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقفة بسبب عامل تصفية المشاريع`;
+      case "de":
+        return `Aus durch den Projektfilter`;
+      case "es":
+        return `Apagado por el filtro de proyecto`;
+      case "fr":
+        return `Masqué par le filtre de projet`;
+      case "ja":
+        return `プロジェクトの絞り込みで非表示`;
+      case "ko":
+        return `프로젝트 필터로 꺼짐`;
+      case "pt-BR":
+        return `Desligado pelo filtro de projeto`;
+      case "ru":
+        return `Скрыта фильтром проектов`;
+      case "vi":
+        return `Tắt do bộ lọc dự án`;
+      case "zh-Hans":
+        return `因项目筛选关闭`;
+      case "zh-Hant":
+        return `因專案篩選關閉`;
+      case "en-XA":
+        return `[Öƒƒ ƒöŕ ţĥé þŕöĵéçţ ƒîļţéŕ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Off for the project filter‬`;
+    }
+    return `Off for the project filter`;
+  }
+  function settingsPanelsProjects() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشاريع`;
+      case "de":
+        return `Projekte`;
+      case "es":
+        return `Proyectos`;
+      case "fr":
+        return `Projets`;
+      case "ja":
+        return `プロジェクト`;
+      case "ko":
+        return `프로젝트`;
+      case "pt-BR":
+        return `Projetos`;
+      case "ru":
+        return `Проекты`;
+      case "vi":
+        return `Dự án`;
+      case "zh-Hans":
+        return `项目`;
+      case "zh-Hant":
+        return `專案`;
+      case "en-XA":
+        return `[Þŕöĵéçţš ~~~]`;
+      case "ar-XB":
+        return `‮Projects‬`;
+    }
+    return `Projects`;
+  }
+  function settingsPanelsProjectsLegend(input2) {
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إظهار ${title} في`;
+      case "de":
+        return `${title} anzeigen in`;
+      case "es":
+        return `Mostrar ${title} en`;
+      case "fr":
+        return `Afficher ${title} dans`;
+      case "ja":
+        return `${title} を表示するプロジェクト`;
+      case "ko":
+        return `${title} 표시 범위`;
+      case "pt-BR":
+        return `Mostrar ${title} em`;
+      case "ru":
+        return `Где показывать панель «${title}»`;
+      case "vi":
+        return `Hiện ${title} trong`;
+      case "zh-Hans":
+        return `在以下项目显示 ${title}`;
+      case "zh-Hant":
+        return `在以下專案顯示「${title}」`;
+      case "en-XA":
+        return `[Šĥöŵ ${title} îñ ~~~]`;
+      case "ar-XB":
+        return `‮Show ‬${title}‮ in‬`;
+    }
+    return `Show ${title} in`;
+  }
+  function settingsPanelsProjectsOf(input2) {
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشاريع التي تظهر فيها ${title}`;
+      case "de":
+        return `Projekte, in denen ${title} erscheint`;
+      case "es":
+        return `Proyectos en los que se muestra ${title}`;
+      case "fr":
+        return `Projets où ${title} s’affiche`;
+      case "ja":
+        return `${title} を表示するプロジェクト`;
+      case "ko":
+        return `${title}이(가) 표시되는 프로젝트`;
+      case "pt-BR":
+        return `Projetos em que ${title} aparece`;
+      case "ru":
+        return `Проекты, где видна панель «${title}»`;
+      case "vi":
+        return `Các dự án hiện ${title}`;
+      case "zh-Hans":
+        return `显示 ${title} 的项目`;
+      case "zh-Hant":
+        return `顯示「${title}」的專案`;
+      case "en-XA":
+        return `[Þŕöĵéçţš ${title} šĥöŵš îñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Projects ‬${title}‮ shows in‬`;
+    }
+    return `Projects ${title} shows in`;
   }
   function settingsPanelsReset() {
     switch (currentLanguage()) {
@@ -213137,6 +213954,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelCommandGone,
     panelCommandHidden,
     panelCommandNothingToShow,
+    panelCommandOffInFilter,
+    panelCommandOffInProject,
     panelCommandRecording,
     panelCouldNotOpen,
     panelExpand,
@@ -213349,6 +214168,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectsMoveOpenTasks,
     projectsMoveTitleInto,
     projectsMoveTitleOwn,
+    projectsPickerAll,
+    projectsPickerCancel,
+    projectsPickerClear,
+    projectsPickerCount,
+    projectsPickerList,
+    projectsPickerNoMatch,
+    projectsPickerNone,
+    projectsPickerSave,
+    projectsPickerSearch,
+    projectsPickerSelectShown,
+    projectsPickerSelected,
     projectsSetupBatchAdd,
     projectsSetupBatchLead,
     projectsSetupBatchListLegend,
@@ -213366,6 +214196,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectsSetupWorkTitleClone,
     projectsSetupWorkTitleFolder,
     projectsSetupWorkTitleNew,
+    projectsTagCount,
+    projectsTagTitle,
     projectsWorkingBranchMissing,
     projectsWorkingBranchUpdate,
     recordAgeDays,
@@ -215006,6 +215838,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsPanelsKeysMove,
     settingsPanelsKeysOpenOrCollapse,
     settingsPanelsKeysOtherRail,
+    settingsPanelsKeysProjects,
     settingsPanelsKeysRemove,
     settingsPanelsKeysShowOrHide,
     settingsPanelsLeftBottom,
@@ -215014,6 +215847,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsPanelsMore,
     settingsPanelsNone,
     settingsPanelsNothing,
+    settingsPanelsOffIn,
+    settingsPanelsOffInFilter,
+    settingsPanelsProjects,
+    settingsPanelsProjectsLegend,
+    settingsPanelsProjectsOf,
     settingsPanelsReset,
     settingsPanelsResetConfirm,
     settingsPanelsRightBottom,
@@ -219207,6 +220045,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelCommandGone": [],
     "panelCommandHidden": ["title"],
     "panelCommandNothingToShow": ["title"],
+    "panelCommandOffInFilter": ["title"],
+    "panelCommandOffInProject": ["project", "title"],
     "panelCommandRecording": [],
     "panelCouldNotOpen": ["failure"],
     "panelExpand": ["title"],
@@ -219419,6 +220259,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectsMoveOpenTasks": ["count", "project"],
     "projectsMoveTitleInto": ["project", "repositories"],
     "projectsMoveTitleOwn": ["repositories"],
+    "projectsPickerAll": [],
+    "projectsPickerCancel": [],
+    "projectsPickerClear": [],
+    "projectsPickerCount": ["count", "total"],
+    "projectsPickerList": [],
+    "projectsPickerNoMatch": [],
+    "projectsPickerNone": [],
+    "projectsPickerSave": [],
+    "projectsPickerSearch": [],
+    "projectsPickerSelectShown": [],
+    "projectsPickerSelected": [],
     "projectsSetupBatchAdd": [],
     "projectsSetupBatchLead": [],
     "projectsSetupBatchListLegend": [],
@@ -219436,6 +220287,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectsSetupWorkTitleClone": ["name", "work"],
     "projectsSetupWorkTitleFolder": ["name", "work"],
     "projectsSetupWorkTitleNew": ["work"],
+    "projectsTagCount": ["count"],
+    "projectsTagTitle": ["projects"],
     "projectsWorkingBranchMissing": ["branch"],
     "projectsWorkingBranchUpdate": ["branch", "name"],
     "recordAgeDays": ["count"],
@@ -221076,6 +221929,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsPanelsKeysMove": [],
     "settingsPanelsKeysOpenOrCollapse": [],
     "settingsPanelsKeysOtherRail": [],
+    "settingsPanelsKeysProjects": [],
     "settingsPanelsKeysRemove": [],
     "settingsPanelsKeysShowOrHide": [],
     "settingsPanelsLeftBottom": [],
@@ -221084,6 +221938,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsPanelsMore": [],
     "settingsPanelsNone": [],
     "settingsPanelsNothing": [],
+    "settingsPanelsOffIn": ["project"],
+    "settingsPanelsOffInFilter": [],
+    "settingsPanelsProjects": [],
+    "settingsPanelsProjectsLegend": ["title"],
+    "settingsPanelsProjectsOf": ["title"],
     "settingsPanelsReset": [],
     "settingsPanelsResetConfirm": [],
     "settingsPanelsRightBottom": [],

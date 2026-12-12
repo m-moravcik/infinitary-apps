@@ -80,6 +80,8 @@
   "panelCommandGone": "해당 패널이 지금 여기에 없어요",
   "panelCommandHidden": "{title} 패널이 숨겨져 있어요",
   "panelCommandNothingToShow": "{title}에 보여 줄 것이 없어요",
+  "panelCommandOffInFilter": "{title}이(가) 프로젝트 필터로 꺼져 있어요",
+  "panelCommandOffInProject": "{title}이(가) {project}에서 꺼져 있어요",
   "panelCommandRecording": "녹음 중이에요",
   "panelCouldNotOpen": "이 패널을 열 수 없었어요. {failure}",
   "panelExpand": "{title} 펼치기",

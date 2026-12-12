@@ -80,6 +80,8 @@
   "panelCommandGone": "Sein Panel ist gerade nicht da",
   "panelCommandHidden": "Das Panel {title} ist ausgeblendet",
   "panelCommandNothingToShow": "{title} hat nichts anzuzeigen",
+  "panelCommandOffInFilter": "{title} ist durch den Projektfilter aus",
+  "panelCommandOffInProject": "{title} ist in {project} aus",
   "panelCommandRecording": "Eine Aufnahme läuft",
   "panelCouldNotOpen": "Dieses Panel konnte nicht geöffnet werden. {failure}",
   "panelExpand": "{title} ausklappen",

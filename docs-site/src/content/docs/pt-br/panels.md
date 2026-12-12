@@ -6,6 +6,8 @@ source:
     "34f3e368de2569f9"
   "#arrange-your-panels":
     "03bec221a1bf3117"
+  "#show-a-panel-only-in-some-projects":
+    "9232ce97cfe6b647"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -66,6 +68,23 @@ Um painel que você oculta continua na lista em **Ajustes**, então você pode m
 Quando falta espaço em uma barra lateral, os painéis mais perto do meio dela se recolhem primeiro.
 Se nem os cabeçalhos deles couberem, uma linha como **mais 2** lista o resto.
 Escolha um ali para trazê-lo de volta à barra lateral.
+
+## Mostrar um painel só em alguns projetos {#show-a-panel-only-in-some-projects}
+
+O filtro de projeto no alto da janela a concentra em um projeto.
+Você pode escolher a quais projetos cada painel pertence, para que o filtro tire os outros painéis do caminho.
+
+1. Abra **Ajustes** e depois **Painéis**.
+2. Clique em **Projetos** na linha de um painel, ou pressione P na linha.
+3. Escolha **Projetos escolhidos** e marque os projetos do painel.
+   Busque pelo nome ou pela chave de um projeto, ou use **Escolher todos os mostrados**.
+4. Clique em **Salvar**.
+
+A linha passa a dizer em quantos projetos o painel aparece; pare sobre ela para ver quais.
+Enquanto a janela está concentrada em outro projeto, o painel sai da barra lateral e a linha dele diz **Desligado em** esse projeto.
+Escolha um dos projetos dele ou **Todos os projetos** para trazer o painel de volta ao mesmo lugar.
+Todo painel começa em **Todos os projetos**, que o mostra com qualquer filtro.
+Você também pode pedir ao seu imediato, por exemplo "mostre Tarefas só no meu projeto do site".
 
 ## Remover um painel {#remove-a-panel}
 

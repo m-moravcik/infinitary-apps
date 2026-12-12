@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "Bảng của lệnh này hiện không có ở đây";
 "panelCommandHidden" = "Bảng %1$@ đang bị ẩn";
 "panelCommandNothingToShow" = "%1$@ không có gì để hiển thị";
+"panelCommandOffInFilter" = "%1$@ đang tắt do bộ lọc dự án";
+"panelCommandOffInProject" = "%2$@ đang tắt trong %1$@";
 "panelCommandRecording" = "Đang có bản ghi đang chạy";
 "panelCouldNotOpen" = "Không thể mở bảng này. %1$@";
 "panelExpand" = "Mở rộng %1$@";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "Để sau";
 "projectsMoveTitleInto" = "Chuyển %2$@ vào %1$@?";
 "projectsMoveTitleOwn" = "Chuyển %1$@ thành dự án riêng?";
+"projectsPickerAll" = "Tất cả dự án";
+"projectsPickerCancel" = "Hủy";
+"projectsPickerClear" = "Xóa chọn";
+"projectsPickerList" = "Dự án";
+"projectsPickerNoMatch" = "Không có dự án nào khớp";
+"projectsPickerNone" = "Chọn ít nhất một dự án";
+"projectsPickerSave" = "Lưu";
+"projectsPickerSearch" = "Tìm theo tên hoặc mã";
+"projectsPickerSelectShown" = "Chọn tất cả đang hiện";
+"projectsPickerSelected" = "Dự án đã chọn";
 "projectsSetupBatchAdd" = "Thêm dự án";
 "projectsSetupBatchLead" = "Thuyền phó của bạn đề nghị thêm các dự án này. Bỏ chọn mục bạn muốn bỏ qua, hoặc mở một dòng để đổi cài đặt. Chưa có gì thay đổi cho đến khi bạn nhấp Thêm dự án.";
 "projectsSetupBatchListLegend" = "Các dự án cần thêm";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "%2$@ trong một bản clone của %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ trong %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ trong một dự án mới?";
+"projectsTagTitle" = "Chỉ hiện trong %1$@";
 "projectsWorkingBranchMissing" = "%1$@ không phải là một nhánh tại nơi lưu trữ dự án này, nên không thể bắt đầu công việc từ nhánh đó.";
 "projectsWorkingBranchUpdate" = "Cần cập nhật %2$@ trước khi công việc mới có thể bắt đầu từ %1$@.";
 "recordAgeJustNow" = "vừa xong";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "di chuyển ·";
 "settingsPanelsKeysOpenOrCollapse" = "mở hoặc thu gọn ·";
 "settingsPanelsKeysOtherRail" = "thanh bên kia ·";
+"settingsPanelsKeysProjects" = "dự án ·";
 "settingsPanelsKeysRemove" = "gỡ bỏ";
 "settingsPanelsKeysShowOrHide" = "hiện hoặc ẩn ·";
 "settingsPanelsLeftBottom" = "Thanh bên trái, phía dưới";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "Trong hàng Thêm";
 "settingsPanelsNone" = "Không có bảng nào";
 "settingsPanelsNothing" = "Hiện chưa có gì để hiển thị";
+"settingsPanelsOffIn" = "Tắt trong %1$@";
+"settingsPanelsOffInFilter" = "Tắt do bộ lọc dự án";
+"settingsPanelsProjects" = "Dự án";
+"settingsPanelsProjectsLegend" = "Hiện %1$@ trong";
+"settingsPanelsProjectsOf" = "Các dự án hiện %1$@";
 "settingsPanelsReset" = "Đặt lại mặc định";
 "settingsPanelsResetConfirm" = "Xác nhận đặt lại";
 "settingsPanelsRightBottom" = "Thanh bên phải, phía dưới";

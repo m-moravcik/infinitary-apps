@@ -6,6 +6,8 @@ source:
     "34f3e368de2569f9"
   "#arrange-your-panels":
     "03bec221a1bf3117"
+  "#show-a-panel-only-in-some-projects":
+    "9232ce97cfe6b647"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -66,6 +68,23 @@ Un panneau que vous masquez reste dans la liste des **Réglages**, pour que vous
 Quand une colonne manque de place, les panneaux les plus proches de son milieu se replient d’abord.
 Si même leurs en-têtes ne tiennent pas, une ligne comme **2 de plus** liste les autres.
 Choisissez-en un là pour le ramener sur la colonne.
+
+## Afficher un panneau seulement dans certains projets {#show-a-panel-only-in-some-projects}
+
+Le filtre de projet en haut de la fenêtre la centre sur un projet.
+Vous pouvez choisir les projets auxquels appartient chaque panneau, pour que le filtre écarte les autres panneaux.
+
+1. Ouvrez **Réglages**, puis **Panneaux**.
+2. Cliquez sur **Projets** dans la ligne d’un panneau, ou appuyez sur P dans la ligne.
+3. Choisissez **Projets choisis** et cochez les projets du panneau.
+   Cherchez par le nom ou la clé d’un projet, ou utilisez **Choisir tous ceux affichés**.
+4. Cliquez sur **Enregistrer**.
+
+La ligne dit alors dans combien de projets le panneau s’affiche ; restez dessus pour voir lesquels.
+Tant que la fenêtre est centrée sur un autre projet, le panneau quitte sa colonne et sa ligne indique **Masqué dans** ce projet.
+Choisissez l’un de ses projets ou **Tous les projets** pour ramener le panneau à la même place.
+Chaque panneau commence sur **Tous les projets**, qui l’affiche avec n’importe quel filtre.
+Vous pouvez aussi le demander à votre second, par exemple « affiche Tâches seulement dans mon projet de site web ».
 
 ## Retirer un panneau {#remove-a-panel}
 

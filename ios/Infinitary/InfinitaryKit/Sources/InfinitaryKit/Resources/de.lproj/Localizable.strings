@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "Sein Panel ist gerade nicht da";
 "panelCommandHidden" = "Das Panel %1$@ ist ausgeblendet";
 "panelCommandNothingToShow" = "%1$@ hat nichts anzuzeigen";
+"panelCommandOffInFilter" = "%1$@ ist durch den Projektfilter aus";
+"panelCommandOffInProject" = "%2$@ ist in %1$@ aus";
 "panelCommandRecording" = "Eine Aufnahme läuft";
 "panelCouldNotOpen" = "Dieses Panel konnte nicht geöffnet werden. %1$@";
 "panelExpand" = "%1$@ ausklappen";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "Nicht jetzt";
 "projectsMoveTitleInto" = "%2$@ in %1$@ verschieben?";
 "projectsMoveTitleOwn" = "%1$@ in ein eigenes Projekt verschieben?";
+"projectsPickerAll" = "Alle Projekte";
+"projectsPickerCancel" = "Abbrechen";
+"projectsPickerClear" = "Leeren";
+"projectsPickerList" = "Projekte";
+"projectsPickerNoMatch" = "Kein Projekt passt";
+"projectsPickerNone" = "Mindestens ein Projekt auswählen";
+"projectsPickerSave" = "Speichern";
+"projectsPickerSearch" = "Nach Name oder Schlüssel suchen";
+"projectsPickerSelectShown" = "Alle angezeigten auswählen";
+"projectsPickerSelected" = "Ausgewählte Projekte";
 "projectsSetupBatchAdd" = "Projekte hinzufügen";
 "projectsSetupBatchLead" = "Dein erster Offizier möchte diese Projekte hinzufügen. Entferne das Häkchen bei allen, die du überspringen möchtest, oder öffne eine Zeile, um ihre Einstellungen zu ändern. Nichts ändert sich, bis du auf „Projekte hinzufügen“ klickst.";
 "projectsSetupBatchListLegend" = "Hinzuzufügende Projekte";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "%2$@ in einem Klon von %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ in %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ in einem neuen Projekt?";
+"projectsTagTitle" = "Nur in %1$@ angezeigt";
 "projectsWorkingBranchMissing" = "%1$@ ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen.";
 "projectsWorkingBranchUpdate" = "%2$@ muss aktualisiert werden, bevor neue Arbeit von %1$@ starten kann.";
 "recordAgeJustNow" = "gerade eben";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "verschieben ·";
 "settingsPanelsKeysOpenOrCollapse" = "aufklappen oder einklappen ·";
 "settingsPanelsKeysOtherRail" = "andere Leiste ·";
+"settingsPanelsKeysProjects" = "Projekte ·";
 "settingsPanelsKeysRemove" = "entfernen";
 "settingsPanelsKeysShowOrHide" = "anzeigen oder ausblenden ·";
 "settingsPanelsLeftBottom" = "Linke Leiste, unten";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "In der Zeile „Mehr“";
 "settingsPanelsNone" = "Keine Panels";
 "settingsPanelsNothing" = "Gerade nichts anzuzeigen";
+"settingsPanelsOffIn" = "Aus in %1$@";
+"settingsPanelsOffInFilter" = "Aus durch den Projektfilter";
+"settingsPanelsProjects" = "Projekte";
+"settingsPanelsProjectsLegend" = "%1$@ anzeigen in";
+"settingsPanelsProjectsOf" = "Projekte, in denen %1$@ erscheint";
 "settingsPanelsReset" = "Auf Standard zurücksetzen";
 "settingsPanelsResetConfirm" = "Zurücksetzen bestätigen";
 "settingsPanelsRightBottom" = "Rechte Leiste, unten";

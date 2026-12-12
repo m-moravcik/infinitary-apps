@@ -2775,6 +2775,24 @@
       <string>%1$ld tareas abiertas se unen a %2$@, con sus claves:</string>
     </dict>
   </dict>
+  <key>projectsPickerCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld de %2$@ elegido</string>
+      <key>many</key>
+      <string>%1$ld de %2$@ elegidos</string>
+      <key>other</key>
+      <string>%1$ld de %2$@ elegidos</string>
+    </dict>
+  </dict>
   <key>projectsSetupBatchTitle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2791,6 +2809,24 @@
       <string>¿Añadir %1$ld proyectos?</string>
       <key>other</key>
       <string>¿Añadir %1$ld proyectos?</string>
+    </dict>
+  </dict>
+  <key>projectsTagCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld proyecto</string>
+      <key>many</key>
+      <string>%1$ld de proyectos</string>
+      <key>other</key>
+      <string>%1$ld proyectos</string>
     </dict>
   </dict>
   <key>recordAgeDays</key>

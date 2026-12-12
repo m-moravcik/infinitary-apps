@@ -3142,6 +3142,8 @@
     <string name="panelCommandGone">해당 패널이 지금 여기에 없어요</string>
     <string name="panelCommandHidden">%1$s 패널이 숨겨져 있어요</string>
     <string name="panelCommandNothingToShow">%1$s에 보여 줄 것이 없어요</string>
+    <string name="panelCommandOffInFilter">%1$s이(가) 프로젝트 필터로 꺼져 있어요</string>
+    <string name="panelCommandOffInProject">%2$s이(가) %1$s에서 꺼져 있어요</string>
     <string name="panelCommandRecording">녹음 중이에요</string>
     <string name="panelCouldNotOpen">이 패널을 열 수 없었어요. %1$s</string>
     <string name="panelExpand">%1$s 펼치기</string>
@@ -4205,6 +4207,19 @@
     </plurals>
     <string name="projectsMoveTitleInto">%2$s을(를) %1$s(으)로 옮길까요?</string>
     <string name="projectsMoveTitleOwn">%1$s을(를) 별도 프로젝트로 옮길까요?</string>
+    <string name="projectsPickerAll">모든 프로젝트</string>
+    <string name="projectsPickerCancel">취소</string>
+    <string name="projectsPickerClear">지우기</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="other">%2$s개 중 %1$s개 선택</item>
+    </plurals>
+    <string name="projectsPickerList">프로젝트</string>
+    <string name="projectsPickerNoMatch">일치하는 프로젝트가 없어요</string>
+    <string name="projectsPickerNone">프로젝트를 하나 이상 고르세요</string>
+    <string name="projectsPickerSave">저장</string>
+    <string name="projectsPickerSearch">이름이나 키로 검색</string>
+    <string name="projectsPickerSelectShown">보이는 항목 모두 선택</string>
+    <string name="projectsPickerSelected">선택한 프로젝트</string>
     <string name="projectsSetupBatchAdd">프로젝트 추가</string>
     <string name="projectsSetupBatchLead">일등항해사가 이 프로젝트들을 추가하자고 해요. 건너뛸 항목은 선택을 해제하거나, 행을 열어 설정을 바꿀 수 있어요. \"프로젝트 추가\"를 클릭하기 전에는 아무것도 바뀌지 않아요.</string>
     <string name="projectsSetupBatchListLegend">추가할 프로젝트</string>
@@ -4224,6 +4239,10 @@
     <string name="projectsSetupWorkTitleClone">%1$s 복제본에서 %2$s 작업을 시작할까요?</string>
     <string name="projectsSetupWorkTitleFolder">%1$s에서 %2$s 작업을 시작할까요?</string>
     <string name="projectsSetupWorkTitleNew">새 프로젝트에서 %1$s 작업을 시작할까요?</string>
+    <plurals name="projectsTagCount">
+        <item quantity="other">프로젝트 %1$s개</item>
+    </plurals>
+    <string name="projectsTagTitle">%1$s에서만 표시</string>
     <string name="projectsWorkingBranchMissing">%1$s은(는) 이 프로젝트가 있는 곳의 브랜치가 아니므로 거기서 작업을 시작할 수 없습니다.</string>
     <string name="projectsWorkingBranchUpdate">새 작업을 %1$s에서 시작하기 전에 %2$s을(를) 업데이트해야 합니다.</string>
     <plurals name="recordAgeDays">
@@ -5964,6 +5983,7 @@
     <string name="settingsPanelsKeysMove">이동 ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">펼치기 또는 접기 ·</string>
     <string name="settingsPanelsKeysOtherRail">다른 레일 ·</string>
+    <string name="settingsPanelsKeysProjects">프로젝트 ·</string>
     <string name="settingsPanelsKeysRemove">제거</string>
     <string name="settingsPanelsKeysShowOrHide">표시 또는 숨기기 ·</string>
     <string name="settingsPanelsLeftBottom">왼쪽 레일, 아래</string>
@@ -5972,6 +5992,11 @@
     <string name="settingsPanelsMore">‘더 보기’ 줄에 있음</string>
     <string name="settingsPanelsNone">패널 없음</string>
     <string name="settingsPanelsNothing">지금은 보여 줄 것이 없어요</string>
+    <string name="settingsPanelsOffIn">%1$s에서 꺼짐</string>
+    <string name="settingsPanelsOffInFilter">프로젝트 필터로 꺼짐</string>
+    <string name="settingsPanelsProjects">프로젝트</string>
+    <string name="settingsPanelsProjectsLegend">%1$s 표시 범위</string>
+    <string name="settingsPanelsProjectsOf">%1$s이(가) 표시되는 프로젝트</string>
     <string name="settingsPanelsReset">기본값으로 재설정</string>
     <string name="settingsPanelsResetConfirm">재설정 확인</string>
     <string name="settingsPanelsRightBottom">오른쪽 레일, 아래</string>

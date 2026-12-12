@@ -1,6 +1,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { appearanceSchema, DEFAULT_APPEARANCE, DEFAULT_LAYOUT } from "@shared/preferences";
+import {
+  appearanceSchema,
+  DEFAULT_APPEARANCE,
+  DEFAULT_LAYOUT,
+  layoutSchema,
+} from "@shared/preferences";
 import { expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { JoinedHome } from "./joinedHome";
@@ -105,6 +110,37 @@ it("keeps a window's color theme beside its look, where an older version still r
   // Picking Dark or Light here is a look with no color theme.
   joined.setLook({ appearance: { ...DEFAULT_APPEARANCE, theme: "dark" }, layout: DEFAULT_LAYOUT });
   expect(joined.look()?.appearance).not.toHaveProperty("colorTheme");
+});
+
+// INF-12223: a window that controls another computer keeps each panel's
+// projects in a file of its own beside its look, so an older version's strict
+// read of appearance.json still parses, and a layout sent without them, as an
+// older version sends, keeps the saved ones.
+it("keeps a window's panel projects beside its look, through a layout that carries none", () => {
+  const dir = scratchDir("joined-panel-projects-");
+  const joined = new JoinedHome(dir);
+  const panelProjects = { now: ["proj-api"], activity: ["proj-api", "proj-site"] };
+  joined.setLook({
+    appearance: DEFAULT_APPEARANCE,
+    layout: { ...DEFAULT_LAYOUT, panelProjects },
+  });
+  const saved = JSON.parse(readFileSync(join(dir, "appearance.json"), "utf8"));
+  expect(saved.layout).not.toHaveProperty("panelProjects");
+  expect(layoutSchema.omit({ panelProjects: true }).safeParse(saved.layout).success).toBe(true);
+  expect(joined.look()?.layout.panelProjects).toEqual(panelProjects);
+
+  joined.setLook({
+    appearance: DEFAULT_APPEARANCE,
+    layout: { ...DEFAULT_LAYOUT, hiddenPanels: { now: true } },
+  });
+  expect(joined.look()?.layout).toMatchObject({ hiddenPanels: { now: true }, panelProjects });
+
+  joined.setLook({
+    appearance: DEFAULT_APPEARANCE,
+    layout: { ...DEFAULT_LAYOUT, panelProjects: {} },
+  });
+  expect(existsSync(join(dir, "panel-projects.json"))).toBe(false);
+  expect(joined.look()?.layout).not.toHaveProperty("panelProjects");
 });
 
 // #430's approved plan: a controlling computer's own look keeps a size below

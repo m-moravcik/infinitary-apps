@@ -3702,6 +3702,8 @@
     <string name="panelCommandGone">لوحتها غير موجودة الآن</string>
     <string name="panelCommandHidden">لوحة %1$s مخفية</string>
     <string name="panelCommandNothingToShow">ليس لدى %1$s ما يعرضه</string>
+    <string name="panelCommandOffInFilter">%1$s متوقفة بسبب عامل تصفية المشاريع</string>
+    <string name="panelCommandOffInProject">%2$s متوقفة في %1$s</string>
     <string name="panelCommandRecording">يجري تسجيل الآن</string>
     <string name="panelCouldNotOpen">تعذّر فتح هذه اللوحة. %1$s</string>
     <string name="panelExpand">توسيع %1$s</string>
@@ -4975,6 +4977,24 @@
     </plurals>
     <string name="projectsMoveTitleInto">هل تنقل %2$s إلى %1$s؟</string>
     <string name="projectsMoveTitleOwn">هل تنقل %1$s إلى مشروع مستقل؟</string>
+    <string name="projectsPickerAll">كل المشاريع</string>
+    <string name="projectsPickerCancel">إلغاء</string>
+    <string name="projectsPickerClear">مسح</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="zero">%1$s من %2$s مختارة</item>
+        <item quantity="one">%1$s من %2$s مختار</item>
+        <item quantity="two">%1$s من %2$s مختاران</item>
+        <item quantity="few">%1$s من %2$s مختارة</item>
+        <item quantity="many">%1$s من %2$s مختارًا</item>
+        <item quantity="other">%1$s من %2$s مختارة</item>
+    </plurals>
+    <string name="projectsPickerList">المشاريع</string>
+    <string name="projectsPickerNoMatch">لا يطابق أي مشروع</string>
+    <string name="projectsPickerNone">اختر مشروعًا واحدًا على الأقل</string>
+    <string name="projectsPickerSave">حفظ</string>
+    <string name="projectsPickerSearch">البحث بالاسم أو المفتاح</string>
+    <string name="projectsPickerSelectShown">اختيار كل المعروض</string>
+    <string name="projectsPickerSelected">مشاريع مختارة</string>
     <string name="projectsSetupBatchAdd">إضافة المشاريع</string>
     <string name="projectsSetupBatchLead">يطلب نائب القبطان إضافة هذه المشاريع. أزِل التحديد عن أي مشروع تريد تخطيه، أو افتح صفًا لتغيير إعداداته. لن يتغير شيء حتى تنقر على «إضافة المشاريع».</string>
     <string name="projectsSetupBatchListLegend">المشاريع المراد إضافتها</string>
@@ -4999,6 +5019,15 @@
     <string name="projectsSetupWorkTitleClone">%2$s في نسخة مستنسخة من %1$s؟</string>
     <string name="projectsSetupWorkTitleFolder">%2$s في %1$s؟</string>
     <string name="projectsSetupWorkTitleNew">%1$s في مشروع جديد؟</string>
+    <plurals name="projectsTagCount">
+        <item quantity="zero">%1$s مشروع</item>
+        <item quantity="one">مشروع واحد</item>
+        <item quantity="two">مشروعان</item>
+        <item quantity="few">%1$s مشاريع</item>
+        <item quantity="many">%1$s مشروعًا</item>
+        <item quantity="other">%1$s مشروع</item>
+    </plurals>
+    <string name="projectsTagTitle">تظهر فقط في %1$s</string>
     <string name="projectsWorkingBranchMissing">%1$s ليس فرعًا حيث يعيش هذا المشروع، لذلك لا يمكن أن يبدأ العمل منه.</string>
     <string name="projectsWorkingBranchUpdate">يجب تحديث %2$s قبل أن يبدأ العمل الجديد من %1$s.</string>
     <plurals name="recordAgeDays">
@@ -6989,6 +7018,7 @@
     <string name="settingsPanelsKeysMove">نقل ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">فتح أو طي ·</string>
     <string name="settingsPanelsKeysOtherRail">الشريط الآخر ·</string>
+    <string name="settingsPanelsKeysProjects">المشاريع ·</string>
     <string name="settingsPanelsKeysRemove">إزالة</string>
     <string name="settingsPanelsKeysShowOrHide">إظهار أو إخفاء ·</string>
     <string name="settingsPanelsLeftBottom">الشريط الأيسر، أسفل</string>
@@ -6997,6 +7027,11 @@
     <string name="settingsPanelsMore">في صف «المزيد»</string>
     <string name="settingsPanelsNone">لا توجد لوحات</string>
     <string name="settingsPanelsNothing">لا شيء لعرضه الآن</string>
+    <string name="settingsPanelsOffIn">متوقفة في %1$s</string>
+    <string name="settingsPanelsOffInFilter">متوقفة بسبب عامل تصفية المشاريع</string>
+    <string name="settingsPanelsProjects">المشاريع</string>
+    <string name="settingsPanelsProjectsLegend">إظهار %1$s في</string>
+    <string name="settingsPanelsProjectsOf">المشاريع التي تظهر فيها %1$s</string>
     <string name="settingsPanelsReset">إعادة التعيين إلى الافتراضي</string>
     <string name="settingsPanelsResetConfirm">تأكيد إعادة التعيين</string>
     <string name="settingsPanelsRightBottom">الشريط الأيمن، أسفل</string>

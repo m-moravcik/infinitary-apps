@@ -3142,6 +3142,8 @@
     <string name="panelCommandGone">そのパネルは今ここにありません</string>
     <string name="panelCommandHidden">%1$s パネルは非表示です</string>
     <string name="panelCommandNothingToShow">%1$s に表示するものはありません</string>
+    <string name="panelCommandOffInFilter">%1$s はプロジェクトの絞り込みで非表示です</string>
+    <string name="panelCommandOffInProject">%2$s は %1$s では非表示です</string>
     <string name="panelCommandRecording">録音中です</string>
     <string name="panelCouldNotOpen">このパネルを開けませんでした。%1$s</string>
     <string name="panelExpand">%1$s を展開</string>
@@ -4205,6 +4207,19 @@
     </plurals>
     <string name="projectsMoveTitleInto">%2$s を %1$s に移動しますか？</string>
     <string name="projectsMoveTitleOwn">%1$s を単独のプロジェクトに移動しますか？</string>
+    <string name="projectsPickerAll">すべてのプロジェクト</string>
+    <string name="projectsPickerCancel">キャンセル</string>
+    <string name="projectsPickerClear">クリア</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="other">%2$s 件中 %1$s 件を選択</item>
+    </plurals>
+    <string name="projectsPickerList">プロジェクト</string>
+    <string name="projectsPickerNoMatch">一致するプロジェクトはありません</string>
+    <string name="projectsPickerNone">プロジェクトを 1 つ以上選んでください</string>
+    <string name="projectsPickerSave">保存</string>
+    <string name="projectsPickerSearch">名前またはキーで検索</string>
+    <string name="projectsPickerSelectShown">表示中をすべて選択</string>
+    <string name="projectsPickerSelected">選んだプロジェクト</string>
     <string name="projectsSetupBatchAdd">プロジェクトを追加</string>
     <string name="projectsSetupBatchLead">一等航海士がこれらのプロジェクトの追加を求めています。スキップしたいもののチェックを外すか、行を開いて設定を変更してください。「プロジェクトを追加」をクリックするまで、何も変更されません。</string>
     <string name="projectsSetupBatchListLegend">追加するプロジェクト</string>
@@ -4224,6 +4239,10 @@
     <string name="projectsSetupWorkTitleClone">%1$s のクローンで「%2$s」を始めますか？</string>
     <string name="projectsSetupWorkTitleFolder">%1$s で「%2$s」を始めますか？</string>
     <string name="projectsSetupWorkTitleNew">新しいプロジェクトで「%1$s」を始めますか？</string>
+    <plurals name="projectsTagCount">
+        <item quantity="other">%1$s 件のプロジェクト</item>
+    </plurals>
+    <string name="projectsTagTitle">%1$s でのみ表示</string>
     <string name="projectsWorkingBranchMissing">%1$s はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。</string>
     <string name="projectsWorkingBranchUpdate">新しい作業を %1$s から始める前に、%2$s を更新する必要があります。</string>
     <plurals name="recordAgeDays">
@@ -5964,6 +5983,7 @@
     <string name="settingsPanelsKeysMove">移動 ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">開く/折りたたむ ·</string>
     <string name="settingsPanelsKeysOtherRail">反対のパネル列 ·</string>
+    <string name="settingsPanelsKeysProjects">プロジェクト ·</string>
     <string name="settingsPanelsKeysRemove">削除</string>
     <string name="settingsPanelsKeysShowOrHide">表示/非表示 ·</string>
     <string name="settingsPanelsLeftBottom">左のパネル列、下</string>
@@ -5972,6 +5992,11 @@
     <string name="settingsPanelsMore">「その他」の行にあります</string>
     <string name="settingsPanelsNone">パネルなし</string>
     <string name="settingsPanelsNothing">今は表示するものがありません</string>
+    <string name="settingsPanelsOffIn">%1$s では非表示</string>
+    <string name="settingsPanelsOffInFilter">プロジェクトの絞り込みで非表示</string>
+    <string name="settingsPanelsProjects">プロジェクト</string>
+    <string name="settingsPanelsProjectsLegend">%1$s を表示するプロジェクト</string>
+    <string name="settingsPanelsProjectsOf">%1$s を表示するプロジェクト</string>
     <string name="settingsPanelsReset">初期設定に戻す</string>
     <string name="settingsPanelsResetConfirm">リセットを確定</string>
     <string name="settingsPanelsRightBottom">右のパネル列、下</string>

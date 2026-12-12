@@ -2804,6 +2804,8 @@
 "panelCommandGone" = "Son panneau n’est pas là pour l’instant";
 "panelCommandHidden" = "Le panneau %1$@ est masqué";
 "panelCommandNothingToShow" = "%1$@ n’a rien à afficher";
+"panelCommandOffInFilter" = "%1$@ est masqué par le filtre de projet";
+"panelCommandOffInProject" = "%2$@ est masqué dans %1$@";
 "panelCommandRecording" = "Un enregistrement est en cours";
 "panelCouldNotOpen" = "Ce panneau n’a pas pu être ouvert. %1$@";
 "panelExpand" = "Déplier %1$@";
@@ -3741,6 +3743,16 @@
 "projectsMoveNotNow" = "Pas maintenant";
 "projectsMoveTitleInto" = "Déplacer %2$@ dans %1$@ ?";
 "projectsMoveTitleOwn" = "Déplacer %1$@ dans un projet à part ?";
+"projectsPickerAll" = "Tous les projets";
+"projectsPickerCancel" = "Annuler";
+"projectsPickerClear" = "Effacer";
+"projectsPickerList" = "Projets";
+"projectsPickerNoMatch" = "Aucun projet ne correspond";
+"projectsPickerNone" = "Choisissez au moins un projet";
+"projectsPickerSave" = "Enregistrer";
+"projectsPickerSearch" = "Chercher par nom ou clé";
+"projectsPickerSelectShown" = "Choisir tous ceux affichés";
+"projectsPickerSelected" = "Projets choisis";
 "projectsSetupBatchAdd" = "Ajouter les projets";
 "projectsSetupBatchLead" = "Votre second demande à ajouter ces projets. Décochez ceux que vous voulez ignorer ou ouvrez une ligne pour modifier ses réglages. Rien ne change tant que vous n’avez pas cliqué sur « Ajouter les projets ».";
 "projectsSetupBatchListLegend" = "Projets à ajouter";
@@ -3757,6 +3769,7 @@
 "projectsSetupWorkTitleClone" = "%2$@ dans un clone de %1$@ ?";
 "projectsSetupWorkTitleFolder" = "%2$@ dans %1$@ ?";
 "projectsSetupWorkTitleNew" = "%1$@ dans un nouveau projet ?";
+"projectsTagTitle" = "Affiché seulement dans %1$@";
 "projectsWorkingBranchMissing" = "%1$@ n’est pas une branche là où ce projet vit, donc le travail ne peut pas en partir.";
 "projectsWorkingBranchUpdate" = "%2$@ doit être mis à jour avant qu’un nouveau travail puisse partir de %1$@.";
 "recordAgeJustNow" = "à l’instant";
@@ -5347,6 +5360,7 @@
 "settingsPanelsKeysMove" = "déplacer ·";
 "settingsPanelsKeysOpenOrCollapse" = "ouvrir ou replier ·";
 "settingsPanelsKeysOtherRail" = "autre colonne ·";
+"settingsPanelsKeysProjects" = "projets ·";
 "settingsPanelsKeysRemove" = "retirer";
 "settingsPanelsKeysShowOrHide" = "afficher ou masquer ·";
 "settingsPanelsLeftBottom" = "Colonne de gauche, bas";
@@ -5355,6 +5369,11 @@
 "settingsPanelsMore" = "Dans la ligne Plus";
 "settingsPanelsNone" = "Aucun panneau";
 "settingsPanelsNothing" = "Rien à afficher pour l’instant";
+"settingsPanelsOffIn" = "Masqué dans %1$@";
+"settingsPanelsOffInFilter" = "Masqué par le filtre de projet";
+"settingsPanelsProjects" = "Projets";
+"settingsPanelsProjectsLegend" = "Afficher %1$@ dans";
+"settingsPanelsProjectsOf" = "Projets où %1$@ s’affiche";
 "settingsPanelsReset" = "Rétablir les valeurs par défaut";
 "settingsPanelsResetConfirm" = "Confirmer la réinitialisation";
 "settingsPanelsRightBottom" = "Colonne de droite, bas";

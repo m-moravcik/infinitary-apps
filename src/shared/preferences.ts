@@ -279,6 +279,21 @@ export const DEFAULT_APPEARANCE: Appearance = {
 /** A side-panel contribution id: the key every per-panel record uses. */
 const panelIdSchema = z.string().min(1).max(64);
 
+/** The most projects one panel's list keeps; the picker is built for a hundred. */
+export const PANEL_PROJECTS_MAX = 500;
+
+/**
+ * Each panel's projects by panel id: a non-empty list of project ids. The
+ * core keeps it in a settings row of its own (`panel-projects`), and a
+ * window that controls another computer in a file of its own, so an older
+ * build never meets it (docs/saved-data-compatibility.md).
+ */
+export const panelProjectsSchema = z.record(
+  panelIdSchema,
+  z.array(z.string().min(1).max(64)).min(1).max(PANEL_PROJECTS_MAX),
+);
+export type PanelProjects = z.infer<typeof panelProjectsSchema>;
+
 /**
  * Where every panel sits, slot by slot (INF-2344): each rail's top and
  * bottom group, every panel the app knows listed once, in the order the
@@ -318,12 +333,17 @@ export type PanelArrangement = z.infer<typeof panelArrangementSchema>;
  * - `focusedProjectId`: the project the window is focused on (the top bar's
  *   project pill, docs/project-focus.md); absent means All projects. It is
  *   presentation only: no task is written to for it.
+ * - `panelProjects`: the projects a panel shows in while the window is
+ *   focused on a project (`src/shared/panelProjects.ts`); a panel with no
+ *   entry is on All projects. A set without it keeps the saved one, as for
+ *   the arrangement.
  *
  * The records added after the first default to empty or are optional so a
  * `layout` row written before them still parses (a strict object would
  * otherwise refuse it and lose the collapse choices with it). The core keeps
- * `arrangement` and `morePick` in a row of their own, so an older build,
- * which reads the `layout` row strictly, never meets them.
+ * `arrangement` and `morePick` in a row of their own, and `panelProjects` in
+ * another, so an older build, which reads the `layout` row strictly, never
+ * meets them.
  */
 export const layoutSchema = z.strictObject({
   collapsedPanels: z.record(panelIdSchema, z.boolean()),
@@ -337,6 +357,8 @@ export const layoutSchema = z.strictObject({
   morePick: panelIdSchema.optional(),
   /** The focused project's id; absent is All projects. */
   focusedProjectId: z.string().min(1).max(64).optional(),
+  /** The projects each panel shows in; a panel with no entry is on All projects. */
+  panelProjects: panelProjectsSchema.optional(),
 });
 export type Layout = z.infer<typeof layoutSchema>;
 

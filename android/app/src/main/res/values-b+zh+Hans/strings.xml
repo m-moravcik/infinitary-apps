@@ -3142,6 +3142,8 @@
     <string name="panelCommandGone">它的面板现在不在这里</string>
     <string name="panelCommandHidden">%1$s 面板已隐藏</string>
     <string name="panelCommandNothingToShow">%1$s 没有可显示的内容</string>
+    <string name="panelCommandOffInFilter">%1$s 因项目筛选已关闭</string>
+    <string name="panelCommandOffInProject">%2$s 在 %1$s 中已关闭</string>
     <string name="panelCommandRecording">正在录音</string>
     <string name="panelCouldNotOpen">无法打开这个面板。%1$s</string>
     <string name="panelExpand">展开 %1$s</string>
@@ -4205,6 +4207,19 @@
     </plurals>
     <string name="projectsMoveTitleInto">把 %2$s 移入 %1$s？</string>
     <string name="projectsMoveTitleOwn">把 %1$s 移入一个单独的项目？</string>
+    <string name="projectsPickerAll">所有项目</string>
+    <string name="projectsPickerCancel">取消</string>
+    <string name="projectsPickerClear">清除</string>
+    <plurals name="projectsPickerCount">
+        <item quantity="other">已选 %1$s/%2$s</item>
+    </plurals>
+    <string name="projectsPickerList">项目</string>
+    <string name="projectsPickerNoMatch">没有匹配的项目</string>
+    <string name="projectsPickerNone">至少选择一个项目</string>
+    <string name="projectsPickerSave">保存</string>
+    <string name="projectsPickerSearch">按名称或键搜索</string>
+    <string name="projectsPickerSelectShown">全选显示的项目</string>
+    <string name="projectsPickerSelected">选定的项目</string>
     <string name="projectsSetupBatchAdd">添加项目</string>
     <string name="projectsSetupBatchLead">你的大副请求添加以下项目。取消勾选想跳过的项目，或展开某一行修改其设置。点击“添加项目”之前，不会更改任何内容。</string>
     <string name="projectsSetupBatchListLegend">要添加的项目</string>
@@ -4224,6 +4239,10 @@
     <string name="projectsSetupWorkTitleClone">在 %1$s 的克隆中%2$s？</string>
     <string name="projectsSetupWorkTitleFolder">在 %1$s 中%2$s？</string>
     <string name="projectsSetupWorkTitleNew">在新项目中%1$s？</string>
+    <plurals name="projectsTagCount">
+        <item quantity="other">%1$s 个项目</item>
+    </plurals>
+    <string name="projectsTagTitle">仅在 %1$s 中显示</string>
     <string name="projectsWorkingBranchMissing">%1$s 不是该项目所在位置的分支，因此无法从它开始工作。</string>
     <string name="projectsWorkingBranchUpdate">必须先更新 %2$s，新工作才能从 %1$s 开始。</string>
     <plurals name="recordAgeDays">
@@ -5964,6 +5983,7 @@
     <string name="settingsPanelsKeysMove">移动 ·</string>
     <string name="settingsPanelsKeysOpenOrCollapse">展开或折叠 ·</string>
     <string name="settingsPanelsKeysOtherRail">另一侧栏 ·</string>
+    <string name="settingsPanelsKeysProjects">项目 ·</string>
     <string name="settingsPanelsKeysRemove">移除</string>
     <string name="settingsPanelsKeysShowOrHide">显示或隐藏 ·</string>
     <string name="settingsPanelsLeftBottom">左侧栏，底部</string>
@@ -5972,6 +5992,11 @@
     <string name="settingsPanelsMore">在“更多”一行中</string>
     <string name="settingsPanelsNone">没有面板</string>
     <string name="settingsPanelsNothing">目前没有可显示的内容</string>
+    <string name="settingsPanelsOffIn">在 %1$s 中关闭</string>
+    <string name="settingsPanelsOffInFilter">因项目筛选关闭</string>
+    <string name="settingsPanelsProjects">项目</string>
+    <string name="settingsPanelsProjectsLegend">在以下项目显示 %1$s</string>
+    <string name="settingsPanelsProjectsOf">显示 %1$s 的项目</string>
     <string name="settingsPanelsReset">恢复默认</string>
     <string name="settingsPanelsResetConfirm">确认重置</string>
     <string name="settingsPanelsRightBottom">右侧栏，底部</string>
