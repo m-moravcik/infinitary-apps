@@ -222,28 +222,30 @@ export function startHomeForges(options: {
    */
   const accountSigning = (location: ForgeLocation, forgeHost: string) => {
     let used: string | undefined;
+    let usedId: string | undefined;
     let bound: string | undefined;
     const now = () =>
       accountChoice.accountFor(forgeHost, location.owner, location.name, location.account ?? null);
-    // The login the host verified for an account: what a held write is approved under.
+    // The host's own number for an account (its login where the host gave none): what a held
+    // write is approved under, so a rename or a changed default never carries it to another person.
     const identity = (account: string | undefined) =>
-      forgeSignIns
-        .accountsOn(forgeHost)
-        .find((row) => row.account === account)
-        ?.login?.toLowerCase() ?? ".";
+      forgeSignIns.accountsOn(forgeHost).find((row) => row.account === account)?.id ?? ".";
     return {
       token: () => {
-        used = now();
-        if (bound !== undefined && identity(used) !== bound)
+        const resolved = now();
+        const who = identity(resolved);
+        if (bound !== undefined && who !== bound)
           throw new ForgeError(
             "refused",
             // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
             "the account that signs it changed since it was asked, so it was not sent",
             true,
           );
-        return forgeSignIns.token(forgeHost, used);
+        used = resolved;
+        usedId = who === "." ? undefined : who;
+        return forgeSignIns.token(forgeHost, resolved, usedId);
       },
-      rejected: () => forgeSignIns.rejected(forgeHost, used),
+      rejected: () => forgeSignIns.rejected(forgeHost, used, usedId),
       actor: () => identity(now()),
       bindActor: (actor: string) => {
         bound = actor;
@@ -503,12 +505,18 @@ export function startHomeForges(options: {
           forgeSignIns.knownHosts().find((entry) => entry.host === forgeHost)?.kind,
         ) ??
         "github";
-      return kindForges[kind]({
+      // An integration connection names one account: where that account is no longer here no
+      // other serves it, and its own token is the only one this forge will send.
+      if (account && !forgeSignIns.accountsOn(forgeHost).some((row) => row.id === account))
+        throw new Error("This account is no longer signed in.");
+      const forge = kindForges[kind]({
         kind,
         host: forgeHost,
         dir: "",
         ...(account ? { account } : {}),
       });
+      if (account) forge.bindActor?.(account);
+      return forge;
     },
     access,
     changes,

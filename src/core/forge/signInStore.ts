@@ -43,6 +43,13 @@ export type ForgeSignInRecord = {
   program?: string;
   /** The host's own number for the person who signed in: an account's id, which a renamed login keeps. */
   userId?: string;
+  /**
+   * Which integration connection this sign-in is (docs/forge.md, "Several accounts on one
+   * host"): `.` is the host's original connection id, which stays with the person it was first
+   * made for through every change of default; `account` is one made from the host's number.
+   * Absent reads as `.` for the default and `account` for any other.
+   */
+  connection?: "." | "account";
   /** GitHub CLI's account for this sign-in, by login, when it was named or added; absent asks GitHub CLI's active one. */
   cliUser?: string;
 };
@@ -153,6 +160,8 @@ export class ForgeSignInStore {
       if (!kept || !isAccountId(kept))
         throw new Error(`The default account on ${host} has no id to keep it under.`);
     }
+    this.stamp(host, outgoing, undefined, ".");
+    this.stamp(host, incoming, account, "account");
     const hostDir = this.dirFor(host);
     const there = this.dirFor(host, account);
     const holding = join(hostDir, SWAP_HOLDING);
@@ -183,6 +192,7 @@ export class ForgeSignInStore {
     const incoming = this.read(host, account);
     if (!incoming || incoming === "unreadable")
       throw new Error(`No readable account ${account} on ${host}.`);
+    this.stamp(host, incoming, account, "account");
     const hostDir = this.dirFor(host);
     const there = this.dirFor(host, account);
     const holding = join(hostDir, SWAP_HOLDING);
@@ -197,6 +207,17 @@ export class ForgeSignInStore {
       ]),
     ];
     this.swap(host, steps, [holding], [there]);
+  }
+
+  /** Fixes which connection a sign-in is before a swap changes its place, so its grants never follow the place. */
+  private stamp(
+    host: string,
+    record: ForgeSignInRecord | "unreadable" | undefined,
+    account: string | undefined,
+    connection: "." | "account",
+  ): void {
+    if (!record || record === "unreadable" || record.connection) return;
+    this.write(host, { ...record, connection }, account);
   }
 
   /** The sign-in and identity files a folder holds now. */
@@ -215,20 +236,26 @@ export class ForgeSignInStore {
     mkdirSync(hostDir, { recursive: true, mode: 0o700 });
     mkdirSync(join(hostDir, SWAP_HOLDING), { recursive: true, mode: 0o700 });
     const journal = join(hostDir, SWAP_JOURNAL);
-    const temp = `${journal}.${process.pid}.tmp`;
-    writeFileSync(temp, JSON.stringify({ steps, drop, cleanup }), { mode: 0o600 });
-    renameSync(temp, journal);
-    const done: [string, string][] = [];
+    // `done` counts the steps whose move is on disk, so a restart never replays one that already ran.
+    const write = (done: number) => {
+      const temp = `${journal}.${process.pid}.tmp`;
+      writeFileSync(temp, JSON.stringify({ steps, drop, cleanup, done }), { mode: 0o600 });
+      renameSync(temp, journal);
+    };
+    write(0);
+    const moved: [string, string][] = [];
     try {
-      for (const [from, to] of steps) {
-        if (!existsSync(from)) continue;
-        mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
-        renameSync(from, to);
-        done.push([to, from]);
-      }
+      steps.forEach(([from, to], index) => {
+        if (existsSync(from)) {
+          mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+          renameSync(from, to);
+          moved.push([to, from]);
+        }
+        write(index + 1);
+      });
     } catch (caught) {
       try {
-        for (const [now, was] of done.reverse()) renameSync(now, was);
+        for (const [now, was] of moved.reverse()) renameSync(now, was);
         rmSync(journal, { force: true });
         rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });
       } catch {
@@ -252,7 +279,7 @@ export class ForgeSignInStore {
     const hostDir = this.dirFor(host);
     const journal = join(hostDir, SWAP_JOURNAL);
     if (!existsSync(journal)) return;
-    let plan: { steps?: unknown; drop?: unknown; cleanup?: unknown };
+    let plan: { steps?: unknown; drop?: unknown; cleanup?: unknown; done?: unknown };
     try {
       plan = JSON.parse(readFileSync(journal, "utf8"));
     } catch {
@@ -269,7 +296,10 @@ export class ForgeSignInStore {
       );
     // A journal naming a path outside the host's folder is not ours: it is left alone.
     if (!pairs.every(([from, to]) => inside(from) && inside(to))) return;
-    for (const [from, to] of pairs) {
+    // Only the step after the last one counted can be half done; an earlier one is never replayed,
+    // whatever its source holds now (a promoted file may sit where an earlier step took one from).
+    const done = typeof plan.done === "number" && plan.done >= 0 ? Math.floor(plan.done) : 0;
+    for (const [from, to] of pairs.slice(done)) {
       if (!existsSync(from)) continue;
       // A target already holding a file means the move happened some other way: never overwrite it.
       if (existsSync(to)) return;
@@ -352,6 +382,9 @@ export class ForgeSignInStore {
           : [],
         login: typeof parsed.login === "string" ? parsed.login : null,
         ...(typeof parsed.userId === "string" && parsed.userId ? { userId: parsed.userId } : {}),
+        ...(parsed.connection === "." || parsed.connection === "account"
+          ? { connection: parsed.connection }
+          : {}),
         createdAt: typeof parsed.createdAt === "number" ? parsed.createdAt : 0,
         ...(typeof parsed.refreshToken === "string" && parsed.refreshToken
           ? { refreshToken: parsed.refreshToken }

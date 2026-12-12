@@ -365,9 +365,7 @@ export class ForgeSignIns {
               identityRevision: commitIdentityRevision(record),
             }
           : {}),
-        ...(record && record !== "unreadable" && accountIdOf(record)
-          ? { id: accountIdOf(record) as string }
-          : {}),
+        ...(record && record !== "unreadable" && record.userId ? { id: record.userId } : {}),
         projects: account ? 0 : this.options.projectsOn(host),
         since: record && record !== "unreadable" ? record.createdAt : 0,
         ...(record && record !== "unreadable" && record.applicationId
@@ -475,9 +473,12 @@ export class ForgeSignIns {
    * first, each by its login (the default's login may be null until the
    * host has answered once). A host with none gives none.
    */
-  accountsOn(
-    host: string,
-  ): { account: string | undefined; login: string | null; id: string | null }[] {
+  accountsOn(host: string): {
+    account: string | undefined;
+    login: string | null;
+    id: string | null;
+    connection?: "." | "account";
+  }[] {
     if (!this.isSignedIn(host)) return [];
     const accounts = [undefined, ...this.options.store.accounts(host)];
     return accounts.map((account) => {
@@ -486,10 +487,12 @@ export class ForgeSignIns {
       return {
         account,
         login,
-        id:
-          record && record !== "unreadable"
-            ? (record.userId ?? login?.toLowerCase() ?? null)
-            : (login?.toLowerCase() ?? null),
+        // Only the host's own number is an account's durable name: a sign-in it has not yet
+        // identified (a shipped one, until its first health read) is not offered for a pick.
+        id: record && record !== "unreadable" ? (record.userId ?? null) : null,
+        ...(record && record !== "unreadable" && record.connection
+          ? { connection: record.connection }
+          : {}),
       };
     });
   }
@@ -554,15 +557,21 @@ export class ForgeSignIns {
    * The sign-in a forge sends with a request. Read at call time, never kept
    * in memory; a short-lived one about to run out is renewed first.
    */
-  async token(host: string, account?: string): Promise<string | undefined> {
+  async token(host: string, account?: string, expect?: string): Promise<string | undefined> {
+    // `expect` is the account id a caller approved: a slot that now holds another person (the
+    // default was swapped, a renewal ran meanwhile) answers nothing rather than their token.
+    const same = (record: ForgeSignInRecord | undefined) =>
+      expect === undefined || (!!record && accountIdOf(record) === expect);
     const record = this.usable(host, account);
+    if (!same(record)) return undefined;
     if (record?.way === "cli") {
       const asked = await this.askCli(host, record, false, account);
-      return "token" in asked ? asked.token : undefined;
+      return "token" in asked && same(this.usable(host, account)) ? asked.token : undefined;
     }
     if (!record || !this.expiring(record)) return record?.token;
     await this.renew(host, record, account);
-    return this.usable(host, account)?.token;
+    const renewed = this.usable(host, account);
+    return same(renewed) ? renewed?.token : undefined;
   }
 
   /**
@@ -956,7 +965,12 @@ export class ForgeSignIns {
    * its own - the health read asks the host again, and its answer is what
    * the row and the card follow.
    */
-  rejected(host: string, account?: string): void {
+  rejected(host: string, account?: string, expect?: string): void {
+    // A refusal of a person's token says nothing of whoever holds the slot now.
+    if (expect !== undefined) {
+      const record = this.options.store.read(host, account);
+      if (record === undefined || record === "unreadable" || accountIdOf(record) !== expect) return;
+    }
     this.cliTokens.delete(slot(host, account));
     void this.checkHost(host, account);
   }

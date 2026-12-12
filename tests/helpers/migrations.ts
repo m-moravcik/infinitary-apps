@@ -217,7 +217,7 @@ export const REVERSE_PROJECT_CONTRIBUTOR_DISCLOSURE = `${REVERSE_PROJECT_FILE_SE
 /** A batched project's batch gap (docs/forge.md, "The batch gap"), undone after the later disclosure line. */
 export const REVERSE_PROJECT_BATCH_GAP = `${REVERSE_PROJECT_CONTRIBUTOR_DISCLOSURE}ALTER TABLE repos DROP COLUMN batch_gap_minutes;\n`;
 /** The no-checks record, undone after the later batch gap. */
-export const REVERSE_PROJECT_NO_CHECKS = `${REVERSE_PROJECT_BATCH_GAP}ALTER TABLE repos DROP COLUMN no_checks_json;\n`;
+export const REVERSE_PROJECT_NO_CHECKS = `${REVERSE_PROJECT_BATCH_GAP}ALTER TABLE repos DROP COLUMN forge_account; ALTER TABLE repos DROP COLUMN no_checks_json;\n`;
 /** Which project each repository belongs to (INF-4220), undone after the later no-checks column and before any older project column. */
 export const REVERSE_PROJECT_MEMBERSHIP = `${REVERSE_PROJECT_NO_CHECKS}DROP INDEX repos_project; ALTER TABLE repos DROP COLUMN project_id;\n`;
 /** A project's batch of its own, undone, after the later project columns. */

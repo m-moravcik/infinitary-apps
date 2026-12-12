@@ -249,18 +249,34 @@ describe("two GitHub Enterprise accounts at the home", () => {
       host: { kind: "github" as const, name: "code.example.test" },
     });
     const forge = forges.forgeFor(onHost(registered), ctx.paths.fleetDir);
-    expect(forge.actor?.()).toBe("pexelo-sk");
+    expect(forge.actor?.()).toBe("2");
     await forge.api?.call("GET", "/repos/octo-org/app");
     expect(signedAs).toEqual(["pexelo-sk"]);
 
     // A write approved as pexelo-sk is sent only as that identity: once the
     // default is another account's, the bound send refuses before anything leaves.
-    forge.bindActor?.("pexelo-sk");
+    forge.bindActor?.("2");
     ctx.repos.configure(repo.id, { forgeAccount: "1" });
     const after = forges.forgeFor(onHost(ctx.repos.get(repo.id) ?? registered), ctx.paths.fleetDir);
-    expect(after.actor?.()).toBe("michal");
-    after.bindActor?.("pexelo-sk");
+    expect(after.actor?.()).toBe("1");
+    after.bindActor?.("2");
     await expect(after.api?.call("GET", "/repos/octo-org/app")).rejects.toThrow(/changed/);
     expect(signedAs).toEqual(["pexelo-sk"]);
+
+    // A default swapped after the approval, with no pick on the repository, is caught at the
+    // token itself: the slot now holds another person, whose token is never sent.
+    ctx.repos.configure(repo.id, { forgeAccount: null });
+    const held = forges.forgeFor(onHost(ctx.repos.get(repo.id) ?? registered), ctx.paths.fleetDir);
+    expect(held.actor?.()).toBe("1");
+    held.bindActor?.("1");
+    forges.signIns.makeDefault("code.example.test", "2");
+    await expect(held.api?.call("GET", "/repos/octo-org/app")).rejects.toThrow(/changed/);
+    expect(signedAs).toEqual(["pexelo-sk"]);
+
+    // An integration connection names its account: one no longer signed in is refused, never
+    // answered by whichever account the chooser would fall back to.
+    expect(() => forges.accountForge("code.example.test", "999")).toThrow(/no longer signed in/);
+    const named = forges.accountForge("code.example.test", "2");
+    expect(named.actor?.()).toBe("2");
   });
 });

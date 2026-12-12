@@ -351,12 +351,30 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
     typeof value === "object" &&
     "signIns" in value &&
     Array.isArray(value.signIns)
-  )
+  ) {
+    // Every field of the several-accounts change is left out for a view that does not list it:
+    // the extra rows, each row's `id`, and the repositories' accounts.
+    const { repoAccounts: _repoAccounts, ...rest } = value as Record<string, unknown>;
     return lookFor(
       channel,
-      { ...value, signIns: value.signIns.filter((row) => !("account" in row)) },
+      {
+        ...rest,
+        signIns: value.signIns
+          .filter((row) => !("account" in row))
+          .map((row) => without(row, ["id"])),
+      },
       unread.filter((field) => field !== "account"),
     );
+  }
+  if (
+    unread.includes("account") &&
+    ["inf:forges:projects", "inf:forges:projects-listed"].includes(channel)
+  ) {
+    const strip = (project: unknown) => without(project, ["account"]);
+    if (Array.isArray(value)) return value.map(strip);
+    if ("projects" in value && Array.isArray(value.projects))
+      return { ...value, projects: value.projects.map(strip) };
+  }
   if (
     unread.includes("commitIdentity") &&
     ["inf:forges", "inf:forges:list", "inf:forges:cancel", "inf:forges:sign-out"].includes(

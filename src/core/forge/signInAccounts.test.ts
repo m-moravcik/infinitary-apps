@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import type { ForgesView } from "@shared/forges";
 import { describe, expect, it } from "vitest";
@@ -131,6 +139,20 @@ describe("several accounts on one host", () => {
     expect(signIns.accountsOn("github.com")).toHaveLength(1);
   });
 
+  it("fixes which connection each sign-in is before a swap, so it follows the person", async () => {
+    const { store, signIns, signInAs } = setup();
+    await signInAs("tok_alice", false);
+    await signInAs("tok_bob", true);
+    signIns.makeDefault("github.com", "bob");
+    expect(
+      signIns.accountsOn("github.com").map((a) => [a.login?.toLowerCase(), a.connection]),
+    ).toEqual([
+      ["bob", "account"],
+      ["alice", "."],
+    ]);
+    expect(store.read("github.com", "alice")).toMatchObject({ connection: "." });
+  });
+
   it("signing out one account leaves the other signed in", async () => {
     const { signIns, signInAs } = setup();
     await signInAs("tok_alice", false);
@@ -144,7 +166,8 @@ describe("several accounts on one host", () => {
     const { store, signIns } = setup();
     store.write("github.com", { token: "tok_alice", scopes: [], login: "alice", createdAt: 5 });
     expect(signIns.accountsOn("github.com")).toEqual([
-      { account: undefined, login: "alice", id: "alice" },
+      // A sign-in shipped before the host's number was kept has none yet, so no durable pick names it.
+      { account: undefined, login: "alice", id: null },
     ]);
     expect(readFileSync(join(store.dirFor("github.com"), "sign-in.json"), "utf8")).toContain(
       "tok_alice",
@@ -396,5 +419,39 @@ describe("a swap a stop interrupted", () => {
     });
     expect(existsSync(join(host, "swap.journal"))).toBe(false);
     expect(existsSync(holding)).toBe(false);
+  });
+
+  it("never replays a finished step, so a stop after a default's sign-out keeps its replacement", () => {
+    const root = join(scratchDir("infinitary-swap-done-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write("github.com", record("tok_alice", "alice", "100"));
+    store.write("github.com", record("tok_bob", "bob", "200"), "200");
+    const host = store.dirFor("github.com");
+    const holding = join(host, "accounts.swap");
+    const there = store.dirFor("github.com", "200");
+    const steps = [
+      [join(host, "sign-in.json"), join(holding, "sign-in.json")],
+      [join(there, "sign-in.json"), join(host, "sign-in.json")],
+    ];
+    // Both moves ran and the holding folder was dropped; the stop came before the journal went.
+    writeFileSync(
+      join(host, "swap.journal"),
+      JSON.stringify({ steps, drop: [holding], cleanup: [there], done: steps.length }),
+    );
+    renameSync(join(host, "sign-in.json"), join(host, "kept-elsewhere.json"));
+    renameSync(join(there, "sign-in.json"), join(host, "sign-in.json"));
+    rmSync(join(host, "kept-elsewhere.json"));
+
+    new ForgeSignInStore(root).recoverAll();
+
+    expect(store.read("github.com")).toMatchObject({ token: "tok_bob" });
+    expect(existsSync(join(host, "swap.journal"))).toBe(false);
   });
 });

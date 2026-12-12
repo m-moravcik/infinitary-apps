@@ -73,9 +73,12 @@ export type GithubIntegrationOptions = {
     checkNow: (host: string, account?: string) => Promise<void>;
     signOut: (host: string, account?: string) => void;
     /** The accounts signed in on the host, the default first: each one's folder, login and id there. */
-    accountsOn?: (
-      host: string,
-    ) => { account: string | undefined; login: string | null; id: string | null }[];
+    accountsOn?: (host: string) => {
+      account: string | undefined;
+      login: string | null;
+      id: string | null;
+      connection?: "." | "account";
+    }[];
     /** Whether the host's sign-in file is here, without reading its token. */
     present?: (host: string) => boolean;
   };
@@ -195,26 +198,25 @@ export function githubIntegration(
       : [];
   const readForLook = api?.runEvents ? options.gateway.readForLook : undefined;
   const moved: MovedRepositories = new Map();
-  // Each account beyond the host's default is its own connection (docs/forge.md, "Several accounts on one host").
-  const extras = () =>
-    (options.signIns.accountsOn?.(host) ?? []).flatMap((entry) =>
-      entry.account !== undefined && entry.id
-        ? [
-            {
-              connectionId: accountConnectionId(kind, id, entry.id),
-              account: entry.account,
-              accountId: entry.id,
-              login: entry.login,
-            },
-          ]
-        : [],
-    );
-  /** The folder and id of the account a connection id names; the default is neither. */
+  // Each account is its own connection (docs/forge.md, "Several accounts on one host"). The
+  // host's original id stays with the person it was first made for, wherever they sit in the
+  // host's order; any other account's id is made from the host's number.
+  const entries = () =>
+    (options.signIns.accountsOn?.(host) ?? []).flatMap((entry) => {
+      const original =
+        (entry.connection ?? (entry.account === undefined ? "." : "account")) === ".";
+      if (original) return [{ ...entry, connectionId: id }];
+      return entry.id ? [{ ...entry, connectionId: accountConnectionId(kind, id, entry.id) }] : [];
+    });
+  /** The folder and id of the account a connection id names. */
   const accountOf = (connectionId: string) => {
-    if (connectionId === id) return {};
-    const found = extras().find((entry) => entry.connectionId === connectionId);
-    if (!found) throw new Error("This account is no longer signed in.");
-    return { account: found.account, accountId: found.accountId };
+    const found = entries().find((entry) => entry.connectionId === connectionId);
+    if (!found) {
+      // A host with one sign-in not yet listed by account is the original connection.
+      if (connectionId === id) return {};
+      throw new Error("This account is no longer signed in.");
+    }
+    return { account: found.account, accountId: found.id ?? undefined };
   };
   return {
     kind: "github",
@@ -234,12 +236,12 @@ export function githubIntegration(
           },
         ];
       };
-      return [
-        ...row(id, undefined),
-        ...extras().flatMap(({ connectionId, account, login }) =>
-          row(connectionId, account, login ? `${name} (${login})` : undefined),
-        ),
-      ];
+      const listed = entries();
+      // Nobody listed (a host the accounts read does not know): the one sign-in is the original connection.
+      if (listed.length === 0) return row(id, undefined);
+      return listed.flatMap(({ connectionId, account, login }) =>
+        row(connectionId, account, connectionId !== id && login ? `${name} (${login})` : undefined),
+      );
     },
     ...(readForLook
       ? {

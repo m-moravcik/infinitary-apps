@@ -96,8 +96,12 @@ export function createAccountChoice(options: {
   const accountFor: AccountChoice["accountFor"] = (host, owner, name, pick) => {
     const accounts = options.signIns.accountsOn(host);
     if (accounts.length < 2) return undefined;
-    const chosen = pick === undefined ? (repoAt(host, owner, name)?.forgeAccount ?? null) : pick;
-    return chooseAccount(accounts, owner, chosen, organizationsOf(host));
+    // A repository is signed as one account whichever of its addresses asks: the owner that
+    // counts is its origin's, never its fork's or upstream's.
+    const repo = pick === undefined ? repoAt(host, owner, name) : undefined;
+    const chosen = pick === undefined ? (repo?.forgeAccount ?? null) : pick;
+    const originOwner = repo ? forgeOf(repo.origin).owner : undefined;
+    return chooseAccount(accounts, originOwner ?? owner, chosen, organizationsOf(host));
   };
 
   return {
@@ -121,6 +125,10 @@ export function createAccountChoice(options: {
               const logins = (await options.organizations(host, account)).map((name) =>
                 name.toLowerCase(),
               );
+              // The slot may hold another person by now (the default was swapped meanwhile):
+              // an answer read as one account is never kept for the other.
+              const still = options.signIns.accountsOn(host).find((a) => a.account === account);
+              if (still?.id !== who) continue;
               kept.set(id, { logins, at: now() });
               if (JSON.stringify(logins) !== JSON.stringify(earlier?.logins)) changed = true;
             } catch {

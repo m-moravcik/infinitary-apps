@@ -832,7 +832,7 @@ export class GithubGatewayService {
       // it, and an ask kept before accounts were named has no identity to
       // hold it to. The forge then signs this send only as that account.
       if (target.forge.actor) {
-        if (ask.actor === undefined || ask.actor !== target.forge.actor()) {
+        if (ask.actor === undefined || ask.actor === "." || ask.actor !== target.forge.actor()) {
           return done({
             kind: "refused",
             // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome

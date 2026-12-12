@@ -91,6 +91,44 @@ describe("the account an organization's repository uses", () => {
     expect(choice.routes("github.com").get("acme/app")).toBe("200");
   });
 
+  it("signs a repository without a pick as its origin's owner, never its fork's", () => {
+    const owned = {
+      origin: "https://github.com/bob/app.git",
+      host: { kind: "github", name: "github.com" },
+      contribution: {
+        upstream: { origin: "https://github.com/bob/app.git" },
+        fork: { origin: "https://github.com/alice/app.git" },
+      },
+    };
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => [owned as never],
+      organizations: async () => [],
+    });
+    // alice (the default) owns the fork; bob owns the project, so bob serves every address.
+    expect(choice.accountFor("github.com", "alice", "app")).toBe("200");
+    expect(choice.routes("github.com").get("alice/app")).toBe("200");
+  });
+
+  it("never keeps an answer read for one account under the person who took its slot", async () => {
+    const bob = ACCOUNTS[1] as (typeof ACCOUNTS)[number];
+    let second = bob;
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => [ACCOUNTS[0] as (typeof ACCOUNTS)[number], second] },
+      repos: () => [REPO as never],
+      organizations: async (_host, account) => {
+        // The second slot changes hands while its organizations are being read.
+        if (account === "200") second = { account: "200", login: "carol", id: "300" };
+        return account === "200" ? ["acme"] : [];
+      },
+    });
+    await choice.refresh();
+    second = bob;
+    await choice.refresh();
+    // The first read belonged to carol: bob's own answer (none) is what counts.
+    expect(choice.accountFor("github.com", "acme", "app", null)).toBeUndefined();
+  });
+
   it("gives an address held by two repositories the first one's pick, in every path", () => {
     const first = { ...REPO, forgeAccount: "200" };
     const second = { ...REPO, forgeAccount: "100" };
