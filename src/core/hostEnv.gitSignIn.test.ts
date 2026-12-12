@@ -108,7 +108,14 @@ function setup(signedIn: boolean, port: number) {
   return { home, globalConfig };
 }
 
-function lsRemote(port: number, globalConfig: string, home: string, path = "o/r", cwd = home) {
+function lsRemote(
+  port: number,
+  globalConfig: string,
+  home: string,
+  path = "o/r",
+  cwd = home,
+  extraEnv: Record<string, string> = {},
+) {
   return new Promise<{ code: number | null; stderr: string }>((resolve) => {
     const child = execFile(
       "git",
@@ -120,6 +127,7 @@ function lsRemote(port: number, globalConfig: string, home: string, path = "o/r"
           GIT_CONFIG_GLOBAL: globalConfig,
           GIT_CONFIG_NOSYSTEM: "1",
           GIT_SSL_NO_VERIFY: "1",
+          ...extraEnv,
         }),
         timeout: 20_000,
       },
@@ -683,6 +691,48 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       expect(await run(dir, "fetch", "--quiet", "origin"), `fetch ${path}`).toBe(0);
     }
     expect([...new Set(writers)]).toEqual(["alice", "pexelo-sk"]);
+  }, 20_000);
+
+  // INA-3: the person's number an operation names is checked against the record the credential is
+  // read from, so a default that is not that person never answers for them.
+  it("answers an operation that names a person only from the record that holds that person", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const name = "127.0.0.1";
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write(name, record("gho_alice", "alice", "100"));
+    store.write(name, record("gho_pexelo", "pexelo-sk", "200"), "200");
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    const passwordsAs = async (account: string) => {
+      host.auths.length = 0;
+      await lsRemote(host.port, globalConfig, home, "acme/tool", home, {
+        INFINITARY_GIT_ACCOUNT: account,
+      });
+      return host.auths.map((auth) => auth.split(":")[1]);
+    };
+    expect(await passwordsAs("100")).toEqual(["gho_alice"]);
+    expect(await passwordsAs("200")).toEqual(["gho_pexelo"]);
+    expect(await passwordsAs(".")).toEqual(["gho_alice"]);
+    // A person no record here holds is answered by no one, never by the default.
+    expect(await passwordsAs("300")).toEqual([]);
+    // Nor is the default's record taken for a person whose number it does not carry.
+    writeFileSync(
+      join(store.root, name, "sign-in.json"),
+      `${JSON.stringify(record("gho_other", "alice", "999"))}\n`,
+    );
+    expect(await passwordsAs("100")).toEqual([]);
   }, 20_000);
 
   // INA-3: a start that fetches an approved version is refused as the account its fetch ran as.
