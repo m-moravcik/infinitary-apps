@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "several-accounts-per-host",
+      "kind": "feature",
+      "title": "Use several GitHub accounts on one computer",
+      "body": "Settings > Integrations now lets you add another GitHub account beside the first, with a code or through GitHub CLI, make any of them the default, sign one out, and give each its own commit name. Each project uses the account whose login owns its repository, or the account that belongs to its organization, and Settings > Projects can pin one account to a project. Git, pull requests and commits for that project then use that account. With one account nothing changes.",
+      "area": "projects",
+      "noPicture": "The new rows and the account choice appear only once a second account is added, and no picture of that was taken.",
+      "docsSite": [
+        "projects"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

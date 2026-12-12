@@ -90,3 +90,9 @@ Their rows use the same health, action switches and menu as GitHub, with two act
 The GitLab and GitHub Enterprise chips remain available to add another server; GitLab's public chip and server chip never duplicate the same label.
 The browser/application guide and both key forms described in `components/projects/ForgeRow` render here, under the row signing in again or under the chips for a new host.
 Projects keeps none of them.
+
+### Several accounts on one host
+
+A host with a second account keeps one row; the other accounts sit in a quiet aside under it (`ForgeAccounts`), one line each: the login, a Default tag or Make default and Sign out buttons, and a commit name disclosure.
+Add another account, and the same line through GitHub CLI where it is found, close the aside.
+A host with one account shows only the add line, and Settings -> Projects shows the "{host} account" select on a project's page only when its host has two or more accounts.

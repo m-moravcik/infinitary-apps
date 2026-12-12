@@ -297,6 +297,26 @@ A person with two GitHub accounts often reaches one through an alias in their SS
   The stamp travels with the project, so a task on another computer works on the same forge whatever that computer's SSH config says.
   That computer's git still reaches the alias through its own SSH config, as it does for any ssh address.
 
+## Several accounts on one host
+
+A person may keep more than one sign-in on a host (a personal GitHub account and an organization's), each its own account on this computer.
+The first account stays the host's default, in `forges/<host>/sign-in.json` as before, so an older build reads it untouched; each other account lives in `forges/<host>/accounts/<id>/` with its own `sign-in.json` and `commit-identity.json`.
+An account's id is its lower-case login (`isAccountId`), which names its folder and never a path.
+`ForgeSignInStore` is the only writer (`dirFor`, `accounts`, `makeDefault`, `routes`, `setRoutes`).
+A sign-in whose login is already kept renews that account; a new login added with `add` becomes another account; without `add` it replaces the default.
+Signing out the default promotes the oldest account that remains, with its commit identity.
+
+- **Which account serves a repository** (`chooseAccount`, `createAccountChoice`): the repository's own pick (`repos.forge_account`, Settings -> Projects, or `app_change`'s `forgeAccount`), else the account whose login is the repository's owner, else the one account that belongs to the owning organization (`GET /user/orgs`, kept 15 minutes), else the default.
+  Two accounts that both belong to the organization choose nothing, so the default serves it.
+  The answer is a synchronous read, so every caller (the GitHub and GitLab forges, the gateway, `homeCrew`'s commit identity, `commitName`) calls `ForgeSignIns.accountFor(host, owner, name)`.
+- **Health and renewal** run per account; a view row for another account carries `account`, the default first.
+- **Git** (`resources/git-askpass`): a host with two or more accounts also sets `credential.https://<host>.useHttpPath=true` (`GitSignInEnv.pathHosts`), so the helper learns the repository path and answers with a pick in the host's `routes` file (`owner/name<TAB>account`, `.` for the default), else the account named like the owner, else the default.
+  A host with one account sets nothing new.
+- **Settings**: Integrations lists the extra accounts under the host's row with Make default, Sign out and a commit name; Projects shows "{host} account" only when the host has two or more accounts.
+  `inf:forges:account` carries the add, default, sign-out and commit-name orders; an older view never reads an account row (`forge-accounts` contract change).
+- **Integrations**: the host stays one connection (`forgeIntegrationId`); its other accounts live under it.
+- **Not yet**: a computer that runs work keeps one account per host.
+
 ## GitHub CLI's sign-in
 
 Some organizations do not approve third-party OAuth apps such as Infinitary, and GitHub then hides their private repositories from the app's own sign-in.

@@ -458,6 +458,14 @@ A working branch a repository's own settings file sets lays over the column and 
 Dropping the column reverses it.
 An older build refuses the profile on its migration history ("Before services start").
 
+## Several accounts on one host
+
+`repos.forge_account` stores the login of the account a project's host sees; null on every existing project, which follows the repository's owner (`docs/forge.md`, "Several accounts on one host").
+`RepoRegistry` is the only writer; Settings and `app_change` write it through the project's settings patch.
+The sign-in store keeps the first account where it always was, in `forges/<host>/sign-in.json`, and another account in `forges/<host>/accounts/<login>/` with a `routes` file beside the default; `ForgeSignInStore` is the only writer.
+Sign-in format revision stays 1, because an older build reads the default account untouched and never lists the others.
+Dropping the column reverses the migration; an older build refuses the profile on its migration history ("Before services start").
+
 ## A task's conversations
 
 `task_execution.conversations_json` keeps a task's conversations once its approved builder rested: the builder's and the newest repair's resume token, level and version, which one worked last and what the next open is for (`ConversationLane`, `docs/forge.md` "A repair of an approved change").

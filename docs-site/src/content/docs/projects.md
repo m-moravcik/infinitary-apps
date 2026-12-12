@@ -62,6 +62,12 @@ A Bitbucket project can also choose batched pull requests, and its merges follow
 On a Bitbucket project your crew can also read the project's pipelines and a step's log, put a release file in its Downloads, and wake on new comments on its pull request, as on GitHub and GitLab; Bitbucket offers no download of a pipeline's artifacts.
 Your sign-in stays on this computer.
 
+If you work with more than one GitHub account, such as a personal one and one for an organization, add the second in **Settings → Integrations** with **Add another account**, with a code or through GitHub CLI.
+Each project uses the account whose login owns its repository, or the one account that belongs to its organization, and otherwise your first account.
+When two or more accounts are signed in, a project's settings show an account choice, where you can pin one account to that project.
+Git, pull requests and the commit name for that project then use that account.
+In **Settings → Integrations** you can make another account the default, sign one out, or give it its own commit name.
+
 If a sign-in stops working, a card asks you to sign in again.
 Work that needs it waits until you do.
 
