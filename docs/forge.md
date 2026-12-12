@@ -300,7 +300,7 @@ A person with two GitHub accounts often reaches one through an alias in their SS
 ## Several accounts on one host
 
 A person may keep more than one sign-in on a host (a personal GitHub account and an organization's), each its own account on this computer.
-The first account stays the host's default, in `forges/<host>/sign-in.json` as before; each other account lives in `forges/<host>/accounts/<id>/` with its own `sign-in.json` and `commit-identity.json`.
+The host's default account is the one in `forges/<host>/sign-in.json`, the first sign-in until Make default or a sign-out of the default swaps another into that place; each other account lives in `forges/<host>/accounts/<id>/` with its own `sign-in.json` and `commit-identity.json`.
 An account's id is the number the host gave its user (`userId`, from `GET /user`) and names its folder at creation; a saved pick is always that number, so a renamed login keeps it.
 A sign-in kept before the number was known sits in a folder named by its lower-case login (`accountIdOf`); it is never offered as a pick until the host has told its number.
 `ForgeSignInStore` (`signInStore.ts`) is the only writer.
@@ -315,7 +315,8 @@ An account asked of GitHub CLI by name keeps its login as `cliUser`, so it is as
   A chooser's answer of "no account" means the default and is never reselected.
   The repository's own pick rides its `ForgeLocation` (`account`), so the forge, its token and a refusal of it name one account; `Forge.actor` names it for a held write.
 - **A held write** records its `actor` (the account's number, never `.`) and is sent only as that account; a changed account refuses it.
-- **Health and renewal** run per account, each with its own card; another account's health never raises the host's card or wakes work held on the default, and a renewal resumes only the work its repositories served.
+- **Health and renewal** run per account, each with its own card; a card for an API refusal names the account that failed and opens that account's sign-in, and a renewal resumes only the work its repositories served.
+  A task start that Git refuses is held behind the host's sign-in (`forge-sign-in:<host>`, a host-level card), because Git's credential prompt names no account.
 - **Git** (`resources/git-askpass`): a host with two or more accounts also sets `credential.https://<host>.useHttpPath=true` (`GitSignInEnv.pathHosts`), so the helper learns the repository path and answers with a pick in the host's `routes` file (`owner/name<TAB>account`, `.` for the default), else the account named like the owner, else the default.
   Two repositories that share a remote address share one entry, the first registered one's: Git's helper sees only the path, so the repository's own pick governs the API and task commits of each project but Git follows that first entry.
   The helper checks a GitHub CLI account's credential against the account's number before it answers (`GH_TOKEN` and `GH_ENTERPRISE_TOKEN` are both set for that check, so it covers `*.ghe.com` and servers of one's own), and refuses a different person's.

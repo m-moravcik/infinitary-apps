@@ -200,6 +200,33 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await passwordFor("other/thing")).toEqual(["gho_alice"]);
   });
 
+  it("answers a repository without a route as the account whose login is its owner, whatever its folder is named", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const name = "127.0.0.1";
+    store.write(name, {
+      token: "gho_alice",
+      scopes: [],
+      login: "alice",
+      userId: "100",
+      createdAt: 1,
+    });
+    store.write(
+      name,
+      { token: "gho_pexelo", scopes: [], login: "Pexelo-SK", userId: "200", createdAt: 2 },
+      "200",
+    );
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    await lsRemote(host.port, globalConfig, home, "pexelo-sk/site");
+    expect(host.auths.map((auth) => auth.split(":")[1])).toContain("gho_pexelo");
+  });
+
   it("answers as a promoted GitHub CLI account by its own login and number, whoever the CLI has active", async () => {
     const host = await challengingHost();
     const { home, globalConfig } = setup(false, host.port);
@@ -238,8 +265,8 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(host.auths).toEqual([]);
   });
 
-  // Clone, fetch and push each go out as the repository's own account, a promoted default included,
-  // against a host that serves repositories to their owners only.
+  // Clone, fetch and push each go out as the repository's own account, against a host that serves
+  // repositories to their owners only.
   it("clones, fetches and pushes each repository as its own account, and refuses the other's", async () => {
     const people: Record<string, string> = { gho_alice: "alice", gho_pexelo: "pexelo-sk" };
     const served = scratchDir("infinitary-git-served-");

@@ -70,7 +70,17 @@ if [ -n "$repo" ]; then
     '') owner=${repo%%/*}
         case $owner in
           '' | .* | *[!a-z0-9._-]*) ;;
-          *) [ -f "$dir/$host/accounts/$owner/sign-in.json" ] && account=$owner ;;
+          *)
+            # An account folder is named by the host's number for the person, or by a lower-case login
+            # for a sign-in kept before the number was known: the owner matches the login inside either.
+            for entry in "$dir/$host"/accounts/*/sign-in.json; do
+              [ -f "$entry" ] || continue
+              login=$(sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' "$entry" | head -n 1 | tr 'A-Z' 'a-z')
+              if [ "$login" = "$owner" ]; then
+                account=$(basename "$(dirname "$entry")")
+                break
+              fi
+            done ;;
         esac ;;
     .) ;;
     .* | *[!a-z0-9._-]*) exit 1 ;;

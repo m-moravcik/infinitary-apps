@@ -174,8 +174,10 @@ export function createAccountChoice(options: {
             else kept.delete(id);
             if (JSON.stringify(answer?.logins) !== JSON.stringify(earlier?.logins)) changed = true;
           }
+          // Each host publishes as it commits, so no host waits on another's slow answer.
+          if (changed) options.changed?.();
+          changed = false;
         }
-        if (changed) options.changed?.();
         expire();
       })().finally(() => {
         running = undefined;

@@ -102,7 +102,6 @@ describe("RepoRegistry.setup initial history", () => {
     expect(reload()).toBeUndefined();
   });
 
-  // A saved pick is the host's number for an account signed in there.
   it("refuses a pick that is a login or an account not signed in on the project's host", async () => {
     const { repo } = await registry.setup({ kind: "init", name: "observatory" });
     registry.accounts.setCheck((host, id) => host === "github.com" && id === "100");
@@ -112,7 +111,6 @@ describe("RepoRegistry.setup initial history", () => {
     expect(() => registry.configure(repo.id, { forgeAccount: null })).not.toThrow();
   });
 
-  // A pick is checked against the host the project will be on.
   it("checks a pick against the host a new address gives, and drops it when the host changes", async () => {
     const { repo } = await registry.setup({ kind: "init", name: "observatory" });
     registry.accounts.setCheck((host, id) => host === "github.com" && id === "100");
