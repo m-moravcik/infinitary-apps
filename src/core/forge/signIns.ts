@@ -737,6 +737,11 @@ export class ForgeSignIns {
     return forgeGitHosts(this.options, { servers: true });
   }
 
+  /** The hosts signed in with more than one account, which git answers by repository. */
+  multiAccountHosts(): string[] {
+    return this.signedInHosts().filter((host) => this.options.store.accounts(host).length > 0);
+  }
+
   /** Whether a host has a sign-in on file (whatever its health). */
   isSignedIn(host: string, account?: string): boolean {
     const record = this.options.store.read(host, account);

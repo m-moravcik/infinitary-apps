@@ -206,6 +206,13 @@ export type GitSignInEnv = {
   askpass: string;
   signInDir: string;
   hosts: readonly string[] | (() => readonly string[]);
+  /**
+   * The hosts signed in with more than one account: git then hands the
+   * helper the repository's path too, so it answers with that repository's
+   * account (`resources/git-askpass`). A host with one account keeps the
+   * address git always sent.
+   */
+  pathHosts?: readonly string[] | (() => readonly string[]);
 };
 
 let gitSignIn: GitSignInEnv | undefined;
@@ -218,7 +225,14 @@ export function configureGitSignIn(config: GitSignInEnv | undefined): void {
 export function gitHelperResetParameters(): string[] {
   const hosts =
     typeof gitSignIn?.hosts === "function" ? gitSignIn.hosts() : (gitSignIn?.hosts ?? []);
-  return hosts.map((host) => `'credential.https://${host}.helper='`);
+  const pathHosts =
+    typeof gitSignIn?.pathHosts === "function"
+      ? gitSignIn.pathHosts()
+      : (gitSignIn?.pathHosts ?? []);
+  return [
+    ...hosts.map((host) => `'credential.https://${host}.helper='`),
+    ...pathHosts.map((host) => `'credential.https://${host}.useHttpPath=true'`),
+  ];
 }
 
 /** The git half of every child's environment (see `configureGitSignIn`). */

@@ -317,6 +317,7 @@ export function startHomeForges(options: {
       : join(host.app.appDir, "resources", "git-askpass"),
     signInDir: paths.forgesDir,
     hosts: () => forgeSignIns.gitHosts(),
+    pathHosts: () => forgeSignIns.multiAccountHosts(),
   });
   return {
     signIns: forgeSignIns,

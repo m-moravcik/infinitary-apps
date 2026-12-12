@@ -96,11 +96,11 @@ function setup(signedIn: boolean, port: number) {
   return { home, globalConfig };
 }
 
-function lsRemote(port: number, globalConfig: string, home: string) {
+function lsRemote(port: number, globalConfig: string, home: string, path = "o/r") {
   return new Promise<{ code: number | null; stderr: string }>((resolve) => {
     const child = execFile(
       "git",
-      ["ls-remote", `https://127.0.0.1:${port}/o/r.git`],
+      ["ls-remote", `https://127.0.0.1:${port}/${path}.git`],
       {
         cwd: home,
         env: hostEnv({
@@ -166,6 +166,38 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(result.code).not.toBe(0);
     expect(host.auths).toContain("oauth2:glpat_server_key");
     expect(host.auths.join("\n")).not.toContain("not-the-app");
+  });
+
+  // Several accounts on one host (infinitary-labs/infinitary-apps #585): git
+  // is told to send the repository's path, and the helper answers with that
+  // repository's account.
+  it("answers each repository of a host with its own account's sign-in", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const name = "127.0.0.1";
+    store.write(name, { token: "gho_alice", scopes: [], login: "alice", createdAt: 1 });
+    store.write(
+      name,
+      { token: "gho_pexelo", scopes: [], login: "pexelo-sk", createdAt: 2 },
+      "pexelo-sk",
+    );
+    store.setRoutes(name, new Map([["acme/tool", "pexelo-sk"]]));
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    const passwordFor = async (path: string) => {
+      host.auths.length = 0;
+      await lsRemote(host.port, globalConfig, home, path);
+      return host.auths.map((auth) => auth.split(":")[1]);
+    };
+    expect(await passwordFor("Pexelo-SK/site")).toContain("gho_pexelo");
+    expect(await passwordFor("acme/tool")).toContain("gho_pexelo");
+    expect(await passwordFor("alice/notes")).toEqual(["gho_alice", "gho_alice"].slice(0, 1));
+    expect(await passwordFor("other/thing")).toEqual(["gho_alice", "gho_alice"].slice(0, 1));
   });
 
   it("gives a host with no sign-in here nothing, and fails without waiting on a prompt", async () => {

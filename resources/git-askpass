@@ -41,7 +41,47 @@ case $host in
   '' | .* | *..* | *[!a-z0-9.-]*) exit 1 ;;
 esac
 
+# A host signed in with several accounts has git send the repository's path
+# too (credential.useHttpPath, src/core/hostEnv.ts), and the account is the
+# repository's route in $dir/<host>/routes ("owner/name<TAB>account", "." for
+# the default), else the account whose login is the repository's owner, else
+# the default account in the host's own file. A host with one account gets no
+# path and no accounts folder, so it answers as it always did.
+repo=${url#https://}
+case $repo in
+  */*) repo=${repo#*/} ;;
+  *) repo= ;;
+esac
+repo=${repo%%\?*}
+repo=${repo%/}
+repo=${repo%.git}
+repo=$(printf '%s' "$repo" | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz')
+case $repo in
+  '' | */*/* | *..* | *[!a-z0-9._/-]*) repo= ;;
+esac
+
+account=
+if [ -n "$repo" ]; then
+  routed=
+  if [ -f "$dir/$host/routes" ]; then
+    routed=$(awk -F '\t' -v key="$repo" '$1 == key { print $2; exit }' "$dir/$host/routes")
+  fi
+  case $routed in
+    '') owner=${repo%%/*}
+        case $owner in
+          '' | .* | *[!a-z0-9._-]*) ;;
+          *) [ -f "$dir/$host/accounts/$owner/sign-in.json" ] && account=$owner ;;
+        esac ;;
+    .) ;;
+    .* | *[!a-z0-9._-]*) exit 1 ;;
+    *) account=$routed ;;
+  esac
+fi
+
 file=$dir/$host/sign-in.json
+if [ -n "$account" ]; then
+  file=$dir/$host/accounts/$account/sign-in.json
+fi
 [ -f "$file" ] || exit 1
 way=$(sed -n 's/.*"way":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
 if [ "$way" = cli ]; then
@@ -52,7 +92,14 @@ if [ "$way" = cli ]; then
     *) exit 1 ;;
   esac
   [ -x "$program" ] || exit 1
-  token=$("$program" auth token --hostname "$host" 2>/dev/null | head -n 1)
+  if [ -n "$account" ]; then
+    # Another account on the host: ask GitHub CLI for that login's token, not its active one.
+    login=$(sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
+    [ -n "$login" ] || exit 1
+    token=$("$program" auth token --hostname "$host" --user "$login" 2>/dev/null | head -n 1)
+  else
+    token=$("$program" auth token --hostname "$host" 2>/dev/null | head -n 1)
+  fi
 else
   token=$(sed -n 's/.*"token":"\([^"\\]*\)".*/\1/p' "$file" | head -n 1)
 fi
