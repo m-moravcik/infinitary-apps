@@ -156,6 +156,7 @@ export function startHomeForges(options: {
       if (!token) return [];
       const answer = await githubReads(
         `${githubApiBaseFor(forgeHost, forgeEndpoints)}/user/orgs?per_page=100`,
+        // i18n-exempt: an HTTP header
         { headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" } },
       );
       if (!answer.ok) throw new Error(`organizations: ${answer.status}`);
@@ -164,7 +165,7 @@ export function startHomeForges(options: {
     },
     changed: () => integrationsChanged(),
   });
-  forgeSignIns.useAccountChoice(accountChoice.accountFor);
+  forgeSignIns.setAccountChoice(accountChoice.accountFor);
   const accountOf = (location: ForgeLocation, forgeHost: string) =>
     accountChoice.accountFor(forgeHost, location.owner, location.name);
   const githubForge = (location: ForgeLocation) => {

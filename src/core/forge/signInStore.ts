@@ -1,0 +1,376 @@
+import { createHash, randomUUID } from "node:crypto";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import type { ForgeKind } from "@shared/forge";
+import { type CommitIdentity, commitIdentitySchema, isForgeHostName } from "@shared/forges";
+import { isGitHubCliPath } from "./githubCli";
+
+/**
+ * The sign-in files of `userData/forges/<host>/` and the one writer of them
+ * (`ForgeSignInStore`); `signIns.ts` has the layout and who reads it.
+ */
+
+export type ForgeSignInRecord = {
+  generation?: string;
+  attributionGeneration?: string;
+  token: string;
+  scopes: string[];
+  login: string | null;
+  createdAt: number;
+  /** A short-lived sign-in's renewal: the refresh token, and when each runs out. */
+  refreshToken?: string;
+  expiresAt?: number;
+  refreshExpiresAt?: number;
+  /** A host on the person's own server: the kind of host it is ("github"). */
+  kind?: ForgeKind;
+  /** The user name git gives the host; the git helper says `x-access-token` without one. */
+  gitUser?: string;
+  /** Public application identifier for renewing a browser sign-in on this host. */
+  applicationId?: string;
+  /** The sign-in is GitHub CLI's: `token` is empty and never on disk, `program` is asked for it. */
+  way?: "cli";
+  /** GitHub CLI's path on this computer, which the git helper runs too. */
+  program?: string;
+};
+
+export const SIGN_IN_FILE = "sign-in.json";
+export const HEALTH_LOG = "health.log";
+export const HEALTH_LOG_MAX_BYTES = 64 * 1024;
+/** A short-lived sign-in renews this long before it runs out: ten of the tick's minutes. */
+export const RENEW_LEAD_MS = 10 * 60_000;
+
+function attributionGeneration(record: ForgeSignInRecord): string {
+  return record.attributionGeneration ?? generation(record);
+}
+
+export function generation(record: ForgeSignInRecord): string {
+  return record.generation ?? `legacy:${record.createdAt}`;
+}
+
+export function commitIdentityRevision(record: ForgeSignInRecord): string {
+  return createHash("sha256")
+    .update(JSON.stringify([generation(record), record.login]))
+    .digest("hex");
+}
+
+/** An account's id on a host: its lower-case login, which names its folder and never a path. */
+const ACCOUNT_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+
+export function isAccountId(account: string): boolean {
+  return ACCOUNT_ID.test(account) && !account.includes("..");
+}
+
+/** The folder under a host's, where every account beyond the default is kept. */
+export const ACCOUNTS_DIR = "accounts";
+/** One `owner/name<TAB>account` line per repository on a host that uses an account other than the default; `.` is the default. */
+export const ROUTES_FILE = "routes";
+const COMMIT_IDENTITY_FILE = "commit-identity.json";
+
+/**
+ * A host’s private directory owns both its sign-in and optional attribution.
+ * The default account lives in the host's directory itself, as it always
+ * has, so an older build reads it untouched; every other account lives in
+ * `accounts/<login>/` beneath it with the same two files, which an older
+ * build never reads. This class is the one writer of all of it.
+ */
+export class ForgeSignInStore {
+  constructor(readonly root: string) {}
+
+  dirFor(host: string, account?: string): string {
+    if (!isForgeHostName(host)) throw new Error(`not a host name: ${host}`);
+    if (account === undefined) return join(this.root, host);
+    if (!isAccountId(account)) throw new Error(`not an account: ${account}`);
+    return join(this.root, host, ACCOUNTS_DIR, account);
+  }
+
+  /** The accounts beyond a host's default that have a sign-in file, oldest first. */
+  accounts(host: string): string[] {
+    const dir = join(this.dirFor(host), ACCOUNTS_DIR);
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && isAccountId(entry.name))
+      .map((entry) => entry.name)
+      .filter((account) => this.present(host, account))
+      .map((account) => {
+        const record = this.read(host, account);
+        return { account, at: record && record !== "unreadable" ? record.createdAt : 0 };
+      })
+      .sort((a, b) => a.at - b.at || a.account.localeCompare(b.account))
+      .map((entry) => entry.account);
+  }
+
+  /**
+   * Make an account the host's default: its files and the default's swap
+   * places, the old default keeping its own folder under its login. Throws
+   * where either cannot be told apart.
+   */
+  makeDefault(host: string, account: string): void {
+    const incoming = this.read(host, account);
+    const outgoing = this.read(host);
+    if (!incoming || incoming === "unreadable")
+      throw new Error(`No account ${account} on ${host}.`);
+    if (outgoing && outgoing !== "unreadable") {
+      if (!outgoing.login || !isAccountId(outgoing.login.toLowerCase()))
+        throw new Error(`The default account on ${host} has no login to keep it under.`);
+    }
+    const hostDir = this.dirFor(host);
+    const there = this.dirFor(host, account);
+    const holding = join(hostDir, `${ACCOUNTS_DIR}.swap-${process.pid}`);
+    mkdirSync(holding, { recursive: true, mode: 0o700 });
+    const files = [SIGN_IN_FILE, COMMIT_IDENTITY_FILE];
+    const move = (from: string, to: string) => {
+      for (const name of files) {
+        if (existsSync(join(from, name))) renameSync(join(from, name), join(to, name));
+      }
+    };
+    move(there, holding);
+    if (outgoing && outgoing !== "unreadable") {
+      const kept = this.dirFor(host, (outgoing.login as string).toLowerCase());
+      mkdirSync(kept, { recursive: true, mode: 0o700 });
+      move(hostDir, kept);
+    }
+    move(holding, hostDir);
+    rmSync(holding, { recursive: true, force: true });
+    if (!outgoing || outgoing === "unreadable") rmSync(there, { recursive: true, force: true });
+    else if (!this.present(host, account)) rmSync(there, { recursive: true, force: true });
+  }
+
+  /** The repositories a host's non-default accounts serve, `owner/name` in lower case to the account (`.` the default). */
+  routes(host: string): Map<string, string> {
+    const routes = new Map<string, string>();
+    try {
+      for (const line of readFileSync(join(this.dirFor(host), ROUTES_FILE), "utf8").split("\n")) {
+        const [path, account] = line.split("\t");
+        if (path && account) routes.set(path, account);
+      }
+    } catch {
+      // No routes file: every repository answers by its owner, else the default.
+    }
+    return routes;
+  }
+
+  /** Replace a host's routes whole; none removes the file. */
+  setRoutes(host: string, routes: ReadonlyMap<string, string>): void {
+    const dir = this.dirFor(host);
+    const file = join(dir, ROUTES_FILE);
+    if (routes.size === 0) {
+      rmSync(file, { force: true });
+      return;
+    }
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const lines = [...routes]
+      .filter(
+        ([path, account]) => /^[^\s\t]+$/.test(path) && (account === "." || isAccountId(account)),
+      )
+      .map(([path, account]) => `${path}\t${account}\n`)
+      .join("");
+    const temp = `${file}.${process.pid}.tmp`;
+    writeFileSync(temp, lines, { mode: 0o600 });
+    renameSync(temp, file);
+  }
+
+  /** The hosts with a directory, whatever state their file is in. */
+  hosts(): string[] {
+    if (!existsSync(this.root)) return [];
+    return readdirSync(this.root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && isForgeHostName(entry.name))
+      .map((entry) => entry.name)
+      .sort();
+  }
+
+  /** The sign-in, nothing when there is none, `unreadable` when the file is there but broken. */
+  read(host: string, account?: string): ForgeSignInRecord | "unreadable" | undefined {
+    const file = join(this.dirFor(host, account), SIGN_IN_FILE);
+    if (!existsSync(file)) return undefined;
+    try {
+      const parsed = JSON.parse(readFileSync(file, "utf8")) as Partial<ForgeSignInRecord>;
+      const cli =
+        parsed.way === "cli" &&
+        typeof parsed.program === "string" &&
+        isGitHubCliPath(parsed.program);
+      if (cli) {
+        if (parsed.token !== undefined) return "unreadable";
+      } else if (typeof parsed.token !== "string" || !parsed.token) return "unreadable";
+      return {
+        ...(typeof parsed.generation === "string" ? { generation: parsed.generation } : {}),
+        ...(typeof parsed.attributionGeneration === "string"
+          ? { attributionGeneration: parsed.attributionGeneration }
+          : {}),
+        token: cli ? "" : (parsed.token as string),
+        scopes: Array.isArray(parsed.scopes)
+          ? parsed.scopes.filter((s) => typeof s === "string")
+          : [],
+        login: typeof parsed.login === "string" ? parsed.login : null,
+        createdAt: typeof parsed.createdAt === "number" ? parsed.createdAt : 0,
+        ...(typeof parsed.refreshToken === "string" && parsed.refreshToken
+          ? { refreshToken: parsed.refreshToken }
+          : {}),
+        ...(typeof parsed.expiresAt === "number" ? { expiresAt: parsed.expiresAt } : {}),
+        ...(typeof parsed.refreshExpiresAt === "number"
+          ? { refreshExpiresAt: parsed.refreshExpiresAt }
+          : {}),
+        ...(typeof parsed.kind === "string" && parsed.kind ? { kind: parsed.kind } : {}),
+        ...(typeof parsed.applicationId === "string" && parsed.applicationId
+          ? { applicationId: parsed.applicationId }
+          : {}),
+        ...(typeof parsed.gitUser === "string" && parsed.gitUser
+          ? { gitUser: parsed.gitUser }
+          : {}),
+        ...(cli ? { way: "cli" as const, program: parsed.program } : {}),
+      };
+    } catch {
+      return "unreadable";
+    }
+  }
+
+  commitIdentity(
+    host: string,
+    current?: ForgeSignInRecord,
+    account?: string,
+  ): CommitIdentity | null {
+    try {
+      const saved = JSON.parse(
+        readFileSync(join(this.dirFor(host, account), COMMIT_IDENTITY_FILE), "utf8"),
+      );
+      const record = current ?? this.read(host, account);
+      if (!record || record === "unreadable" || typeof saved.generation !== "string")
+        throw new Error();
+      if (attributionGeneration(record) !== saved.generation) return null;
+      return commitIdentitySchema.parse(saved.identity);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw new Error(`Cannot read the commit identity for ${host}.`);
+    }
+  }
+
+  setCommitIdentity(
+    host: string,
+    identity: CommitIdentity | null,
+    expected: string,
+    account?: string,
+  ): void {
+    const record = this.read(host, account);
+    if (!record || record === "unreadable" || commitIdentityRevision(record) !== expected)
+      throw new Error(
+        `The connection to ${host} changed. Open its current settings before saving.`,
+      );
+    const file = join(this.dirFor(host, account), COMMIT_IDENTITY_FILE);
+    if (identity === null) rmSync(file, { force: true });
+    else {
+      const value = {
+        generation: attributionGeneration(record),
+        identity: commitIdentitySchema.parse(identity),
+      };
+      const temp = `${file}.${process.pid}.tmp`;
+      writeFileSync(temp, JSON.stringify(value), { mode: 0o600 });
+      renameSync(temp, file);
+    }
+  }
+
+  replace(host: string, record: ForgeSignInRecord, account?: string): void {
+    const previous = this.read(host, account);
+    const sameAccount =
+      previous && previous !== "unreadable" && record.login && previous.login === record.login;
+    // A new sign-in invalidates outstanding editor and health reads, even when
+    // its verified account still owns the identity. Both changes publish atomically.
+    const { attributionGeneration: _oldOwner, ...fresh } = record;
+    this.write(
+      host,
+      {
+        ...fresh,
+        generation: randomUUID(),
+        ...(sameAccount ? { attributionGeneration: attributionGeneration(previous) } : {}),
+      },
+      account,
+    );
+  }
+
+  /** Whether a sign-in file is here for a host, readable or not, without reading what it holds. */
+  present(host: string, account?: string): boolean {
+    return filePresent(join(this.dirFor(host, account), SIGN_IN_FILE));
+  }
+
+  /**
+   * The hosts with a sign-in file here, readable or not, without reading any
+   * file: null where the folder cannot be listed, so an unreadable store is
+   * never read as none.
+   */
+  presentHosts(): string[] | null {
+    try {
+      if (statSync(this.root, { throwIfNoEntry: false }) === undefined) return [];
+      return readdirSync(this.root, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && isForgeHostName(entry.name))
+        .map((entry) => entry.name)
+        .filter((host) => this.present(host));
+    } catch {
+      return null;
+    }
+  }
+
+  /** Write the one file, whole, never readable by anyone else even mid-write. */
+  write(host: string, record: ForgeSignInRecord, account?: string): void {
+    mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    const dir = this.dirFor(host, account);
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const file = join(dir, SIGN_IN_FILE);
+    const temp = `${file}.${process.pid}.tmp`;
+    // GitHub CLI's sign-in is asked for each time: its token is never written.
+    const { token, ...rest } = record;
+    const kept = record.way === "cli" ? rest : record;
+    // One line: the git helper reads the token field with a line tool.
+    writeFileSync(temp, `${JSON.stringify(kept)}\n`, { mode: 0o600 });
+    renameSync(temp, file);
+  }
+
+  /** Delete the default account's own files, keeping the host's accounts and routes. */
+  removeDefaultFiles(host: string): void {
+    const dir = this.dirFor(host);
+    rmSync(join(dir, SIGN_IN_FILE), { force: true });
+    rmSync(join(dir, COMMIT_IDENTITY_FILE), { force: true });
+  }
+
+  /**
+   * Forget an account: its files go. A host's default takes the whole host
+   * directory with it, accounts and routes included, so the ForgeSignIns
+   * that signs a default out first promotes the next account (`signOut`).
+   */
+  remove(host: string, account?: string): void {
+    rmSync(this.dirFor(host, account), { recursive: true, force: true });
+  }
+
+  /**
+   * One line of the health log, at the store's root beside every host's
+   * directory - never inside one, so signing out keeps the history. Past
+   * its size the log keeps its newest half, whole lines only.
+   */
+  appendHealth(line: string): void {
+    mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    const file = join(this.root, HEALTH_LOG);
+    appendFileSync(file, `${line}\n`, { mode: 0o600 });
+    if (statSync(file).size <= HEALTH_LOG_MAX_BYTES) return;
+    const text = readFileSync(file);
+    const tail = text.subarray(text.length - HEALTH_LOG_MAX_BYTES / 2);
+    const temp = `${file}.${process.pid}.tmp`;
+    writeFileSync(temp, tail.subarray(tail.indexOf(10) + 1), { mode: 0o600 });
+    renameSync(temp, file);
+  }
+}
+
+/** Whether a file is there: true where it cannot be told, so an unreadable record is never read as none. */
+function filePresent(path: string): boolean {
+  try {
+    return statSync(path, { throwIfNoEntry: false }) !== undefined;
+  } catch {
+    return true;
+  }
+}
