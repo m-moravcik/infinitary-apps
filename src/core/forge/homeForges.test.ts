@@ -156,7 +156,8 @@ describe("two GitHub Enterprise accounts at the home", () => {
         const login = token ? logins[token] : undefined;
         if (!String(input).endsWith("/user") || !login)
           return Response.json({ message: "Bad credentials" }, { status: 401 });
-        return Response.json({ login }, { headers: { "x-oauth-scopes": "repo" } });
+        const id = token === "ghp_first_disposable_key" ? 1 : 2;
+        return Response.json({ login, id }, { headers: { "x-oauth-scopes": "repo" } });
       }),
     );
     const ctx = setup(fakeCrewmate());
@@ -186,9 +187,9 @@ describe("two GitHub Enterprise accounts at the home", () => {
         }),
       ).toEqual({ ok: true, host: "code.example.test" });
 
-    expect(forges.signIns.accountFor("code.example.test", "pexelo-sk", "app")).toBe("pexelo-sk");
+    expect(forges.signIns.accountFor("code.example.test", "pexelo-sk", "app")).toBe("2");
     expect(forges.signIns.accountFor("code.example.test", "octo-org", "app")).toBeUndefined();
-    expect(await forges.signIns.token("code.example.test", "pexelo-sk")).toBe(
+    expect(await forges.signIns.token("code.example.test", "2")).toBe(
       "ghp_second_disposable_key",
     );
     expect(await forges.signIns.token("code.example.test")).toBe("ghp_first_disposable_key");

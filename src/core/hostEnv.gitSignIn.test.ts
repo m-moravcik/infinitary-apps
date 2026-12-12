@@ -837,6 +837,41 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await passwordFor("200")).toEqual([]);
   }, 20_000);
 
+  // INA-3: a clone pinned to a verified person does not wait on another project's unverified route.
+  it("answers a pinned person before any route, and refuses a pinned number its folder's record lacks", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const name = "127.0.0.1";
+    const store = new ForgeSignInStore(join(home, "forges"));
+    store.write(name, { token: "gho_alice", scopes: [], login: "alice", createdAt: 1 });
+    store.write(
+      name,
+      { token: "gho_pexelo", scopes: [], login: "pexelo-sk", userId: "200", createdAt: 1 },
+      "200",
+    );
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    // The default holds no number, so the app can only name it `.`, and that route refuses.
+    store.setRoutes(name, new Map([["acme/tool", "."]]));
+    const passwordsAs = async (account: string) => {
+      host.auths.length = 0;
+      await lsRemote(host.port, globalConfig, home, "acme/tool", home, {
+        INFINITARY_GIT_ACCOUNT: account,
+      });
+      return host.auths.map((auth) => auth.split(":")[1]);
+    };
+    expect(await passwordsAs("200")).toEqual(["gho_pexelo"]);
+    writeFileSync(
+      join(store.root, name, "accounts", "200", "sign-in.json"),
+      `${JSON.stringify({ token: "gho_pexelo", scopes: [], login: "pexelo-sk", createdAt: 1 })}\n`,
+    );
+    expect(await passwordsAs("200")).toEqual([]);
+  }, 20_000);
+
   it("answers a host with one GitHub CLI account as GitHub CLI's own token, whatever its record now knows", async () => {
     const host = await challengingHost();
     const { home, globalConfig } = setup(false, host.port);

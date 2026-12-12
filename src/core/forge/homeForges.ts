@@ -255,7 +255,9 @@ export function startHomeForges(options: {
           );
         used = resolved;
         usedId = who === "." ? undefined : who;
-        return forgeSignIns.token(forgeHost, resolved, usedId);
+        // Only an approved actor is matched by number: an ordinary read keeps a lone GitHub CLI
+        // account's legacy lookup.
+        return forgeSignIns.token(forgeHost, resolved, bound === undefined ? undefined : usedId);
       },
       rejected: () => forgeSignIns.rejected(forgeHost, used, usedId),
       actor: () => identity(now()),

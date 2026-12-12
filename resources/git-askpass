@@ -68,7 +68,9 @@ account=
 # in either case); the copy answers only for an address its project holds, never for another
 # remote that git happens to reach from inside it.
 copy=
-if [ -f "$dir/$host/copies" ] && [ -n "$repo" ]; then
+# An account the caller pinned for this one process answers before any copy or route does.
+want=${INFINITARY_GIT_ACCOUNT:-}
+if [ -z "$want" ] && [ -f "$dir/$host/copies" ] && [ -n "$repo" ]; then
   top=$(git rev-parse --show-toplevel 2>/dev/null)
   common=$(git rev-parse --git-common-dir 2>/dev/null)
   case $common in
@@ -115,7 +117,7 @@ if [ -n "$copy" ]; then
   # The registered repository's own account, whatever the address's route says. `.` names a default
   # the app could not yet tie to a person, which a swap could replace: nobody answers for it.
   account=$copy
-elif [ -n "$repo" ]; then
+elif [ -z "$want" ] && [ -n "$repo" ]; then
   routed=
   if [ -f "$dir/$host/routes" ]; then
     routed=$(awk -F '\t' -v key="$repo" '$1 == key { print $2; exit }' "$dir/$host/routes")
@@ -153,7 +155,6 @@ fi
 
 # A clone the app makes for an account that found the repository names that account in its own
 # environment, so the choice reaches only that process, never another git run on the same address.
-want=${INFINITARY_GIT_ACCOUNT:-}
 if [ "$want" = . ]; then
   # The default itself, chosen on purpose: no route and no owner guess may replace it.
   account=
@@ -190,6 +191,8 @@ if [ -n "$expect" ]; then
     [ "$held" = "$expect" ] || exit 1
   else
     [ -n "$account" ] || exit 1
+    # A number names a person, never a folder that kept no number.
+    case $expect in *[!0-9]*) ;; *) exit 1 ;; esac
   fi
 fi
 way=$(printf '%s\n' "$record" | sed -n 's/.*"way":"\([^"\\]*\)".*/\1/p' | head -n 1)

@@ -296,7 +296,7 @@ export class ForgeSignIns {
   private readonly renewing = new Map<string, Promise<Renewal>>();
   private readonly onServers = new Map<string, ForgeSignInProvider>();
   /** GitHub CLI's last answer per host, kept a minute; one ask at a time per host. */
-  private readonly cliTokens = new Map<string, { token: string; at: number }>();
+  private readonly cliTokens = new Map<string, { token: string; at: number; matched: boolean }>();
   private readonly cliAsking = new Map<string, Promise<GitHubCliToken>>();
   private readonly routesKept = new Map<string, string>();
   private chooser:
@@ -798,7 +798,11 @@ export class ForgeSignIns {
     );
     if (!kept) return { ok: false, problem: "refused", host };
     const { account, before } = kept;
-    this.cliTokens.set(slot(host, account), { token: asked.token, at: this.now() });
+    this.cliTokens.set(slot(host, account), {
+      token: asked.token,
+      at: this.now(),
+      matched: false,
+    });
     this.health.set(slot(host, account), { state: "ok", login: reading.login });
     if (this.ended?.host === host) this.ended = null;
     this.record(host, before, "ok", `signed in through GitHub CLI, ${answerOf(reading)}`, account);
@@ -855,6 +859,9 @@ export class ForgeSignIns {
       this.options.store.replace(host, record, place);
       return { account: place, before };
     }
+    // Adding a GitHub account takes the host's number for the person: a login alone can be matched
+    // to, or named after, someone else's account.
+    if (add && !record.userId && (record.kind ?? "github") === "github") return undefined;
     const current = this.options.store.read(host);
     let account: string | undefined;
     if (current !== undefined && current !== "unreadable") {
@@ -1194,20 +1201,22 @@ export class ForgeSignIns {
     /** The caller approved this person's number: GitHub CLI's answer is then matched to it. */
     bound = false,
   ): Promise<GitHubCliToken> {
-    const kept = this.cliTokens.get(slot(host, account));
-    if (!fresh && kept && this.now() - kept.at < GITHUB_CLI_KEPT_MS) {
-      return Promise.resolve({ token: kept.token });
-    }
-    const revision = commitIdentityRevision(record);
-    const key = `${slot(host, account)}:${revision}`;
-    const running = this.cliAsking.get(key);
-    if (running) return running;
-    const cli = this.options.cli;
-    const program = record.program;
     // A host with one account and no approved person is asked as it always was: GitHub CLI's saved
     // or active user, with no match of its credential to a number.
     const legacy =
       !bound && account === undefined && this.options.store.accounts(host).length === 0;
+    // What a legacy ask returned was never matched to a person, so an ask for an approved person
+    // neither takes it from the cache nor joins the lookup that made it.
+    const kept = this.cliTokens.get(slot(host, account));
+    if (!fresh && kept && this.now() - kept.at < GITHUB_CLI_KEPT_MS && (legacy || kept.matched)) {
+      return Promise.resolve({ token: kept.token });
+    }
+    const revision = commitIdentityRevision(record);
+    const key = `${slot(host, account)}:${revision}:${legacy ? "legacy" : "matched"}`;
+    const running = this.cliAsking.get(key);
+    if (running) return running;
+    const cli = this.options.cli;
+    const program = record.program;
     const asking = (
       cli && program
         ? cli.token(
@@ -1243,7 +1252,11 @@ export class ForgeSignIns {
         if (!current || commitIdentityRevision(current) !== revision)
           return { problem: "failed" as const, reason: "superseded" };
         if ("token" in answer && current.way === "cli") {
-          this.cliTokens.set(slot(host, account), { token: answer.token, at: this.now() });
+          this.cliTokens.set(slot(host, account), {
+            token: answer.token,
+            at: this.now(),
+            matched: !legacy,
+          });
         }
         return answer;
       })
@@ -1686,6 +1699,9 @@ export function forgeFiledHosts(sources: ForgeHostSources): string[] {
   return forgeKnownHosts(sources)
     .map(({ host }) => host)
     .filter((host) => {
+      // A host whose default swap is unfinished withholds its sign-in, yet keeps the reset of other
+      // helpers, so none of them answers before the app's own refusal.
+      if (sources.store.unfinished(host)) return true;
       const record = sources.store.read(host);
       return record !== undefined && record !== "unreadable";
     });

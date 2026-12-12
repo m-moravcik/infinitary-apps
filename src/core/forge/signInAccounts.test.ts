@@ -21,6 +21,7 @@ import {
   type ForgeSignInProvider,
   ForgeSignInStore,
   ForgeSignIns,
+  forgeFiledHosts,
 } from "./signIns";
 
 /**
@@ -38,6 +39,8 @@ const CODE: ForgeDeviceCode = {
 };
 
 const LOGINS: Record<string, string> = { tok_alice: "alice", tok_bob: "Bob" };
+/** The host's number for each person: adding an account needs it, a login alone names no one. */
+const NUMBERS: Record<string, string> = { tok_alice: "100", tok_bob: "200" };
 
 /** A GitHub whose device flow signs in whoever the test says is at the browser. */
 function github(browser: { token: string }): ForgeSignInProvider {
@@ -50,7 +53,11 @@ function github(browser: { token: string }): ForgeSignInProvider {
       token: browser.token,
       scopes: ["repo", "read:org"],
     }),
-    whoAmI: async (token) => ({ state: "ok", login: LOGINS[token] ?? "nobody" }),
+    whoAmI: async (token) => ({
+      state: "ok",
+      login: LOGINS[token] ?? "nobody",
+      ...(NUMBERS[token] ? { id: NUMBERS[token] } : {}),
+    }),
   };
 }
 
@@ -83,15 +90,15 @@ describe("several accounts on one host", () => {
     expect(await signInAs("tok_bob", true)).toBe("signed-in");
 
     expect(store.read("github.com")).toMatchObject({ token: "tok_alice", login: "alice" });
-    expect(store.read("github.com", "bob")).toMatchObject({ token: "tok_bob", login: "Bob" });
-    const bobDir = join(root, "github.com", "accounts", "bob");
+    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob", login: "Bob" });
+    const bobDir = join(root, "github.com", "accounts", "200");
     expect(statSync(bobDir).mode & 0o777).toBe(0o700);
     expect(statSync(join(bobDir, "sign-in.json")).mode & 0o777).toBe(0o600);
     expect(await signIns.token("github.com")).toBe("tok_alice");
-    expect(await signIns.token("github.com", "bob")).toBe("tok_bob");
+    expect(await signIns.token("github.com", "200")).toBe("tok_bob");
     expect(signIns.view().signIns.map((row) => [row.login, row.account])).toEqual([
       ["alice", undefined],
-      ["Bob", "bob"],
+      ["Bob", "200"],
     ]);
   });
 
@@ -101,8 +108,44 @@ describe("several accounts on one host", () => {
     await signInAs("tok_bob", true);
     await signInAs("tok_bob", false);
     await signInAs("tok_bob", true);
-    expect(store.accounts("github.com")).toEqual(["bob"]);
+    expect(store.accounts("github.com")).toEqual(["200"]);
     expect(signIns.view().signIns).toHaveLength(2);
+  });
+
+  it("adds an account only under the host's number for the person, never by a login alone", async () => {
+    const root = join(scratchDir("infinitary-accounts-numberless-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const people: Record<string, { login: string; id?: string }> = {
+      tok_alice: { login: "alice", id: "100" },
+      tok_alice_numberless: { login: "alice" },
+      tok_carol_numberless: { login: "carol" },
+    };
+    const browser = { token: "tok_alice" };
+    const signIns = new ForgeSignIns({
+      store,
+      providers: [
+        {
+          ...github(browser),
+          whoAmI: async (token) => ({ state: "ok", ...(people[token] ?? { login: "nobody" }) }),
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => 1_000,
+    });
+    const signInAs = (token: string, add: boolean) => {
+      browser.token = token;
+      return new Promise<string>((resolve) => {
+        void signIns.signIn("github.com", { add, onEnd: resolve });
+      });
+    };
+    await signInAs("tok_alice", false);
+    // A number-less answer matching the verified account by login neither replaces it nor adds a row,
+    // and one for a new login does not create a folder named after it.
+    expect(await signInAs("tok_alice_numberless", true)).not.toBe("signed-in");
+    expect(await signInAs("tok_carol_numberless", true)).not.toBe("signed-in");
+    expect(store.read("github.com")).toMatchObject({ token: "tok_alice", userId: "100" });
+    expect(store.accounts("github.com")).toEqual([]);
   });
 
   it("with one account changes nothing: no account field and no accounts folder", async () => {
@@ -116,18 +159,18 @@ describe("several accounts on one host", () => {
     const { store, signIns, signInAs } = setup();
     await signInAs("tok_alice", false);
     await signInAs("tok_bob", true);
-    const bob = store.read("github.com", "bob");
+    const bob = store.read("github.com", "200");
     if (!bob || bob === "unreadable") throw new Error("bob missing");
     const identity = { name: "Bob B", email: "bob@example.invalid" };
-    signIns.setCommitIdentity("github.com", identity, commitIdentityRevision(bob), "bob");
+    signIns.setCommitIdentity("github.com", identity, commitIdentityRevision(bob), "200");
 
-    signIns.makeDefault("github.com", "bob");
+    signIns.makeDefault("github.com", "200");
 
     expect(await signIns.token("github.com")).toBe("tok_bob");
-    expect(await signIns.token("github.com", "alice")).toBe("tok_alice");
+    expect(await signIns.token("github.com", "100")).toBe("tok_alice");
     expect(signIns.commitIdentity("github.com")).toEqual(identity);
-    expect(signIns.commitIdentity("github.com", "alice")).toBeNull();
-    expect(store.accounts("github.com")).toEqual(["alice"]);
+    expect(signIns.commitIdentity("github.com", "100")).toBeNull();
+    expect(store.accounts("github.com")).toEqual(["100"]);
   });
 
   it("signing out the default promotes the oldest account that remains", async () => {
@@ -146,22 +189,22 @@ describe("several accounts on one host", () => {
     const { store, signIns, signInAs } = setup();
     await signInAs("tok_alice", false);
     await signInAs("tok_bob", true);
-    signIns.makeDefault("github.com", "bob");
+    signIns.makeDefault("github.com", "200");
     expect(
       signIns.accountsOn("github.com").map((a) => [a.login?.toLowerCase(), a.connection]),
     ).toEqual([
       ["bob", "account"],
       ["alice", "."],
     ]);
-    expect(store.read("github.com", "alice")).toMatchObject({ connection: "." });
+    expect(store.read("github.com", "100")).toMatchObject({ connection: "." });
   });
 
   it("signing out one account leaves the other signed in", async () => {
     const { signIns, signInAs } = setup();
     await signInAs("tok_alice", false);
     await signInAs("tok_bob", true);
-    signIns.signOut("github.com", "bob");
-    expect(await signIns.token("github.com", "bob")).toBeUndefined();
+    signIns.signOut("github.com", "200");
+    expect(await signIns.token("github.com", "200")).toBeUndefined();
     expect(await signIns.token("github.com")).toBe("tok_alice");
   });
 
@@ -244,7 +287,11 @@ describe("GitHub CLI accounts on one host", () => {
           name: "GitHub",
           start: async () => CODE,
           wait: async () => ({ outcome: "denied" }),
-          whoAmI: async (token) => ({ state: "ok", login: logins[token] ?? "nobody" }),
+          whoAmI: async (token) => ({
+            state: "ok",
+            login: logins[token] ?? "nobody",
+            id: token === "tok-bob" ? "200" : "100",
+          }),
         },
       ],
       projectsOn: () => 0,
@@ -264,7 +311,7 @@ describe("GitHub CLI accounts on one host", () => {
     expect(await signIns.signInWithCli("github.com", { add: true, user: "bob" })).toMatchObject({
       ok: true,
     });
-    signIns.makeDefault("github.com", "bob");
+    signIns.makeDefault("github.com", "200");
     asked.length = 0;
     const got = await signIns.token("github.com");
     expect(got).toBe("tok-bob");
@@ -442,7 +489,7 @@ describe("signing out the default", () => {
     signIns.signOut("github.com");
     expect(signIns.loginOf("github.com")).toBe("Bob");
     expect(store.read("github.com")).toMatchObject({ login: "Bob" });
-    expect(existsSync(join(root, "github.com", "accounts", "bob"))).toBe(false);
+    expect(existsSync(join(root, "github.com", "accounts", "200"))).toBe(false);
   });
 });
 
@@ -890,6 +937,13 @@ describe("a swap a stop interrupted", () => {
     });
     await signIns.signInWithCli("github.com");
     asked.length = 0;
+    // What the lone read just kept was never matched to a person, so an approved person is not
+    // answered from it, within its lifetime or not.
+    expect(await signIns.token("github.com")).toBe("tok-first");
+    asked.length = 0;
+    expect(await signIns.token("github.com", undefined, "100")).toBeUndefined();
+    expect(asked).toEqual(["alice"]);
+    asked.length = 0;
     clock += 10 * 60_000;
     expect(await signIns.token("github.com")).toBe("tok-active");
     expect(asked).toEqual([undefined]);
@@ -898,6 +952,69 @@ describe("a swap a stop interrupted", () => {
     asked.length = 0;
     expect(await signIns.token("github.com", undefined, "100")).toBeUndefined();
     expect(asked).toEqual(["alice"]);
+  });
+
+  // INA-3: approval for one person never lets another's lookup, still running, answer for it.
+  it("does not let an approved person's ask join a lone read that is still running", async () => {
+    const root = join(scratchDir("infinitary-accounts-cli-overlap-"), "forges");
+    const releases: (() => void)[] = [];
+    let calls = 0;
+    let clock = 1_000;
+    const signIns = new ForgeSignIns({
+      store: new ForgeSignInStore(root),
+      providers: [
+        {
+          host: "github.com",
+          name: "GitHub",
+          start: async () => CODE,
+          wait: async () => ({ outcome: "denied" }),
+          whoAmI: async (token) => ({
+            state: "ok",
+            login: "alice",
+            id: token === "tok-first" ? "100" : "999",
+          }),
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => clock,
+      cli: {
+        find: () => "/opt/gh",
+        token: (_program, _host, _user) =>
+          new Promise((resolve) => {
+            calls += 1;
+            const token = calls === 1 ? "tok-first" : "tok-active";
+            releases.push(() => resolve({ token }));
+          }),
+      },
+    });
+    const signing = signIns.signInWithCli("github.com");
+    releases.shift()?.();
+    await signing;
+    calls = 1;
+    clock += 10 * 60_000;
+    const lone = signIns.token("github.com");
+    const approved = signIns.token("github.com", undefined, "100");
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+    expect(releases).toHaveLength(2);
+    for (const release of releases.splice(0)) release();
+    expect(await lone).toBeDefined();
+    expect(await approved).toBeUndefined();
+  });
+
+  it("keeps the helpers other programs answer with reset for a host whose swap is unfinished", () => {
+    const { store, host } = twoAccounts("infinitary-swap-filed-");
+    const sources = {
+      store,
+      providers: [],
+      servers: [{ kind: "github" as const, hosts: ["github.com"] }],
+    };
+    expect(forgeFiledHosts(sources)).toEqual(["github.com"]);
+    const { place, kept } = journaled(store, host);
+    mkdirSync(kept, { recursive: true });
+    for (const [staged, target] of place.slice(0, 1)) renameSync(staged, target);
+    expect(store.read("github.com")).toBeUndefined();
+    expect(forgeFiledHosts(sources)).toEqual(["github.com"]);
   });
 
   it("opens every other host when one host's interrupted swap cannot be finished", () => {
