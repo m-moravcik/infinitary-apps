@@ -461,10 +461,12 @@ An older build refuses the profile on its migration history ("Before services st
 ## Several accounts on one host
 
 `repos.forge_account` stores the login of the account a project's host sees; null on every existing project, which follows the repository's owner (`docs/forge.md`, "Several accounts on one host").
+The column is the last migration, appended after every shipped one, so a profile saved by the release before gains it on upgrade.
 `RepoRegistry` is the only writer; Settings and `app_change` write it through the project's settings patch.
 The sign-in store keeps the first account where it always was, in `forges/<host>/sign-in.json`, and another account in `forges/<host>/accounts/<login>/` with a `routes` file beside the default; `ForgeSignInStore` is the only writer.
-Sign-in format revision stays 1, because an older build reads the default account untouched and never lists the others.
-Dropping the column reverses the migration; an older build refuses the profile on its migration history ("Before services start").
+Sign-in format revision stays 1: an older build's own reads of the default account's file work unchanged and it never lists the others.
+The limit: the upgraded profile does not open in an older build, which refuses a database with a migration it does not know ("Before services start"); the captain chose that over weakening the guard.
+Dropping the column reverses the migration.
 
 ## A task's conversations
 
