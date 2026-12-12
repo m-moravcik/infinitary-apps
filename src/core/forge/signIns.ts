@@ -893,20 +893,24 @@ export class ForgeSignIns {
    * and the view republished before the host serves again; the order that found it is refused, since
    * it was made against the withheld host.
    */
-  private unfinished(host: string): boolean {
-    if (!this.options.store.unfinished(host)) return false;
-    this.options.store.settled(host);
-    for (const key of [...this.cliTokens.keys()])
-      if (key === host || key.startsWith(`${host}#`)) this.cliTokens.delete(key);
-    for (const key of [...this.health.keys()])
-      if (key === host || key.startsWith(`${host}#`)) this.health.delete(key);
-    this.pushView();
-    return true;
+  private unfinished(host: string): Error | undefined {
+    try {
+      this.options.store.requireSettled(host);
+      return undefined;
+    } catch (caught) {
+      for (const key of [...this.cliTokens.keys()])
+        if (key === host || key.startsWith(`${host}#`)) this.cliTokens.delete(key);
+      for (const key of [...this.health.keys()])
+        if (key === host || key.startsWith(`${host}#`)) this.health.delete(key);
+      this.pushView();
+      return caught instanceof Error ? caught : new Error(String(caught));
+    }
   }
 
   /** Forget a host's sign-in: its directory goes, and so does anything said about it. */
   signOut(host: string, account?: string): void {
-    if (this.unfinished(host)) throw new Error(unfinishedWords(host));
+    const stood = this.unfinished(host);
+    if (stood) throw stood;
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
     const before = this.health.get(slot(host, account))?.state ?? "none";
     const leaving = this.options.store.read(host, account);
@@ -994,7 +998,8 @@ export class ForgeSignIns {
 
   /** Make another account the host's default; the old default keeps its own sign-in as an account. */
   makeDefault(host: string, account: string): void {
-    if (this.unfinished(host)) throw new Error(unfinishedWords(host));
+    const stood = this.unfinished(host);
+    if (stood) throw stood;
     if (!this.isSignedIn(host, account)) throw new Error(`No account ${account} on ${host}.`);
     const old = this.options.store.read(host);
     const oldId = old && old !== "unreadable" ? accountIdOf(old) : undefined;
@@ -1551,10 +1556,6 @@ export class ForgeSignIns {
 }
 
 /** The key of one account's state in the maps keyed by host: the host alone for its default. */
-function unfinishedWords(host: string): string {
-  return `The switch of ${host}'s default account was unfinished and has been settled. Review its accounts and try again.`;
-}
-
 function slot(host: string, account?: string): string {
   return account ? `${host}#${account}` : host;
 }
