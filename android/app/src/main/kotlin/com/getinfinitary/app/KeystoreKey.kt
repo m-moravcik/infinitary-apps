@@ -43,7 +43,7 @@ internal class KeystoreKey(
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, STORE).apply { initialize(described) }.generateKeyPair()
     }
 
-    private companion object {
+    internal companion object {
         const val STORE = "AndroidKeyStore"
     }
 }

@@ -51,13 +51,13 @@ class CardAlertStore(folder: File) {
         if (!staged.renameTo(file)) error("The card alert record could not be saved")
     }
 
-    private fun store(): KeyStore = KeyStore.getInstance(PhoneKeys.STORE).apply { load(null) }
+    private fun store(): KeyStore = KeyStore.getInstance(KeystoreKey.STORE).apply { load(null) }
 
     private fun existingKey(): SecretKey? = try {
         (store().getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
     } catch (_: UnrecoverableKeyException) { null }
 
-    private fun key(): SecretKey = existingKey() ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PhoneKeys.STORE).run {
+    private fun key(): SecretKey = existingKey() ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KeystoreKey.STORE).run {
         init(
             KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
