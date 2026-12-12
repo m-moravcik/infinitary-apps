@@ -127,6 +127,7 @@ export const integrationLines = {
       "inf:forges:sign-in-key",
       "inf:forges:sign-in-browser",
       "inf:forges:sign-in-cli",
+      "inf:forges:account",
     ],
     // A stand-in is a test run's own, never connected by hand. An MCP server
     // that asks for a sign-in comes here with its name and address: the card

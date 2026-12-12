@@ -28,13 +28,14 @@ export function forgeHostIntegration(
   const facts = serverIntegrationHost(kind);
   // A kind whose public host is one of its rows (GitLab's) lists it beside its servers.
   const hosts = () =>
-    options.signIns
-      .view()
-      .signIns.filter((row) =>
-        facts.publicHostIsServerRow
+    options.signIns.view().signIns.filter(
+      (row) =>
+        // One connection per host: its other accounts live under it in Settings.
+        !row.account &&
+        (facts.publicHostIsServerRow
           ? row.server?.kind === facts.kind || row.host === facts.publicHost
-          : row.server?.kind === facts.kind && row.host !== facts.publicHost,
-      );
+          : row.server?.kind === facts.kind && row.host !== facts.publicHost),
+    );
   const rowName = (host: string) =>
     facts.publicHostIsServerRow && host === facts.publicHost
       ? INTEGRATION_KIND_NAMES[kind]

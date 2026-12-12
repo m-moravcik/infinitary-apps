@@ -91,7 +91,9 @@ export function readGitHubCliToken(
 
 /** The logins in `gh auth status --hostname <host>`: "Logged in to github.com account octocat (keyring)". */
 export function loginsIn(printed: string): string[] {
-  return [...printed.matchAll(/Logged in to \S+ account (\S+)/g)].map((match) => match[1] as string);
+  return [...printed.matchAll(/Logged in to \S+ account (\S+)/g)].map(
+    (match) => match[1] as string,
+  );
 }
 
 export function readGitHubCliUsers(

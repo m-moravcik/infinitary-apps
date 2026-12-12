@@ -82,10 +82,10 @@ import type { FirstMatesView, ShowFirstMateAnswer } from "./firstMates";
 import type { CrewWord, FirstRunView } from "./firstRun";
 import type {
   CommitIdentity,
+  ForgeAccountOrder,
   ForgeBrowserSignIn,
   ForgeChangesView,
   ForgeCliSignInResult,
-  ForgeAccountOrder,
   ForgeKeySignIn,
   ForgeKeySignInResult,
   ForgeProjectListing,

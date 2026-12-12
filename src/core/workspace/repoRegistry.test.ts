@@ -87,6 +87,21 @@ describe("RepoRegistry.setup initial history", () => {
     expect(registry.get(repo.id)?.scope).toBeNull();
   });
 
+  // INA-3's approved plan (#585): a repository's own account pick is saved,
+  // survives other changes and a reload, and clears back to automatic.
+  it("keeps a project's account pick across a reload and clears it back to automatic", async () => {
+    const { repo } = await registry.setup({ kind: "init", name: "observatory" });
+    const reload = () =>
+      new RepoRegistry(db, scratchDir("infinitary-reloaded-fleet-")).get(repo.id)?.forgeAccount;
+    expect(reload()).toBeUndefined();
+    registry.configure(repo.id, { forgeAccount: "pexelo-sk" });
+    expect(reload()).toBe("pexelo-sk");
+    registry.configure(repo.id, { autonomy: true });
+    expect(reload()).toBe("pexelo-sk");
+    registry.configure(repo.id, { forgeAccount: null });
+    expect(reload()).toBeUndefined();
+  });
+
   // The captain's ask on the fork-review disclosure: a per-project setting,
   // on by default, that can be turned off or given another line.
   it("keeps a project's line saying a crewmate wrote it: default, own line, off, default again", async () => {

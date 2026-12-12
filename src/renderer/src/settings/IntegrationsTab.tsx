@@ -77,6 +77,7 @@ import {
   SettingRow,
 } from "./settingRows";
 import "../accounts/connectChips.css";
+import { ForgeAccounts } from "./ForgeAccounts";
 import "./forges.css";
 
 /**
@@ -661,6 +662,14 @@ export function IntegrationsTab() {
                 <CommitIdentity
                   key={`${forge.host}:${forge.identityRevision}:${JSON.stringify(forge.commitIdentity)}`}
                   connection={forge}
+                />
+              )}
+              {forge?.host === INTEGRATIONS_SIGN_IN_HOST && (
+                <ForgeAccounts
+                  host={forge.host}
+                  accounts={forges.signIns.filter((row) => row.host === forge.host)}
+                  githubCli={forges.githubCli === true}
+                  addable
                 />
               )}
               {integration.held && (

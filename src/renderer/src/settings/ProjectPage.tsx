@@ -11,7 +11,8 @@ import {
   DEFAULT_CONTRIBUTOR_DISCLOSURE,
 } from "@shared/contributorDisclosure";
 import { DECISION_CARDS, DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
-import { hasChangeRequests } from "@shared/forge";
+import { forgeOf, hasChangeRequests } from "@shared/forge";
+import type { ForgeSignInView } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import {
   hostTakesBatches,
@@ -578,6 +579,7 @@ function RepositorySettings({
     <>
       {!personal && <FileSettingsWaiting repo={repo} />}
       {!personal && <WorkingBranchField repo={repo} onPatch={onPatch} />}
+      {!personal && <ForgeAccountField repo={repo} onPatch={onPatch} />}
       <PolicyRow
         // The personal workspace is a workspace kind, not a posture, so
         // its first row is not a Delivery at all - naming it one is the
@@ -1183,6 +1185,64 @@ function WorkingBranchField({
         </p>
       )}
     </>
+  );
+}
+
+/**
+ * The account a project's host sees (docs/forge.md, "Several accounts on one
+ * host"): shown only when the person has two or more signed in on the
+ * project's host. Automatic follows the repository's owner; a pick pins one.
+ */
+function ForgeAccountField({
+  repo,
+  onPatch,
+}: {
+  repo: RepoView;
+  onPatch: (changes: RepoPolicyPatch) => void;
+}) {
+  const [rows, setRows] = useState<ForgeSignInView[]>([]);
+  useEffect(() => {
+    let live = true;
+    void window.infinitary.forges.list().then((view) => live && setRows(view.signIns));
+    const off = window.infinitary.forges.onChange((view) => setRows(view.signIns));
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+  const origin = forgeOf(repo.origin);
+  const accounts = origin.host ? rows.filter((row) => row.host === origin.host) : [];
+  if (accounts.length < 2) return null;
+  const idOf = (row: ForgeSignInView) => row.account ?? (row.login ?? "").toLowerCase();
+  const owner = origin.owner?.split("/")[0]?.toLowerCase();
+  const automatic = accounts.find((row) => idOf(row) === owner) ?? accounts[0];
+  const name = m.settingsProjectsForgeAccount({ host: origin.host ?? "" });
+  return (
+    <PolicyRow
+      title={name}
+      description={m.settingsProjectsForgeAccountDescription()}
+      wrapsBesideControl
+      control={
+        <select
+          aria-label={name}
+          data-forge-account-pick=""
+          value={repo.forgeAccount ?? ""}
+          onChange={(event) => onPatch({ forgeAccount: event.target.value || null })}
+          style={{ ...FIRSTMATE_SELECT_STYLE, fontFamily: "var(--font-ui)" }}
+        >
+          <option value="">
+            {m.settingsProjectsForgeAccountAutomatic({
+              login: automatic?.login ?? automatic?.account ?? "",
+            })}
+          </option>
+          {accounts.map((row) => (
+            <option key={idOf(row)} value={idOf(row)}>
+              {row.login ?? idOf(row)}
+            </option>
+          ))}
+        </select>
+      }
+    />
   );
 }
 

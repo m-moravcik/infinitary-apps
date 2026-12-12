@@ -50,14 +50,22 @@ describe("a Bitbucket sign-in at the home", () => {
               status: 401,
             },
           );
-        return Response.json({ type: "user", nickname: "octo", display_name: "Octo Cat" });
+        return Response.json({
+          type: "user",
+          nickname: "octo",
+          display_name: "Octo Cat",
+        });
       }),
     );
     const ctx = setup(fakeCrewmate());
     const { supervisor, tasks, workspace, cards, sessions } = ctx;
     const forges = startHomeForges({
       host: {
-        app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+        app: {
+          packaged: false,
+          appDir: ctx.paths.fleetDir,
+          resourcesDir: ctx.paths.fleetDir,
+        },
       } as unknown as Pick<HostCapabilities, "app">,
       paths: ctx.paths,
       repos: ctx.repos,
@@ -71,7 +79,11 @@ describe("a Bitbucket sign-in at the home", () => {
       settings: new SettingsStore(ctx.db),
     });
     expect(
-      await forges.signIns.signInWithKey({ kind: "bitbucket", address: HOST, key: FIRST_KEY }),
+      await forges.signIns.signInWithKey({
+        kind: "bitbucket",
+        address: HOST,
+        key: FIRST_KEY,
+      }),
     ).toEqual({ ok: true, host: HOST });
 
     // The start's clone is refused: the home's classifier, with the hosts the
@@ -103,7 +115,11 @@ describe("a Bitbucket sign-in at the home", () => {
     // task starts.
     accepted.add(NEW_KEY);
     expect(
-      await forges.signIns.signInWithKey({ kind: "bitbucket", address: HOST, key: NEW_KEY }),
+      await forges.signIns.signInWithKey({
+        kind: "bitbucket",
+        address: HOST,
+        key: NEW_KEY,
+      }),
     ).toEqual({ ok: true, host: HOST });
     expect(forges.signIns.stateOf(HOST)).toBe("ok");
     await vi.waitFor(() => expect(tasks.get(taskId)?.status).toBe("active"));
@@ -114,5 +130,64 @@ describe("a Bitbucket sign-in at the home", () => {
     expect(cards().some((card) => card.id === forgeSignInCardId(HOST))).toBe(false);
     expect(sessions.open).toHaveBeenCalledTimes(1);
     expect(await forges.signIns.token(HOST)).toBe(NEW_KEY);
+  });
+});
+
+/**
+ * INA-3's approved plan (#585): a second GitHub account on one host the person keeps is
+ * the one a repository of its own login uses, and the first stays the
+ * default for every other owner.
+ */
+describe("two GitHub Enterprise accounts at the home", () => {
+  it("answers a repository owned by the second account's login with that account", async () => {
+    const logins: Record<string, string> = {
+      ghp_first_disposable_key: "michal",
+      ghp_second_disposable_key: "pexelo-sk",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input, init) => {
+        const token = new Headers(init?.headers)
+          .get("Authorization")
+          ?.replace(/^(Bearer|token) /, "");
+        const login = token ? logins[token] : undefined;
+        if (!String(input).endsWith("/user") || !login)
+          return Response.json({ message: "Bad credentials" }, { status: 401 });
+        return Response.json({ login }, { headers: { "x-oauth-scopes": "repo" } });
+      }),
+    );
+    const ctx = setup(fakeCrewmate());
+    const forges = startHomeForges({
+      host: {
+        app: {
+          packaged: false,
+          appDir: ctx.paths.fleetDir,
+          resourcesDir: ctx.paths.fleetDir,
+        },
+      } as unknown as Pick<HostCapabilities, "app">,
+      paths: ctx.paths,
+      repos: ctx.repos,
+      namingRule: () => null,
+      push: () => {},
+    });
+    for (const [key, addAccount] of [
+      ["ghp_first_disposable_key", undefined],
+      ["ghp_second_disposable_key", true],
+    ] as const)
+      expect(
+        await forges.signIns.signInWithKey({
+          kind: "github",
+          address: "code.example.test",
+          key,
+          ...(addAccount ? { addAccount } : {}),
+        }),
+      ).toEqual({ ok: true, host: "code.example.test" });
+
+    expect(forges.signIns.accountFor("code.example.test", "pexelo-sk", "app")).toBe("pexelo-sk");
+    expect(forges.signIns.accountFor("code.example.test", "octo-org", "app")).toBeUndefined();
+    expect(await forges.signIns.token("code.example.test", "pexelo-sk")).toBe(
+      "ghp_second_disposable_key",
+    );
+    expect(await forges.signIns.token("code.example.test")).toBe("ghp_first_disposable_key");
   });
 });

@@ -13,7 +13,11 @@ import { chooseAccount, type ForgeSignIns } from "./signIns";
  */
 export type AccountChoice = {
   /** The account id serving `owner/name` on `host`; undefined is the default. */
-  accountFor: (host: string, owner: string | undefined, name: string | undefined) => string | undefined;
+  accountFor: (
+    host: string,
+    owner: string | undefined,
+    name: string | undefined,
+  ) => string | undefined;
   /** The repository's account, for a repository the registry holds. */
   accountOfRepo: (repo: Pick<RepoView, "origin" | "host" | "forgeAccount">) => string | undefined;
   /** Reads each account's organizations again, where a host has several; resolves once each has answered. */
@@ -52,13 +56,11 @@ export function createAccountChoice(options: {
     if (!owner || !name) return null;
     const who = `${owner}/${name}`.toLowerCase();
     return (
-      options
-        .repos()
-        .find((repo) => {
-          if (repo.host?.name !== host) return false;
-          const at = forgeOf(repo.origin);
-          return at.owner && at.name && `${at.owner}/${at.name}`.toLowerCase() === who;
-        })?.forgeAccount ?? null
+      options.repos().find((repo) => {
+        if (repo.host?.name !== host) return false;
+        const at = forgeOf(repo.origin);
+        return at.owner && at.name && `${at.owner}/${at.name}`.toLowerCase() === who;
+      })?.forgeAccount ?? null
     );
   };
 
@@ -79,7 +81,9 @@ export function createAccountChoice(options: {
       return chooseAccount(accounts, at.owner, repo.forgeAccount ?? null, organizationsOf(host));
     },
     refresh: async (only) => {
-      const hosts = only ? [only] : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
+      const hosts = only
+        ? [only]
+        : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
       let changed = false;
       for (const host of hosts) {
         const accounts = options.signIns.accountsOn(host);

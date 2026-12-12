@@ -347,7 +347,8 @@ export function startHomeForges(options: {
     // the repositories as they are now, before git asks for one of them.
     pathHosts: () => {
       const hosts = forgeSignIns.multiAccountHosts();
-      for (const forgeHost of hosts) forgeSignIns.setRoutes(forgeHost, accountChoice.routes(forgeHost));
+      for (const forgeHost of hosts)
+        forgeSignIns.setRoutes(forgeHost, accountChoice.routes(forgeHost));
       void accountChoice.refresh();
       return hosts;
     },

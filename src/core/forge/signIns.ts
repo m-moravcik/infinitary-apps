@@ -210,7 +210,8 @@ export class ForgeSignInStore {
   makeDefault(host: string, account: string): void {
     const incoming = this.read(host, account);
     const outgoing = this.read(host);
-    if (!incoming || incoming === "unreadable") throw new Error(`No account ${account} on ${host}.`);
+    if (!incoming || incoming === "unreadable")
+      throw new Error(`No account ${account} on ${host}.`);
     if (outgoing && outgoing !== "unreadable") {
       if (!outgoing.login || !isAccountId(outgoing.login.toLowerCase()))
         throw new Error(`The default account on ${host} has no login to keep it under.`);
@@ -261,7 +262,9 @@ export class ForgeSignInStore {
     }
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const lines = [...routes]
-      .filter(([path, account]) => /^[^\s\t]+$/.test(path) && (account === "." || isAccountId(account)))
+      .filter(
+        ([path, account]) => /^[^\s\t]+$/.test(path) && (account === "." || isAccountId(account)),
+      )
       .map(([path, account]) => `${path}\t${account}\n`)
       .join("");
     const temp = `${file}.${process.pid}.tmp`;
@@ -809,14 +812,20 @@ export class ForgeSignIns {
    * knows each repository's own pick and the accounts' organizations, else
    * the account named like the owner.
    */
-  accountFor(host: string, owner: string | undefined, name: string | undefined): string | undefined {
-    return (
-      this.chooser?.(host, owner, name) ?? chooseAccount(this.accountsOn(host), owner, null)
-    );
+  accountFor(
+    host: string,
+    owner: string | undefined,
+    name: string | undefined,
+  ): string | undefined {
+    return this.chooser?.(host, owner, name) ?? chooseAccount(this.accountsOn(host), owner, null);
   }
 
   useAccountChoice(
-    chooser: (host: string, owner: string | undefined, name: string | undefined) => string | undefined,
+    chooser: (
+      host: string,
+      owner: string | undefined,
+      name: string | undefined,
+    ) => string | undefined,
   ): void {
     this.chooser = chooser;
   }
@@ -902,7 +911,12 @@ export class ForgeSignIns {
       verificationUri: code.verificationUri,
       expiresAt: this.now() + code.expiresInS * 1000,
     };
-    const flight: Flight = { flow, abort, onEnd: options.onEnd, ...(options.add ? { add: true } : {}) };
+    const flight: Flight = {
+      flow,
+      abort,
+      onEnd: options.onEnd,
+      ...(options.add ? { add: true } : {}),
+    };
     this.flight = flight;
     this.pushView();
     void this.finish(provider, wait, code, flight);
@@ -1140,11 +1154,7 @@ export class ForgeSignIns {
   async accountOrder(
     order: ForgeAccountOrder,
   ): Promise<
-    | ForgesView
-    | ForgeSignInFlow
-    | ForgeKeySignInResult
-    | ForgeCliSignInResult
-    | { users: string[] }
+    ForgesView | ForgeSignInFlow | ForgeKeySignInResult | ForgeCliSignInResult | { users: string[] }
   > {
     switch (order.kind) {
       case "add-code":
@@ -1159,7 +1169,9 @@ export class ForgeSignIns {
       case "cli-users": {
         const program = this.options.cli?.find();
         const users =
-          program && this.options.cli?.users ? await this.options.cli.users(program, order.host) : [];
+          program && this.options.cli?.users
+            ? await this.options.cli.users(program, order.host)
+            : [];
         return { users };
       }
       case "make-default":
@@ -1445,7 +1457,9 @@ export class ForgeSignIns {
     });
     if (!kept) {
       this.ended = { host: provider.host, end: "failed" };
-      this.log(`sign-in to ${provider.host} was not kept as another account: no login to name it by`);
+      this.log(
+        `sign-in to ${provider.host} was not kept as another account: no login to name it by`,
+      );
       flight.onEnd?.("failed");
       this.pushView();
       return;
@@ -1557,7 +1571,9 @@ export class ForgeSignIns {
       const { refreshToken: _refused, refreshExpiresAt: _lapsed, ...kept } = now;
       this.options.store.write(host, kept, account);
     }
-    this.write(`${isoOf(at)} ${labelOf(host, account)} sign-in renewal ${answer.outcome} (${answer.reason})`);
+    this.write(
+      `${isoOf(at)} ${labelOf(host, account)} sign-in renewal ${answer.outcome} (${answer.reason})`,
+    );
     return answer;
   }
 
@@ -1581,7 +1597,9 @@ export class ForgeSignIns {
     answer: string,
     account?: string,
   ): void {
-    this.write(`${isoOf(this.now())} ${labelOf(host, account)} sign-in ${from} -> ${to} (${answer})`);
+    this.write(
+      `${isoOf(this.now())} ${labelOf(host, account)} sign-in ${from} -> ${to} (${answer})`,
+    );
   }
 
   /** A log that cannot be written never stops a read, a sign-in or a quit. */

@@ -141,6 +141,39 @@ describe("a crewmate session's commit name", () => {
     });
   });
 
+  // INA-3's approved plan (#585): a repository owned by an organization the
+  // person signed another account in for commits as that account.
+  it("commits under the account that serves the repository's owner", async () => {
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const mine = { token: "fixture", scopes: [], createdAt: 1, login: "michal" };
+    const work = { token: "fixture-2", scopes: [], createdAt: 2, login: "pexelo-sk" };
+    store.write("github.com", mine);
+    store.write("github.com", work, "pexelo-sk");
+    store.setCommitIdentity(
+      "github.com",
+      { name: "Work Example", email: "work@example.invalid" },
+      commitIdentityRevision(work),
+      "pexelo-sk",
+    );
+    execFileSync("git", [
+      "-C",
+      repo,
+      "remote",
+      "add",
+      "origin",
+      "git@github.com:pexelo-sk/app.git",
+    ]);
+    const asked: unknown[][] = [];
+    const saved = sessionCommitName(repo, { branch: "main" }, (host, owner, name) => {
+      asked.push([host, owner, name]);
+      return store.commitIdentity(host, undefined, owner === "pexelo-sk" ? "pexelo-sk" : undefined);
+    });
+    expect(await commitWithStandIn(saved)).toBe(
+      "Work Example <work@example.invalid> | Work Example <work@example.invalid>",
+    );
+    expect(asked).toEqual([["github.com", "pexelo-sk", "app"]]);
+  });
+
   it("commits as Infinitary on a computer with no saved name", async () => {
     expect(await commitWithStandIn()).toBe(
       "Infinitary <infinitary@localhost> | Infinitary <infinitary@localhost>",
