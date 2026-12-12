@@ -6708,7 +6708,7 @@
     <string name="settingsProjectsFolderUseDefault">Usar a padrão</string>
     <string name="settingsProjectsForgeAccount">Conta do %1$s</string>
     <string name="settingsProjectsForgeAccountAutomatic">Automático (%1$s)</string>
-    <string name="settingsProjectsForgeAccountDescription">Qual conta conectada este repositório usa para pull requests, verificações e git. Automático escolhe a conta com o nome do proprietário do repositório e, na falta dela, a conta padrão.</string>
+    <string name="settingsProjectsForgeAccountDescription">Qual conta conectada este repositório usa para pull requests, verificações e git por HTTPS (o SSH mantém as próprias chaves). Automático escolhe a conta com o nome do proprietário do repositório, na falta dela a única conta que pertence à organização proprietária e, por fim, a conta padrão.</string>
     <string name="settingsProjectsGroupNameDescription">Seu projeto mantém a chave %1$s e o histórico. Cada repositório mantém o próprio nome.</string>
     <string name="settingsProjectsIntro">Adicione um projeto aqui ou peça ao seu imediato, e abra um para mudar como ele funciona. Uma linha mostra só o que está diferente de um projeto novo, que é oferecido como solicitações de pull onde fica, espera sua palavra antes de mesclar, usa o cuidado Padrão e roda em um computador escolhido automaticamente.</string>
     <string name="settingsProjectsLabel">Projetos</string>

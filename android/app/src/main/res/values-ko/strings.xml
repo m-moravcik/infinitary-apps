@@ -6278,7 +6278,7 @@
     <string name="settingsProjectsFolderUseDefault">기본값 사용</string>
     <string name="settingsProjectsForgeAccount">%1$s 계정</string>
     <string name="settingsProjectsForgeAccountAutomatic">자동 (%1$s)</string>
-    <string name="settingsProjectsForgeAccountDescription">이 저장소가 풀 리퀘스트, 검사, git에 사용하는 로그인된 계정입니다. 자동은 저장소 소유자와 이름이 같은 계정을 고르고, 없으면 기본 계정을 씁니다.</string>
+    <string name="settingsProjectsForgeAccountDescription">이 저장소가 풀 리퀘스트, 검사, HTTPS 기반 git에 사용하는 로그인된 계정입니다(SSH는 자체 키를 유지합니다). 자동은 저장소 소유자와 이름이 같은 계정을 고르고, 없으면 소유 조직에 속한 하나뿐인 계정, 그것도 없으면 기본 계정을 씁니다.</string>
     <string name="settingsProjectsGroupNameDescription">프로젝트는 작업 키 %1$s와 기록을 그대로 유지해요. 각 저장소는 자기 이름을 유지해요.</string>
     <string name="settingsProjectsIntro">여기서 프로젝트를 추가하거나 일등항해사에게 부탁하고, 프로젝트를 열어 작동 방식을 바꾸세요. 각 행에는 새 프로젝트와 다르게 설정된 것만 표시돼요. 새 프로젝트는 프로젝트가 있는 곳에 끌어오기 요청으로 올라가고, 병합 전에 선장님의 말을 기다리고, 기본 주의 수준을 쓰며, 자동으로 고른 컴퓨터에서 실행돼요.</string>
     <string name="settingsProjectsLabel">프로젝트</string>

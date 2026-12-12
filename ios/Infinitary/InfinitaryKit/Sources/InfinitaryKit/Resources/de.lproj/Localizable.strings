@@ -5631,7 +5631,7 @@
 "settingsProjectsFolderUseDefault" = "Standard verwenden";
 "settingsProjectsForgeAccount" = "%1$@-Konto";
 "settingsProjectsForgeAccountAutomatic" = "Automatisch (%1$@)";
-"settingsProjectsForgeAccountDescription" = "Welches angemeldete Konto dieses Repository für Pull Requests, Checks und Git verwendet. Automatisch wählt das Konto mit dem Namen des Repository-Eigentümers, sonst das Standardkonto.";
+"settingsProjectsForgeAccountDescription" = "Welches angemeldete Konto dieses Repository für Pull Requests, Checks und Git über HTTPS verwendet (SSH behält seine eigenen Schlüssel). Automatisch wählt das Konto mit dem Namen des Repository-Eigentümers, sonst das einzige Konto der besitzenden Organisation, sonst das Standardkonto.";
 "settingsProjectsGroupNameDescription" = "Dein Projekt behält sein Kürzel %1$@ und seinen Verlauf. Jedes Repository behält seinen eigenen Namen.";
 "settingsProjectsIntro" = "Füg hier ein Projekt hinzu oder frag deinen ersten Offizier, und öffne eines, um zu ändern, wie es arbeitet. Eine Zeile nennt nur, was anders eingestellt ist als bei einem neuen Projekt: Das wird als Pull Requests dort angeboten, wo es liegt, wartet vor dem Zusammenführen auf dein Wort, nutzt Sorgfalt Standard und läuft auf einem automatisch gewählten Computer.";
 "settingsProjectsLabel" = "Projekte";

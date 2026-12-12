@@ -6708,7 +6708,7 @@
     <string name="settingsProjectsFolderUseDefault">Utiliser le dossier par défaut</string>
     <string name="settingsProjectsForgeAccount">Compte %1$s</string>
     <string name="settingsProjectsForgeAccountAutomatic">Automatique (%1$s)</string>
-    <string name="settingsProjectsForgeAccountDescription">Le compte connecté que ce dépôt utilise pour les pull requests, les vérifications et git. Automatique choisit le compte nommé comme le propriétaire du dépôt, sinon le compte par défaut.</string>
+    <string name="settingsProjectsForgeAccountDescription">Le compte connecté que ce dépôt utilise pour les pull requests, les vérifications et git en HTTPS (SSH garde ses propres clés). Automatique choisit le compte nommé comme le propriétaire du dépôt, sinon l\'unique compte membre de l\'organisation propriétaire, sinon le compte par défaut.</string>
     <string name="settingsProjectsGroupNameDescription">Votre projet garde sa clé %1$s et son historique. Chaque dépôt garde son propre nom.</string>
     <string name="settingsProjectsIntro">Ajoutez un projet ici ou demandez-le à votre second, et ouvrez-en un pour changer son fonctionnement. Une ligne indique seulement ce qui diffère d’un nouveau projet, qui est proposé en demandes de tirage là où il est hébergé, attend votre accord avant de fusionner, prend le soin Par défaut et s’exécute sur un ordinateur choisi automatiquement.</string>
     <string name="settingsProjectsLabel">Projets</string>

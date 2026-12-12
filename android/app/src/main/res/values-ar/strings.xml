@@ -7353,7 +7353,7 @@
     <string name="settingsProjectsFolderUseDefault">استخدام الافتراضي</string>
     <string name="settingsProjectsForgeAccount">حساب %1$s</string>
     <string name="settingsProjectsForgeAccountAutomatic">تلقائي (%1$s)</string>
-    <string name="settingsProjectsForgeAccountDescription">الحساب المسجَّل الدخول الذي يستخدمه هذا المستودع لطلبات السحب والفحوص وgit. يختار الخيار التلقائي الحساب الذي يحمل اسم مالك المستودع، وإلا فالحساب الافتراضي.</string>
+    <string name="settingsProjectsForgeAccountDescription">الحساب المسجَّل الدخول الذي يستخدمه هذا المستودع لطلبات السحب والفحوص وgit عبر HTTPS (يحتفظ SSH بمفاتيحه الخاصة). يختار الخيار التلقائي الحساب الذي يحمل اسم مالك المستودع، وإلا الحساب الوحيد التابع للمنظمة المالكة، وإلا الحساب الافتراضي.</string>
     <string name="settingsProjectsGroupNameDescription">يحتفظ مشروعك برمزه %1$s وسجله. ويحتفظ كل مستودع باسمه.</string>
     <string name="settingsProjectsIntro">أضف مشروعًا هنا أو اطلب ذلك من نائب القبطان، وافتح مشروعًا لتغيير طريقة عمله. لا يذكر الصف إلا ما يختلف عن المشروع الجديد، الذي يُقدَّم كطلبات سحب حيث يُستضاف، وينتظر كلمتك قبل الدمج، ويأخذ العناية الافتراضية، ويعمل على حاسوب يُختار تلقائيًا.</string>
     <string name="settingsProjectsLabel">المشاريع</string>

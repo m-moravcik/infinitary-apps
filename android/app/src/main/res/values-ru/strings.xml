@@ -6923,7 +6923,7 @@
     <string name="settingsProjectsFolderUseDefault">Использовать по умолчанию</string>
     <string name="settingsProjectsForgeAccount">Аккаунт %1$s</string>
     <string name="settingsProjectsForgeAccountAutomatic">Автоматически (%1$s)</string>
-    <string name="settingsProjectsForgeAccountDescription">Какой вошедший аккаунт этот репозиторий использует для pull request, проверок и git. Автоматически выбирается аккаунт с именем владельца репозитория, иначе аккаунт по умолчанию.</string>
+    <string name="settingsProjectsForgeAccountDescription">Какой вошедший аккаунт этот репозиторий использует для pull request, проверок и git по HTTPS (SSH сохраняет свои ключи). Автоматически выбирается аккаунт с именем владельца репозитория, иначе единственный аккаунт, входящий в организацию-владельца, иначе аккаунт по умолчанию.</string>
     <string name="settingsProjectsGroupNameDescription">Ваш проект сохраняет префикс задач %1$s и свою историю. Каждый репозиторий сохраняет своё имя.</string>
     <string name="settingsProjectsIntro">Добавьте проект здесь или попросите об этом старпома. Откройте проект, чтобы изменить, как он работает. В строке проекта указано только то, что настроено иначе, чем у нового: изменения нового проекта предлагаются пул-реквестами там, где он размещён, ждут вашего слова перед слиянием, проверяются с тщательностью «Стандартно», а сам проект работает на автоматически выбранном компьютере.</string>
     <string name="settingsProjectsLabel">Проекты</string>

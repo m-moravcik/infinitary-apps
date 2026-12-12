@@ -5631,7 +5631,7 @@
 "settingsProjectsFolderUseDefault" = "Dùng mặc định";
 "settingsProjectsForgeAccount" = "Tài khoản %1$@";
 "settingsProjectsForgeAccountAutomatic" = "Tự động (%1$@)";
-"settingsProjectsForgeAccountDescription" = "Tài khoản đã đăng nhập mà kho mã này dùng cho pull request, kiểm tra và git. Tự động chọn tài khoản trùng tên với chủ sở hữu kho, nếu không có thì dùng tài khoản mặc định.";
+"settingsProjectsForgeAccountDescription" = "Tài khoản đã đăng nhập mà kho mã này dùng cho pull request, kiểm tra và git qua HTTPS (SSH giữ khóa riêng của nó). Tự động chọn tài khoản trùng tên với chủ sở hữu kho, nếu không thì tài khoản duy nhất thuộc tổ chức sở hữu, nếu không nữa thì dùng tài khoản mặc định.";
 "settingsProjectsGroupNameDescription" = "Dự án của bạn vẫn giữ mã %1$@ và lịch sử của nó. Mỗi kho lưu trữ giữ nguyên tên riêng.";
 "settingsProjectsIntro" = "Thêm dự án tại đây hoặc nhờ thuyền phó, và mở một dự án để chỉnh cách vận hành. Mỗi dòng chỉ nêu những điểm khác với dự án mới: mặc định dự án mới được đề xuất dưới dạng pull request tại nơi lưu trữ, chờ bạn đồng ý trước khi gộp, dùng Độ kỹ lưỡng Mặc định và chạy trên máy tính được chọn tự động.";
 "settingsProjectsLabel" = "Dự án";

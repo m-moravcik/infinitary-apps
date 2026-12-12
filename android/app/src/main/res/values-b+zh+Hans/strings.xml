@@ -6278,7 +6278,7 @@
     <string name="settingsProjectsFolderUseDefault">使用默认</string>
     <string name="settingsProjectsForgeAccount">%1$s 账户</string>
     <string name="settingsProjectsForgeAccountAutomatic">自动（%1$s）</string>
-    <string name="settingsProjectsForgeAccountDescription">此仓库在拉取请求、检查和 git 中使用的已登录账户。自动会选择与仓库所有者同名的账户，没有则使用默认账户。</string>
+    <string name="settingsProjectsForgeAccountDescription">此仓库在拉取请求、检查和 HTTPS 方式的 git 中使用的已登录账户（SSH 仍使用自己的密钥）。自动会选择与仓库所有者同名的账户，否则选择属于所属组织的唯一账户，再否则使用默认账户。</string>
     <string name="settingsProjectsGroupNameDescription">你的项目会保留它的任务编号前缀 %1$s 和历史。每个仓库保留自己的名称。</string>
     <string name="settingsProjectsIntro">在这里添加项目或询问你的大副，打开一个项目即可更改它的工作方式。每一行只显示与新项目不同的设置；新项目默认在项目托管处以拉取请求提交、合并前等你确认、使用默认把关，并在自动选择的电脑上运行。</string>
     <string name="settingsProjectsLabel">项目</string>

@@ -5631,7 +5631,7 @@
 "settingsProjectsFolderUseDefault" = "既定を使う";
 "settingsProjectsForgeAccount" = "%1$@ のアカウント";
 "settingsProjectsForgeAccountAutomatic" = "自動 (%1$@)";
-"settingsProjectsForgeAccountDescription" = "このリポジトリがプルリクエスト、チェック、git に使うサインイン済みのアカウントです。自動では、リポジトリの所有者と同じ名前のアカウントを選び、なければ既定のアカウントを使います。";
+"settingsProjectsForgeAccountDescription" = "このリポジトリがプルリクエスト、チェック、HTTPS 経由の git に使うサインイン済みのアカウントです（SSH は独自の鍵のままです）。自動では、リポジトリの所有者と同じ名前のアカウントを選び、なければ所有する組織に属する唯一のアカウント、それもなければ既定のアカウントを使います。";
 "settingsProjectsGroupNameDescription" = "プロジェクトのタスクキー %1$@ と履歴はそのまま残ります。各リポジトリは自分の名前を保ちます。";
 "settingsProjectsIntro" = "ここでプロジェクトを追加するか、一等航海士に頼んでください。プロジェクトを開くと動作を変更できます。各行には、新しいプロジェクトと異なる設定だけが表示されます。新しいプロジェクトは、保管先でプルリクエストとして出され、マージ前にあなたの承認を待ち、慎重さは標準で、自動で選ばれたコンピューターで実行されます。";
 "settingsProjectsLabel" = "プロジェクト";

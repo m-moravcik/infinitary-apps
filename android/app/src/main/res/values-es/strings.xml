@@ -6708,7 +6708,7 @@
     <string name="settingsProjectsFolderUseDefault">Usar la predeterminada</string>
     <string name="settingsProjectsForgeAccount">Cuenta de %1$s</string>
     <string name="settingsProjectsForgeAccountAutomatic">Automático (%1$s)</string>
-    <string name="settingsProjectsForgeAccountDescription">Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git. Automático elige la cuenta que se llama como el propietario del repositorio y, si no hay, la cuenta predeterminada.</string>
+    <string name="settingsProjectsForgeAccountDescription">Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git por HTTPS (SSH conserva sus propias claves). Automático elige la cuenta que se llama como el propietario del repositorio, si no la única cuenta que pertenece a la organización propietaria y, si no hay, la cuenta predeterminada.</string>
     <string name="settingsProjectsGroupNameDescription">Tu proyecto mantiene su clave %1$s y su historial. Cada repositorio mantiene su propio nombre.</string>
     <string name="settingsProjectsIntro">Agrega un proyecto aquí o pídeselo a tu primer oficial, y abre uno para cambiar cómo funciona. Una fila solo indica lo que difiere de un proyecto nuevo, que se ofrece como solicitudes de incorporación de cambios donde se aloja, espera tu palabra antes de fusionar, usa el cuidado Predeterminado y se ejecuta en una computadora elegida automáticamente.</string>
     <string name="settingsProjectsLabel">Proyectos</string>

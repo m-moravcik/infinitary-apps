@@ -4,7 +4,7 @@
       "id": "several-accounts-per-host",
       "kind": "feature",
       "title": "Use several GitHub accounts on one computer",
-      "body": "Settings > Integrations now lets you add another GitHub account beside the first, with a code or through GitHub CLI, make any of them the default, sign one out, and give each its own commit name. Each project uses the account whose login owns its repository, or the account that belongs to its organization, else the current default, and Settings > Projects can pick one account for a project instead. Pull requests, checks, merges and commits for that project, and Git over HTTPS, then use that account. A pick keeps its account if its login changes. Projects that clone over SSH keep your own SSH keys. With one account nothing changes.",
+      "body": "Settings > Integrations now lets you add another GitHub account beside the first, with a code or through GitHub CLI, make any the default, sign one out, and give each its own commit name. A project uses the account whose login owns its repository, or the one that belongs to its organization, else the default; Settings > Projects can pick one instead, and the pick survives a renamed login. Pull requests, checks, merges, commits and Git over HTTPS use that account; SSH keeps your own keys. With one account nothing changes.",
       "area": "projects",
       "picture": {
         "dark": "several-accounts-per-host-dark.webp",

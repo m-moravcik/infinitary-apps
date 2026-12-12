@@ -6278,7 +6278,7 @@
     <string name="settingsProjectsFolderUseDefault">使用預設</string>
     <string name="settingsProjectsForgeAccount">%1$s 帳戶</string>
     <string name="settingsProjectsForgeAccountAutomatic">自動（%1$s）</string>
-    <string name="settingsProjectsForgeAccountDescription">此儲存庫在拉取請求、檢查和 git 中使用的已登入帳戶。自動會選擇與儲存庫擁有者同名的帳戶，沒有則使用預設帳戶。</string>
+    <string name="settingsProjectsForgeAccountDescription">此儲存庫在拉取請求、檢查和 HTTPS 方式的 git 中使用的已登入帳戶（SSH 仍使用自己的金鑰）。自動會選擇與儲存庫擁有者同名的帳戶，否則選擇屬於所屬組織的唯一帳戶，再否則使用預設帳戶。</string>
     <string name="settingsProjectsGroupNameDescription">你的專案會保留它的任務編號前綴 %1$s 和歷史。每個存放庫保留自己的名稱。</string>
     <string name="settingsProjectsIntro">在這裡加入專案或請你的大副加入，開啟專案就能更改它的運作方式。每一列只顯示和新專案不同的設定；新專案預設在專案所在處以 pull request 提出、合併前等你同意、使用預設謹慎度，並在自動選擇的電腦上執行。</string>
     <string name="settingsProjectsLabel">專案</string>

@@ -1167,6 +1167,7 @@ export class ForgeSignIns {
           if (who.state === "ok" && who.id && who.id !== record.userId)
             return {
               problem: "failed",
+              // i18n-exempt: a health log line, read by developers
               reason: "GitHub CLI answered for another account than this one",
             };
         }
