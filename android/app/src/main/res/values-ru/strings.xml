@@ -6401,6 +6401,7 @@
         <item quantity="other">%1$s действия</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">Действия %1$s</string>
+    <string name="settingsIntegrationsAddAccount">Добавить другой аккаунт</string>
     <string name="settingsIntegrationsAs">как %1$s</string>
     <string name="settingsIntegrationsAskerLine">%1$s спрашивает: Infinitary не спрашивает; %1$s спрашивает, прежде чем читать или изменять то, чем владеют или что видят другие.</string>
     <string name="settingsIntegrationsCheckNow">Проверить сейчас</string>
@@ -6410,7 +6411,9 @@
     <string name="settingsIntegrationsCommandTitle">Команда Infinitary</string>
     <string name="settingsIntegrationsCopying">Копирование…</string>
     <string name="settingsIntegrationsData">Данные</string>
+    <string name="settingsIntegrationsDefaultAccount">Основной</string>
     <string name="settingsIntegrationsIntro">Что ваш старпом и экипаж могут использовать за пределами ваших проектов. Каждая строка — одно подключение, вход в которое выполнен от вашего имени.</string>
+    <string name="settingsIntegrationsMakeDefault">Сделать основным</string>
     <string name="settingsIntegrationsMcpAdd">Сервер MCP</string>
     <string name="settingsIntegrationsPauseDetail">Никто не обращается к ней, пока вы её не возобновите</string>
     <string name="settingsIntegrationsPaused">на паузе</string>
@@ -6918,6 +6921,9 @@
     <string name="settingsProjectsFolderPickerFailed">Не удалось открыть окно выбора папки. Попробуйте снова.</string>
     <string name="settingsProjectsFolderSave">Сохранить</string>
     <string name="settingsProjectsFolderUseDefault">Использовать по умолчанию</string>
+    <string name="settingsProjectsForgeAccount">Аккаунт %1$s</string>
+    <string name="settingsProjectsForgeAccountAutomatic">Автоматически (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">Какой вошедший аккаунт этот репозиторий использует для pull request, проверок и git. Автоматически выбирается аккаунт с именем владельца репозитория, иначе аккаунт по умолчанию.</string>
     <string name="settingsProjectsGroupNameDescription">Ваш проект сохраняет префикс задач %1$s и свою историю. Каждый репозиторий сохраняет своё имя.</string>
     <string name="settingsProjectsIntro">Добавьте проект здесь или попросите об этом старпома. Откройте проект, чтобы изменить, как он работает. В строке проекта указано только то, что настроено иначе, чем у нового: изменения нового проекта предлагаются пул-реквестами там, где он размещён, ждут вашего слова перед слиянием, проверяются с тщательностью «Стандартно», а сам проект работает на автоматически выбранном компьютере.</string>
     <string name="settingsProjectsLabel">Проекты</string>

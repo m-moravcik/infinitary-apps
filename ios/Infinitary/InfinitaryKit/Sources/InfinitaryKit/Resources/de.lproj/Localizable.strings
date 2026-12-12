@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "Crewmitglieder erstellen hiermit Bilder, wenn ihre Arbeit eines braucht, etwa ein Symbol, ein Sprite oder eine Illustration.";
 "settingsImageGenerationSaveFailed" = "Die Liste für die Bilderzeugung konnte nicht gespeichert werden. Versuch es noch einmal.";
 "settingsIntegrationsActionsLabel" = "Aktionen von %1$@";
+"settingsIntegrationsAddAccount" = "Weiteres Konto hinzufügen";
 "settingsIntegrationsAs" = "als %1$@";
 "settingsIntegrationsAskerLine" = "%1$@ fragt: Infinitary fragt nicht; %1$@ fragt, bevor gelesen oder geändert wird, was anderen gehört oder was andere sehen.";
 "settingsIntegrationsCheckNow" = "Jetzt prüfen";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Infinitary-Befehl";
 "settingsIntegrationsCopying" = "Wird kopiert ...";
 "settingsIntegrationsData" = "Daten";
+"settingsIntegrationsDefaultAccount" = "Standard";
 "settingsIntegrationsIntro" = "Was dein erster Offizier und deine Crew außerhalb deiner Projekte erreichen können. Jede Zeile ist eine Verbindung, angemeldet als du.";
+"settingsIntegrationsMakeDefault" = "Zum Standard machen";
 "settingsIntegrationsMcpAdd" = "MCP-Server";
 "settingsIntegrationsPauseDetail" = "Niemand erreicht es, bis du es fortsetzt";
 "settingsIntegrationsPaused" = "pausiert";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "Die Ordnerauswahl konnte nicht geöffnet werden. Bitte versuch es erneut.";
 "settingsProjectsFolderSave" = "Speichern";
 "settingsProjectsFolderUseDefault" = "Standard verwenden";
+"settingsProjectsForgeAccount" = "%1$@-Konto";
+"settingsProjectsForgeAccountAutomatic" = "Automatisch (%1$@)";
+"settingsProjectsForgeAccountDescription" = "Welches angemeldete Konto dieses Repository für Pull Requests, Checks und Git verwendet. Automatisch wählt das Konto mit dem Namen des Repository-Eigentümers, sonst das Standardkonto.";
 "settingsProjectsGroupNameDescription" = "Dein Projekt behält sein Kürzel %1$@ und seinen Verlauf. Jedes Repository behält seinen eigenen Namen.";
 "settingsProjectsIntro" = "Füg hier ein Projekt hinzu oder frag deinen ersten Offizier, und öffne eines, um zu ändern, wie es arbeitet. Eine Zeile nennt nur, was anders eingestellt ist als bei einem neuen Projekt: Das wird als Pull Requests dort angeboten, wo es liegt, wartet vor dem Zusammenführen auf dein Wort, nutzt Sorgfalt Standard und läuft auf einem automatisch gewählten Computer.";
 "settingsProjectsLabel" = "Projekte";

@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "Члены экипажа создают с их помощью изображения, когда работе нужно, например, значок, спрайт или иллюстрация.";
 "settingsImageGenerationSaveFailed" = "Не удалось сохранить список создания изображений. Попробуйте ещё раз.";
 "settingsIntegrationsActionsLabel" = "Действия %1$@";
+"settingsIntegrationsAddAccount" = "Добавить другой аккаунт";
 "settingsIntegrationsAs" = "как %1$@";
 "settingsIntegrationsAskerLine" = "%1$@ спрашивает: Infinitary не спрашивает; %1$@ спрашивает, прежде чем читать или изменять то, чем владеют или что видят другие.";
 "settingsIntegrationsCheckNow" = "Проверить сейчас";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Команда Infinitary";
 "settingsIntegrationsCopying" = "Копирование…";
 "settingsIntegrationsData" = "Данные";
+"settingsIntegrationsDefaultAccount" = "Основной";
 "settingsIntegrationsIntro" = "Что ваш старпом и экипаж могут использовать за пределами ваших проектов. Каждая строка — одно подключение, вход в которое выполнен от вашего имени.";
+"settingsIntegrationsMakeDefault" = "Сделать основным";
 "settingsIntegrationsMcpAdd" = "Сервер MCP";
 "settingsIntegrationsPauseDetail" = "Никто не обращается к ней, пока вы её не возобновите";
 "settingsIntegrationsPaused" = "на паузе";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "Не удалось открыть окно выбора папки. Попробуйте снова.";
 "settingsProjectsFolderSave" = "Сохранить";
 "settingsProjectsFolderUseDefault" = "Использовать по умолчанию";
+"settingsProjectsForgeAccount" = "Аккаунт %1$@";
+"settingsProjectsForgeAccountAutomatic" = "Автоматически (%1$@)";
+"settingsProjectsForgeAccountDescription" = "Какой вошедший аккаунт этот репозиторий использует для pull request, проверок и git. Автоматически выбирается аккаунт с именем владельца репозитория, иначе аккаунт по умолчанию.";
 "settingsProjectsGroupNameDescription" = "Ваш проект сохраняет префикс задач %1$@ и свою историю. Каждый репозиторий сохраняет своё имя.";
 "settingsProjectsIntro" = "Добавьте проект здесь или попросите об этом старпома. Откройте проект, чтобы изменить, как он работает. В строке проекта указано только то, что настроено иначе, чем у нового: изменения нового проекта предлагаются пул-реквестами там, где он размещён, ждут вашего слова перед слиянием, проверяются с тщательностью «Стандартно», а сам проект работает на автоматически выбранном компьютере.";
 "settingsProjectsLabel" = "Проекты";

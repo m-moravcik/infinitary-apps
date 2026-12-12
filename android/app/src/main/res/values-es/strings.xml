@@ -6194,6 +6194,7 @@
         <item quantity="other">%1$s acciones</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">Acciones de %1$s</string>
+    <string name="settingsIntegrationsAddAccount">Añadir otra cuenta</string>
     <string name="settingsIntegrationsAs">como %1$s</string>
     <string name="settingsIntegrationsAskerLine">Pregunta %1$s: Infinitary no pregunta; %1$s pregunta antes de leer o cambiar lo que otros poseen o ven.</string>
     <string name="settingsIntegrationsCheckNow">Comprobar ahora</string>
@@ -6203,7 +6204,9 @@
     <string name="settingsIntegrationsCommandTitle">Comando de Infinitary</string>
     <string name="settingsIntegrationsCopying">Copiando...</string>
     <string name="settingsIntegrationsData">Datos</string>
+    <string name="settingsIntegrationsDefaultAccount">Predeterminada</string>
     <string name="settingsIntegrationsIntro">Lo que tu primer oficial y tu tripulación pueden alcanzar fuera de tus proyectos. Cada fila es una conexión, con tu sesión iniciada.</string>
+    <string name="settingsIntegrationsMakeDefault">Hacer predeterminada</string>
     <string name="settingsIntegrationsMcpAdd">Servidor MCP</string>
     <string name="settingsIntegrationsPauseDetail">Nadie accede hasta que la reanudes</string>
     <string name="settingsIntegrationsPaused">en pausa</string>
@@ -6703,6 +6706,9 @@
     <string name="settingsProjectsFolderPickerFailed">No se pudo abrir el selector de carpetas. Vuelve a intentarlo.</string>
     <string name="settingsProjectsFolderSave">Guardar</string>
     <string name="settingsProjectsFolderUseDefault">Usar la predeterminada</string>
+    <string name="settingsProjectsForgeAccount">Cuenta de %1$s</string>
+    <string name="settingsProjectsForgeAccountAutomatic">Automático (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git. Automático elige la cuenta que se llama como el propietario del repositorio y, si no hay, la cuenta predeterminada.</string>
     <string name="settingsProjectsGroupNameDescription">Tu proyecto mantiene su clave %1$s y su historial. Cada repositorio mantiene su propio nombre.</string>
     <string name="settingsProjectsIntro">Agrega un proyecto aquí o pídeselo a tu primer oficial, y abre uno para cambiar cómo funciona. Una fila solo indica lo que difiere de un proyecto nuevo, que se ofrece como solicitudes de incorporación de cambios donde se aloja, espera tu palabra antes de fusionar, usa el cuidado Predeterminado y se ejecuta en una computadora elegida automáticamente.</string>
     <string name="settingsProjectsLabel">Proyectos</string>

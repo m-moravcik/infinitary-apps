@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "當工作需要圖片時，例如圖示、精靈圖或插圖，船員用這些來源生成圖片。";
 "settingsImageGenerationSaveFailed" = "無法儲存圖像生成清單。請再試一次。";
 "settingsIntegrationsActionsLabel" = "%1$@ 的動作";
+"settingsIntegrationsAddAccount" = "新增另一個帳戶";
 "settingsIntegrationsAs" = "以 %1$@ 身分";
 "settingsIntegrationsAskerLine" = "%1$@ 詢問：Infinitary 不再詢問；在讀取或變更他人擁有或可見的內容之前，%1$@ 會詢問你。";
 "settingsIntegrationsCheckNow" = "立即檢查";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Infinitary 指令";
 "settingsIntegrationsCopying" = "複製中…";
 "settingsIntegrationsData" = "資料";
+"settingsIntegrationsDefaultAccount" = "預設";
 "settingsIntegrationsIntro" = "你的大副和船員能在你的專案之外存取的內容。每一列是一個以你的身分登入的連線。";
+"settingsIntegrationsMakeDefault" = "設為預設";
 "settingsIntegrationsMcpAdd" = "MCP 伺服器";
 "settingsIntegrationsPauseDetail" = "在你繼續之前，誰都無法使用它";
 "settingsIntegrationsPaused" = "已暫停";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "無法開啟資料夾選擇器。請再試一次。";
 "settingsProjectsFolderSave" = "儲存";
 "settingsProjectsFolderUseDefault" = "使用預設";
+"settingsProjectsForgeAccount" = "%1$@ 帳戶";
+"settingsProjectsForgeAccountAutomatic" = "自動（%1$@）";
+"settingsProjectsForgeAccountDescription" = "此儲存庫在拉取請求、檢查和 git 中使用的已登入帳戶。自動會選擇與儲存庫擁有者同名的帳戶，沒有則使用預設帳戶。";
 "settingsProjectsGroupNameDescription" = "你的專案會保留它的任務編號前綴 %1$@ 和歷史。每個存放庫保留自己的名稱。";
 "settingsProjectsIntro" = "在這裡加入專案或請你的大副加入，開啟專案就能更改它的運作方式。每一列只顯示和新專案不同的設定；新專案預設在專案所在處以 pull request 提出、合併前等你同意、使用預設謹慎度，並在自動選擇的電腦上執行。";
 "settingsProjectsLabel" = "專案";

@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "Os tripulantes criam imagens com estas fontes quando o trabalho precisa de uma, como um ícone, um sprite ou uma ilustração.";
 "settingsImageGenerationSaveFailed" = "Não foi possível salvar a lista de geração de imagens. Tente de novo.";
 "settingsIntegrationsActionsLabel" = "Ações de %1$@";
+"settingsIntegrationsAddAccount" = "Adicionar outra conta";
 "settingsIntegrationsAs" = "como %1$@";
 "settingsIntegrationsAskerLine" = "%1$@ pergunta: o Infinitary não pergunta; o %1$@ pergunta antes de ler ou mudar o que outras pessoas possuem ou veem.";
 "settingsIntegrationsCheckNow" = "Verificar agora";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Comando do Infinitary";
 "settingsIntegrationsCopying" = "Copiando...";
 "settingsIntegrationsData" = "Dados";
+"settingsIntegrationsDefaultAccount" = "Padrão";
 "settingsIntegrationsIntro" = "O que seu imediato e sua tripulação podem alcançar fora dos seus projetos. Cada linha é uma conexão, com login como você.";
+"settingsIntegrationsMakeDefault" = "Tornar padrão";
 "settingsIntegrationsMcpAdd" = "Servidor MCP";
 "settingsIntegrationsPauseDetail" = "Ninguém acessa até você retomar";
 "settingsIntegrationsPaused" = "pausada";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "Não foi possível abrir o seletor de pastas. Tente de novo.";
 "settingsProjectsFolderSave" = "Salvar";
 "settingsProjectsFolderUseDefault" = "Usar a padrão";
+"settingsProjectsForgeAccount" = "Conta do %1$@";
+"settingsProjectsForgeAccountAutomatic" = "Automático (%1$@)";
+"settingsProjectsForgeAccountDescription" = "Qual conta conectada este repositório usa para pull requests, verificações e git. Automático escolhe a conta com o nome do proprietário do repositório e, na falta dela, a conta padrão.";
 "settingsProjectsGroupNameDescription" = "Seu projeto mantém a chave %1$@ e o histórico. Cada repositório mantém o próprio nome.";
 "settingsProjectsIntro" = "Adicione um projeto aqui ou peça ao seu imediato, e abra um para mudar como ele funciona. Uma linha mostra só o que está diferente de um projeto novo, que é oferecido como solicitações de pull onde fica, espera sua palavra antes de mesclar, usa o cuidado Padrão e roda em um computador escolhido automaticamente.";
 "settingsProjectsLabel" = "Projetos";

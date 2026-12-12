@@ -5987,6 +5987,7 @@
         <item quantity="other">%1$s Aktionen</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">Aktionen von %1$s</string>
+    <string name="settingsIntegrationsAddAccount">Weiteres Konto hinzufügen</string>
     <string name="settingsIntegrationsAs">als %1$s</string>
     <string name="settingsIntegrationsAskerLine">%1$s fragt: Infinitary fragt nicht; %1$s fragt, bevor gelesen oder geändert wird, was anderen gehört oder was andere sehen.</string>
     <string name="settingsIntegrationsCheckNow">Jetzt prüfen</string>
@@ -5996,7 +5997,9 @@
     <string name="settingsIntegrationsCommandTitle">Infinitary-Befehl</string>
     <string name="settingsIntegrationsCopying">Wird kopiert ...</string>
     <string name="settingsIntegrationsData">Daten</string>
+    <string name="settingsIntegrationsDefaultAccount">Standard</string>
     <string name="settingsIntegrationsIntro">Was dein erster Offizier und deine Crew außerhalb deiner Projekte erreichen können. Jede Zeile ist eine Verbindung, angemeldet als du.</string>
+    <string name="settingsIntegrationsMakeDefault">Zum Standard machen</string>
     <string name="settingsIntegrationsMcpAdd">MCP-Server</string>
     <string name="settingsIntegrationsPauseDetail">Niemand erreicht es, bis du es fortsetzt</string>
     <string name="settingsIntegrationsPaused">pausiert</string>
@@ -6488,6 +6491,9 @@
     <string name="settingsProjectsFolderPickerFailed">Die Ordnerauswahl konnte nicht geöffnet werden. Bitte versuch es erneut.</string>
     <string name="settingsProjectsFolderSave">Speichern</string>
     <string name="settingsProjectsFolderUseDefault">Standard verwenden</string>
+    <string name="settingsProjectsForgeAccount">%1$s-Konto</string>
+    <string name="settingsProjectsForgeAccountAutomatic">Automatisch (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">Welches angemeldete Konto dieses Repository für Pull Requests, Checks und Git verwendet. Automatisch wählt das Konto mit dem Namen des Repository-Eigentümers, sonst das Standardkonto.</string>
     <string name="settingsProjectsGroupNameDescription">Dein Projekt behält sein Kürzel %1$s und seinen Verlauf. Jedes Repository behält seinen eigenen Namen.</string>
     <string name="settingsProjectsIntro">Füg hier ein Projekt hinzu oder frag deinen ersten Offizier, und öffne eines, um zu ändern, wie es arbeitet. Eine Zeile nennt nur, was anders eingestellt ist als bei einem neuen Projekt: Das wird als Pull Requests dort angeboten, wo es liegt, wartet vor dem Zusammenführen auf dein Wort, nutzt Sorgfalt Standard und läuft auf einem automatisch gewählten Computer.</string>
     <string name="settingsProjectsLabel">Projekte</string>

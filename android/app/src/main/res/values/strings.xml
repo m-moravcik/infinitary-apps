@@ -5987,6 +5987,7 @@
         <item quantity="other">%1$s actions</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">%1$s actions</string>
+    <string name="settingsIntegrationsAddAccount">Add another account</string>
     <string name="settingsIntegrationsAs">as %1$s</string>
     <string name="settingsIntegrationsAskerLine">%1$s asks: Infinitary does not ask; %1$s asks before reading or changing what others own or see.</string>
     <string name="settingsIntegrationsCheckNow">Check now</string>
@@ -5996,7 +5997,9 @@
     <string name="settingsIntegrationsCommandTitle">Infinitary command</string>
     <string name="settingsIntegrationsCopying">Copying...</string>
     <string name="settingsIntegrationsData">Data</string>
+    <string name="settingsIntegrationsDefaultAccount">Default</string>
     <string name="settingsIntegrationsIntro">What your first mate and your crew can reach outside your projects. Each row is one connection, signed in as you.</string>
+    <string name="settingsIntegrationsMakeDefault">Make default</string>
     <string name="settingsIntegrationsMcpAdd">MCP server</string>
     <string name="settingsIntegrationsPauseDetail">Nobody reaches it until you resume it</string>
     <string name="settingsIntegrationsPaused">paused</string>
@@ -6488,6 +6491,9 @@
     <string name="settingsProjectsFolderPickerFailed">Could not open the folder picker. Please try again.</string>
     <string name="settingsProjectsFolderSave">Save</string>
     <string name="settingsProjectsFolderUseDefault">Use default</string>
+    <string name="settingsProjectsForgeAccount">%1$s account</string>
+    <string name="settingsProjectsForgeAccountAutomatic">Automatic (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">Which signed-in account this repository uses for pull requests, checks and git. Automatic picks the account named like the repository\'s owner, else the default account.</string>
     <string name="settingsProjectsGroupNameDescription">Your project keeps its key %1$s and its history. Each repository keeps its own name.</string>
     <string name="settingsProjectsIntro">Add a project here or ask your first mate, and open one to change how it works. A row says only what is set differently from a new project, which is offered as pull requests where it lives, waits for your word before merging, takes Default rigor and runs on a computer chosen automatically.</string>
     <string name="settingsProjectsLabel">Projects</string>

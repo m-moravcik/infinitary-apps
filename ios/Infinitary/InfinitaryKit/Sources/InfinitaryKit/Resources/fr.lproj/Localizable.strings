@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "Les équipiers créent des images avec ces sources quand leur travail en demande une, comme une icône, un sprite ou une illustration.";
 "settingsImageGenerationSaveFailed" = "La liste de génération d’images n’a pas pu être enregistrée. Réessayez.";
 "settingsIntegrationsActionsLabel" = "Actions de %1$@";
+"settingsIntegrationsAddAccount" = "Ajouter un autre compte";
 "settingsIntegrationsAs" = "en tant que %1$@";
 "settingsIntegrationsAskerLine" = "%1$@ demande : Infinitary ne demande pas ; %1$@ demande avant de lire ou de modifier ce que d’autres possèdent ou voient.";
 "settingsIntegrationsCheckNow" = "Vérifier maintenant";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Commande Infinitary";
 "settingsIntegrationsCopying" = "Copie...";
 "settingsIntegrationsData" = "Données";
+"settingsIntegrationsDefaultAccount" = "Par défaut";
 "settingsIntegrationsIntro" = "Ce que votre second et votre équipage peuvent atteindre en dehors de vos projets. Chaque ligne est une connexion, établie en votre nom.";
+"settingsIntegrationsMakeDefault" = "Définir par défaut";
 "settingsIntegrationsMcpAdd" = "Serveur MCP";
 "settingsIntegrationsPauseDetail" = "Personne n’y accède tant que vous ne la reprenez pas";
 "settingsIntegrationsPaused" = "en pause";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "Impossible d’ouvrir le sélecteur de dossier. Veuillez réessayer.";
 "settingsProjectsFolderSave" = "Enregistrer";
 "settingsProjectsFolderUseDefault" = "Utiliser le dossier par défaut";
+"settingsProjectsForgeAccount" = "Compte %1$@";
+"settingsProjectsForgeAccountAutomatic" = "Automatique (%1$@)";
+"settingsProjectsForgeAccountDescription" = "Le compte connecté que ce dépôt utilise pour les pull requests, les vérifications et git. Automatique choisit le compte nommé comme le propriétaire du dépôt, sinon le compte par défaut.";
 "settingsProjectsGroupNameDescription" = "Votre projet garde sa clé %1$@ et son historique. Chaque dépôt garde son propre nom.";
 "settingsProjectsIntro" = "Ajoutez un projet ici ou demandez-le à votre second, et ouvrez-en un pour changer son fonctionnement. Une ligne indique seulement ce qui diffère d’un nouveau projet, qui est proposé en demandes de tirage là où il est hébergé, attend votre accord avant de fusionner, prend le soin Par défaut et s’exécute sur un ordinateur choisi automatiquement.";
 "settingsProjectsLabel" = "Projets";

@@ -6194,6 +6194,7 @@
         <item quantity="other">%1$s ações</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">Ações de %1$s</string>
+    <string name="settingsIntegrationsAddAccount">Adicionar outra conta</string>
     <string name="settingsIntegrationsAs">como %1$s</string>
     <string name="settingsIntegrationsAskerLine">%1$s pergunta: o Infinitary não pergunta; o %1$s pergunta antes de ler ou mudar o que outras pessoas possuem ou veem.</string>
     <string name="settingsIntegrationsCheckNow">Verificar agora</string>
@@ -6203,7 +6204,9 @@
     <string name="settingsIntegrationsCommandTitle">Comando do Infinitary</string>
     <string name="settingsIntegrationsCopying">Copiando...</string>
     <string name="settingsIntegrationsData">Dados</string>
+    <string name="settingsIntegrationsDefaultAccount">Padrão</string>
     <string name="settingsIntegrationsIntro">O que seu imediato e sua tripulação podem alcançar fora dos seus projetos. Cada linha é uma conexão, com login como você.</string>
+    <string name="settingsIntegrationsMakeDefault">Tornar padrão</string>
     <string name="settingsIntegrationsMcpAdd">Servidor MCP</string>
     <string name="settingsIntegrationsPauseDetail">Ninguém acessa até você retomar</string>
     <string name="settingsIntegrationsPaused">pausada</string>
@@ -6703,6 +6706,9 @@
     <string name="settingsProjectsFolderPickerFailed">Não foi possível abrir o seletor de pastas. Tente de novo.</string>
     <string name="settingsProjectsFolderSave">Salvar</string>
     <string name="settingsProjectsFolderUseDefault">Usar a padrão</string>
+    <string name="settingsProjectsForgeAccount">Conta do %1$s</string>
+    <string name="settingsProjectsForgeAccountAutomatic">Automático (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">Qual conta conectada este repositório usa para pull requests, verificações e git. Automático escolhe a conta com o nome do proprietário do repositório e, na falta dela, a conta padrão.</string>
     <string name="settingsProjectsGroupNameDescription">Seu projeto mantém a chave %1$s e o histórico. Cada repositório mantém o próprio nome.</string>
     <string name="settingsProjectsIntro">Adicione um projeto aqui ou peça ao seu imediato, e abra um para mudar como ele funciona. Uma linha mostra só o que está diferente de um projeto novo, que é oferecido como solicitações de pull onde fica, espera sua palavra antes de mesclar, usa o cuidado Padrão e roda em um computador escolhido automaticamente.</string>
     <string name="settingsProjectsLabel">Projetos</string>

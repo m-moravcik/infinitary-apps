@@ -6194,6 +6194,7 @@
         <item quantity="other">%1$s actions</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">Actions de %1$s</string>
+    <string name="settingsIntegrationsAddAccount">Ajouter un autre compte</string>
     <string name="settingsIntegrationsAs">en tant que %1$s</string>
     <string name="settingsIntegrationsAskerLine">%1$s demande : Infinitary ne demande pas ; %1$s demande avant de lire ou de modifier ce que d’autres possèdent ou voient.</string>
     <string name="settingsIntegrationsCheckNow">Vérifier maintenant</string>
@@ -6203,7 +6204,9 @@
     <string name="settingsIntegrationsCommandTitle">Commande Infinitary</string>
     <string name="settingsIntegrationsCopying">Copie...</string>
     <string name="settingsIntegrationsData">Données</string>
+    <string name="settingsIntegrationsDefaultAccount">Par défaut</string>
     <string name="settingsIntegrationsIntro">Ce que votre second et votre équipage peuvent atteindre en dehors de vos projets. Chaque ligne est une connexion, établie en votre nom.</string>
+    <string name="settingsIntegrationsMakeDefault">Définir par défaut</string>
     <string name="settingsIntegrationsMcpAdd">Serveur MCP</string>
     <string name="settingsIntegrationsPauseDetail">Personne n’y accède tant que vous ne la reprenez pas</string>
     <string name="settingsIntegrationsPaused">en pause</string>
@@ -6703,6 +6706,9 @@
     <string name="settingsProjectsFolderPickerFailed">Impossible d’ouvrir le sélecteur de dossier. Veuillez réessayer.</string>
     <string name="settingsProjectsFolderSave">Enregistrer</string>
     <string name="settingsProjectsFolderUseDefault">Utiliser le dossier par défaut</string>
+    <string name="settingsProjectsForgeAccount">Compte %1$s</string>
+    <string name="settingsProjectsForgeAccountAutomatic">Automatique (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">Le compte connecté que ce dépôt utilise pour les pull requests, les vérifications et git. Automatique choisit le compte nommé comme le propriétaire du dépôt, sinon le compte par défaut.</string>
     <string name="settingsProjectsGroupNameDescription">Votre projet garde sa clé %1$s et son historique. Chaque dépôt garde son propre nom.</string>
     <string name="settingsProjectsIntro">Ajoutez un projet ici ou demandez-le à votre second, et ouvrez-en un pour changer son fonctionnement. Une ligne indique seulement ce qui diffère d’un nouveau projet, qui est proposé en demandes de tirage là où il est hébergé, attend votre accord avant de fusionner, prend le soin Par défaut et s’exécute sur un ordinateur choisi automatiquement.</string>
     <string name="settingsProjectsLabel">Projets</string>

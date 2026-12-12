@@ -383,12 +383,22 @@ export const repoPolicyPatchSchema = z
      * an empty setting keeps the host's default branch.
      */
     workingBranch: workingBranchSchema.nullable().optional(),
+    /**
+     * Settings → Projects' GitHub account (docs/forge.md, "Several accounts on
+     * one host"): the signed-in account, by its id (its lower-case login),
+     * that serves this repository; null returns to the automatic choice.
+     */
+    forgeAccount: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9._-]{0,99}$/)
+      .nullable()
+      .optional(),
   })
   .strict()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     // i18n-exempt: a tool answer served to the first mate
     message:
-      "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several",
+      "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several",
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
@@ -547,6 +557,8 @@ export const repoViewSchema = z.object({
    * offered onto; absent, the host's default branch.
    */
   workingBranch: workingBranchSchema.optional(),
+  /** The signed-in account the repository itself picked to serve it, by id; absent for the automatic choice. */
+  forgeAccount: z.string().max(100).optional(),
   /**
    * Whether a runbook that is on at the home offers batched pull requests,
    * so the project may newly choose them (`deliveryChoices`); absent from an

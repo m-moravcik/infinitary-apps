@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "선원은 아이콘, 스프라이트, 일러스트처럼 작업에 그림이 필요할 때 이 목록으로 그림을 만들어요.";
 "settingsImageGenerationSaveFailed" = "이미지 생성 목록을 저장하지 못했어요. 다시 시도해 주세요.";
 "settingsIntegrationsActionsLabel" = "%1$@ 동작";
+"settingsIntegrationsAddAccount" = "다른 계정 추가";
 "settingsIntegrationsAs" = "%1$@ 계정으로";
 "settingsIntegrationsAskerLine" = "%1$@에서 물어봄: Infinitary는 묻지 않아요. 다른 사람이 소유하거나 볼 수 있는 것을 읽거나 바꾸기 전에는 %1$@에서 물어봐요.";
 "settingsIntegrationsCheckNow" = "지금 확인";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Infinitary 명령";
 "settingsIntegrationsCopying" = "복사 중...";
 "settingsIntegrationsData" = "데이터";
+"settingsIntegrationsDefaultAccount" = "기본";
 "settingsIntegrationsIntro" = "일등항해사와 선원들이 프로젝트 밖에서 닿을 수 있는 곳이에요. 각 줄은 내 계정으로 로그인한 연결 하나예요.";
+"settingsIntegrationsMakeDefault" = "기본으로 설정";
 "settingsIntegrationsMcpAdd" = "MCP 서버";
 "settingsIntegrationsPauseDetail" = "다시 시작할 때까지 아무도 쓸 수 없어요";
 "settingsIntegrationsPaused" = "일시 정지됨";
@@ -5628,6 +5631,9 @@
 "settingsProjectsFolderPickerFailed" = "폴더 선택 창을 열 수 없어요. 다시 시도해 주세요.";
 "settingsProjectsFolderSave" = "저장";
 "settingsProjectsFolderUseDefault" = "기본값 사용";
+"settingsProjectsForgeAccount" = "%1$@ 계정";
+"settingsProjectsForgeAccountAutomatic" = "자동 (%1$@)";
+"settingsProjectsForgeAccountDescription" = "이 저장소가 풀 리퀘스트, 검사, git에 사용하는 로그인된 계정입니다. 자동은 저장소 소유자와 이름이 같은 계정을 고르고, 없으면 기본 계정을 씁니다.";
 "settingsProjectsGroupNameDescription" = "프로젝트는 작업 키 %1$@와 기록을 그대로 유지해요. 각 저장소는 자기 이름을 유지해요.";
 "settingsProjectsIntro" = "여기서 프로젝트를 추가하거나 일등항해사에게 부탁하고, 프로젝트를 열어 작동 방식을 바꾸세요. 각 행에는 새 프로젝트와 다르게 설정된 것만 표시돼요. 새 프로젝트는 프로젝트가 있는 곳에 끌어오기 요청으로 올라가고, 병합 전에 선장님의 말을 기다리고, 기본 주의 수준을 쓰며, 자동으로 고른 컴퓨터에서 실행돼요.";
 "settingsProjectsLabel" = "프로젝트";

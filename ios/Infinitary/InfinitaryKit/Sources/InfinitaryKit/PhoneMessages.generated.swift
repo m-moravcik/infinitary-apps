@@ -5369,6 +5369,7 @@ public enum PhoneMessages {
     public static func `settingsImageGenerationSaveFailed`() -> String { PhoneWords.format("settingsImageGenerationSaveFailed", []) }
     public static func `settingsIntegrationsActionCount`(`count`: Int) -> String { PhoneWords.format("settingsIntegrationsActionCount", [`count`]) }
     public static func `settingsIntegrationsActionsLabel`(`name`: String) -> String { PhoneWords.format("settingsIntegrationsActionsLabel", [`name`]) }
+    public static func `settingsIntegrationsAddAccount`() -> String { PhoneWords.format("settingsIntegrationsAddAccount", []) }
     public static func `settingsIntegrationsAs`(`account`: String) -> String { PhoneWords.format("settingsIntegrationsAs", [`account`]) }
     public static func `settingsIntegrationsAskerLine`(`asker`: String) -> String { PhoneWords.format("settingsIntegrationsAskerLine", [`asker`]) }
     public static func `settingsIntegrationsCheckNow`() -> String { PhoneWords.format("settingsIntegrationsCheckNow", []) }
@@ -5378,7 +5379,9 @@ public enum PhoneMessages {
     public static func `settingsIntegrationsCommandTitle`() -> String { PhoneWords.format("settingsIntegrationsCommandTitle", []) }
     public static func `settingsIntegrationsCopying`() -> String { PhoneWords.format("settingsIntegrationsCopying", []) }
     public static func `settingsIntegrationsData`() -> String { PhoneWords.format("settingsIntegrationsData", []) }
+    public static func `settingsIntegrationsDefaultAccount`() -> String { PhoneWords.format("settingsIntegrationsDefaultAccount", []) }
     public static func `settingsIntegrationsIntro`() -> String { PhoneWords.format("settingsIntegrationsIntro", []) }
+    public static func `settingsIntegrationsMakeDefault`() -> String { PhoneWords.format("settingsIntegrationsMakeDefault", []) }
     public static func `settingsIntegrationsMcpAdd`() -> String { PhoneWords.format("settingsIntegrationsMcpAdd", []) }
     public static func `settingsIntegrationsPauseDetail`() -> String { PhoneWords.format("settingsIntegrationsPauseDetail", []) }
     public static func `settingsIntegrationsPaused`() -> String { PhoneWords.format("settingsIntegrationsPaused", []) }
@@ -5846,6 +5849,9 @@ public enum PhoneMessages {
     public static func `settingsProjectsFolderPickerFailed`() -> String { PhoneWords.format("settingsProjectsFolderPickerFailed", []) }
     public static func `settingsProjectsFolderSave`() -> String { PhoneWords.format("settingsProjectsFolderSave", []) }
     public static func `settingsProjectsFolderUseDefault`() -> String { PhoneWords.format("settingsProjectsFolderUseDefault", []) }
+    public static func `settingsProjectsForgeAccount`(`host`: String) -> String { PhoneWords.format("settingsProjectsForgeAccount", [`host`]) }
+    public static func `settingsProjectsForgeAccountAutomatic`(`login`: String) -> String { PhoneWords.format("settingsProjectsForgeAccountAutomatic", [`login`]) }
+    public static func `settingsProjectsForgeAccountDescription`() -> String { PhoneWords.format("settingsProjectsForgeAccountDescription", []) }
     public static func `settingsProjectsGroupNameDescription`(`key`: String) -> String { PhoneWords.format("settingsProjectsGroupNameDescription", [`key`]) }
     public static func `settingsProjectsIntro`() -> String { PhoneWords.format("settingsProjectsIntro", []) }
     public static func `settingsProjectsLabel`() -> String { PhoneWords.format("settingsProjectsLabel", []) }
@@ -12776,6 +12782,7 @@ extension PhoneWords {
         "settingsImageGenerationSaveFailed": [],
         "settingsIntegrationsActionCount": ["count"],
         "settingsIntegrationsActionsLabel": ["name"],
+        "settingsIntegrationsAddAccount": [],
         "settingsIntegrationsAs": ["account"],
         "settingsIntegrationsAskerLine": ["asker"],
         "settingsIntegrationsCheckNow": [],
@@ -12785,7 +12792,9 @@ extension PhoneWords {
         "settingsIntegrationsCommandTitle": [],
         "settingsIntegrationsCopying": [],
         "settingsIntegrationsData": [],
+        "settingsIntegrationsDefaultAccount": [],
         "settingsIntegrationsIntro": [],
+        "settingsIntegrationsMakeDefault": [],
         "settingsIntegrationsMcpAdd": [],
         "settingsIntegrationsPauseDetail": [],
         "settingsIntegrationsPaused": [],
@@ -13253,6 +13262,9 @@ extension PhoneWords {
         "settingsProjectsFolderPickerFailed": [],
         "settingsProjectsFolderSave": [],
         "settingsProjectsFolderUseDefault": [],
+        "settingsProjectsForgeAccount": ["host"],
+        "settingsProjectsForgeAccountAutomatic": ["login"],
+        "settingsProjectsForgeAccountDescription": [],
         "settingsProjectsGroupNameDescription": ["key"],
         "settingsProjectsIntro": [],
         "settingsProjectsLabel": [],

@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "يصنع أفراد الطاقم الصور بهذه المصادر عندما يحتاج عملهم إلى صورة، مثل أيقونة أو رسم لشخصية أو رسم توضيحي.";
 "settingsImageGenerationSaveFailed" = "تعذّر حفظ قائمة إنشاء الصور. حاول مرة أخرى.";
 "settingsIntegrationsActionsLabel" = "إجراءات %1$@";
+"settingsIntegrationsAddAccount" = "إضافة حساب آخر";
 "settingsIntegrationsAs" = "باسم %1$@";
 "settingsIntegrationsAskerLine" = "يسأل %1$@: لا يسأل Infinitary؛ يسأل %1$@ قبل قراءة ما يملكه الآخرون أو يرونه أو تغييره.";
 "settingsIntegrationsCheckNow" = "التحقق الآن";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "أمر Infinitary";
 "settingsIntegrationsCopying" = "جارٍ النسخ...";
 "settingsIntegrationsData" = "البيانات";
+"settingsIntegrationsDefaultAccount" = "افتراضي";
 "settingsIntegrationsIntro" = "ما يستطيع نائب القبطان وطاقمك الوصول إليه خارج مشاريعك. كل صف اتصال واحد، مسجَّل الدخول باسمك.";
+"settingsIntegrationsMakeDefault" = "جعله افتراضيًا";
 "settingsIntegrationsMcpAdd" = "خادم MCP";
 "settingsIntegrationsPauseDetail" = "لا يصل إليه أحد حتى تستأنفه";
 "settingsIntegrationsPaused" = "متوقف مؤقتًا";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "تعذّر فتح منتقي المجلدات. يُرجى المحاولة مجددًا.";
 "settingsProjectsFolderSave" = "حفظ";
 "settingsProjectsFolderUseDefault" = "استخدام الافتراضي";
+"settingsProjectsForgeAccount" = "حساب %1$@";
+"settingsProjectsForgeAccountAutomatic" = "تلقائي (%1$@)";
+"settingsProjectsForgeAccountDescription" = "الحساب المسجَّل الدخول الذي يستخدمه هذا المستودع لطلبات السحب والفحوص وgit. يختار الخيار التلقائي الحساب الذي يحمل اسم مالك المستودع، وإلا فالحساب الافتراضي.";
 "settingsProjectsGroupNameDescription" = "يحتفظ مشروعك برمزه %1$@ وسجله. ويحتفظ كل مستودع باسمه.";
 "settingsProjectsIntro" = "أضف مشروعًا هنا أو اطلب ذلك من نائب القبطان، وافتح مشروعًا لتغيير طريقة عمله. لا يذكر الصف إلا ما يختلف عن المشروع الجديد، الذي يُقدَّم كطلبات سحب حيث يُستضاف، وينتظر كلمتك قبل الدمج، ويأخذ العناية الافتراضية، ويعمل على حاسوب يُختار تلقائيًا.";
 "settingsProjectsLabel" = "المشاريع";

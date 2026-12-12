@@ -5363,6 +5363,7 @@ settingsImageGenerationIntro
 settingsImageGenerationSaveFailed		
 settingsIntegrationsActionCount	count	count
 settingsIntegrationsActionsLabel	name	
+settingsIntegrationsAddAccount		
 settingsIntegrationsAs	account	
 settingsIntegrationsAskerLine	asker	
 settingsIntegrationsCheckNow		
@@ -5372,7 +5373,9 @@ settingsIntegrationsCommandOffKept
 settingsIntegrationsCommandTitle		
 settingsIntegrationsCopying		
 settingsIntegrationsData		
+settingsIntegrationsDefaultAccount		
 settingsIntegrationsIntro		
+settingsIntegrationsMakeDefault		
 settingsIntegrationsMcpAdd		
 settingsIntegrationsPauseDetail		
 settingsIntegrationsPaused		
@@ -5840,6 +5843,9 @@ settingsProjectsFolderLine
 settingsProjectsFolderPickerFailed		
 settingsProjectsFolderSave		
 settingsProjectsFolderUseDefault		
+settingsProjectsForgeAccount	host	
+settingsProjectsForgeAccountAutomatic	login	
+settingsProjectsForgeAccountDescription		
 settingsProjectsGroupNameDescription	key	
 settingsProjectsIntro		
 settingsProjectsLabel		

@@ -420,6 +420,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     batchGap: BATCH_GAP_WORDS.title,
     contributorDisclosure: m.settingsProjectsDisclosure(),
     workingBranch: m.settingsProjectsWorkingBranch(),
+    forgeAccount: m.settingsProjectsForgeAccount({ host: previous.host?.name ?? "git" }),
   };
   // Each detail as the project has it now; the project keeps Require pull
   // request checks as its record that it runs none.
@@ -449,6 +450,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
         : value === ""
           ? m.settingsProjectsDisclosureOff()
           : String(value);
+    if (key === "forgeAccount") return value == null ? AUTOMATIC_WORD : String(value);
     if (key === "workingBranch")
       return value == null || value === "" ? m.settingsProjectsWorkingBranchEmpty() : String(value);
     if (key === "runsOn")

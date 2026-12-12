@@ -5780,6 +5780,7 @@
         <item quantity="other">%1$s件の操作</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">%1$s の操作</string>
+    <string name="settingsIntegrationsAddAccount">別のアカウントを追加</string>
     <string name="settingsIntegrationsAs">%1$s として</string>
     <string name="settingsIntegrationsAskerLine">%1$s が確認：Infinitary は確認しません。ほかの人が所有する、または見られるものを読む前や変更する前に %1$s が確認します。</string>
     <string name="settingsIntegrationsCheckNow">今すぐ確認</string>
@@ -5789,7 +5790,9 @@
     <string name="settingsIntegrationsCommandTitle">Infinitary コマンド</string>
     <string name="settingsIntegrationsCopying">コピー中...</string>
     <string name="settingsIntegrationsData">データ</string>
+    <string name="settingsIntegrationsDefaultAccount">既定</string>
     <string name="settingsIntegrationsIntro">一等航海士と乗組員がプロジェクトの外で届く先です。各行は、あなたとしてサインインした1つの接続です。</string>
+    <string name="settingsIntegrationsMakeDefault">既定にする</string>
     <string name="settingsIntegrationsMcpAdd">MCP サーバー</string>
     <string name="settingsIntegrationsPauseDetail">再開するまで誰もアクセスできません</string>
     <string name="settingsIntegrationsPaused">一時停止中</string>
@@ -6273,6 +6276,9 @@
     <string name="settingsProjectsFolderPickerFailed">フォルダの選択画面を開けませんでした。もう一度お試しください。</string>
     <string name="settingsProjectsFolderSave">保存</string>
     <string name="settingsProjectsFolderUseDefault">既定を使う</string>
+    <string name="settingsProjectsForgeAccount">%1$s のアカウント</string>
+    <string name="settingsProjectsForgeAccountAutomatic">自動 (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">このリポジトリがプルリクエスト、チェック、git に使うサインイン済みのアカウントです。自動では、リポジトリの所有者と同じ名前のアカウントを選び、なければ既定のアカウントを使います。</string>
     <string name="settingsProjectsGroupNameDescription">プロジェクトのタスクキー %1$s と履歴はそのまま残ります。各リポジトリは自分の名前を保ちます。</string>
     <string name="settingsProjectsIntro">ここでプロジェクトを追加するか、一等航海士に頼んでください。プロジェクトを開くと動作を変更できます。各行には、新しいプロジェクトと異なる設定だけが表示されます。新しいプロジェクトは、保管先でプルリクエストとして出され、マージ前にあなたの承認を待ち、慎重さは標準で、自動で選ばれたコンピューターで実行されます。</string>
     <string name="settingsProjectsLabel">プロジェクト</string>

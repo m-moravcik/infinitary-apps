@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "Los tripulantes crean imágenes con estas fuentes cuando su trabajo necesita una, como un icono, un sprite o una ilustración.";
 "settingsImageGenerationSaveFailed" = "No se pudo guardar la lista de generación de imágenes. Inténtalo de nuevo.";
 "settingsIntegrationsActionsLabel" = "Acciones de %1$@";
+"settingsIntegrationsAddAccount" = "Añadir otra cuenta";
 "settingsIntegrationsAs" = "como %1$@";
 "settingsIntegrationsAskerLine" = "Pregunta %1$@: Infinitary no pregunta; %1$@ pregunta antes de leer o cambiar lo que otros poseen o ven.";
 "settingsIntegrationsCheckNow" = "Comprobar ahora";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Comando de Infinitary";
 "settingsIntegrationsCopying" = "Copiando...";
 "settingsIntegrationsData" = "Datos";
+"settingsIntegrationsDefaultAccount" = "Predeterminada";
 "settingsIntegrationsIntro" = "Lo que tu primer oficial y tu tripulación pueden alcanzar fuera de tus proyectos. Cada fila es una conexión, con tu sesión iniciada.";
+"settingsIntegrationsMakeDefault" = "Hacer predeterminada";
 "settingsIntegrationsMcpAdd" = "Servidor MCP";
 "settingsIntegrationsPauseDetail" = "Nadie accede hasta que la reanudes";
 "settingsIntegrationsPaused" = "en pausa";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "No se pudo abrir el selector de carpetas. Vuelve a intentarlo.";
 "settingsProjectsFolderSave" = "Guardar";
 "settingsProjectsFolderUseDefault" = "Usar la predeterminada";
+"settingsProjectsForgeAccount" = "Cuenta de %1$@";
+"settingsProjectsForgeAccountAutomatic" = "Automático (%1$@)";
+"settingsProjectsForgeAccountDescription" = "Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git. Automático elige la cuenta que se llama como el propietario del repositorio y, si no hay, la cuenta predeterminada.";
 "settingsProjectsGroupNameDescription" = "Tu proyecto mantiene su clave %1$@ y su historial. Cada repositorio mantiene su propio nombre.";
 "settingsProjectsIntro" = "Agrega un proyecto aquí o pídeselo a tu primer oficial, y abre uno para cambiar cómo funciona. Una fila solo indica lo que difiere de un proyecto nuevo, que se ofrece como solicitudes de incorporación de cambios donde se aloja, espera tu palabra antes de fusionar, usa el cuidado Predeterminado y se ejecuta en una computadora elegida automáticamente.";
 "settingsProjectsLabel" = "Proyectos";

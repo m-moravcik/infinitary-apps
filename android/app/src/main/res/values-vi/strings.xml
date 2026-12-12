@@ -5780,6 +5780,7 @@
         <item quantity="other">%1$s thao tác</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">Các thao tác của %1$s</string>
+    <string name="settingsIntegrationsAddAccount">Thêm tài khoản khác</string>
     <string name="settingsIntegrationsAs">dưới tên %1$s</string>
     <string name="settingsIntegrationsAskerLine">%1$s hỏi: Infinitary không hỏi; %1$s hỏi trước khi đọc hoặc thay đổi những gì người khác sở hữu hoặc nhìn thấy.</string>
     <string name="settingsIntegrationsCheckNow">Kiểm tra ngay</string>
@@ -5789,7 +5790,9 @@
     <string name="settingsIntegrationsCommandTitle">Lệnh Infinitary</string>
     <string name="settingsIntegrationsCopying">Đang sao chép…</string>
     <string name="settingsIntegrationsData">Dữ liệu</string>
+    <string name="settingsIntegrationsDefaultAccount">Mặc định</string>
     <string name="settingsIntegrationsIntro">Những nơi thuyền phó và thủy thủ đoàn có thể truy cập bên ngoài các dự án của bạn. Mỗi dòng là một kết nối, đăng nhập bằng tài khoản của bạn.</string>
+    <string name="settingsIntegrationsMakeDefault">Đặt làm mặc định</string>
     <string name="settingsIntegrationsMcpAdd">Máy chủ MCP</string>
     <string name="settingsIntegrationsPauseDetail">Không ai truy cập được cho đến khi bạn tiếp tục</string>
     <string name="settingsIntegrationsPaused">đang tạm dừng</string>
@@ -6273,6 +6276,9 @@
     <string name="settingsProjectsFolderPickerFailed">Không thể mở trình chọn thư mục. Vui lòng thử lại.</string>
     <string name="settingsProjectsFolderSave">Lưu</string>
     <string name="settingsProjectsFolderUseDefault">Dùng mặc định</string>
+    <string name="settingsProjectsForgeAccount">Tài khoản %1$s</string>
+    <string name="settingsProjectsForgeAccountAutomatic">Tự động (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">Tài khoản đã đăng nhập mà kho mã này dùng cho pull request, kiểm tra và git. Tự động chọn tài khoản trùng tên với chủ sở hữu kho, nếu không có thì dùng tài khoản mặc định.</string>
     <string name="settingsProjectsGroupNameDescription">Dự án của bạn vẫn giữ mã %1$s và lịch sử của nó. Mỗi kho lưu trữ giữ nguyên tên riêng.</string>
     <string name="settingsProjectsIntro">Thêm dự án tại đây hoặc nhờ thuyền phó, và mở một dự án để chỉnh cách vận hành. Mỗi dòng chỉ nêu những điểm khác với dự án mới: mặc định dự án mới được đề xuất dưới dạng pull request tại nơi lưu trữ, chờ bạn đồng ý trước khi gộp, dùng Độ kỹ lưỡng Mặc định và chạy trên máy tính được chọn tự động.</string>
     <string name="settingsProjectsLabel">Dự án</string>

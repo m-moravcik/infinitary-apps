@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "Thủy thủ tạo hình ảnh bằng các nguồn này khi công việc cần, chẳng hạn một biểu tượng, một sprite hay một hình minh họa.";
 "settingsImageGenerationSaveFailed" = "Không lưu được danh sách tạo hình ảnh. Hãy thử lại.";
 "settingsIntegrationsActionsLabel" = "Các thao tác của %1$@";
+"settingsIntegrationsAddAccount" = "Thêm tài khoản khác";
 "settingsIntegrationsAs" = "dưới tên %1$@";
 "settingsIntegrationsAskerLine" = "%1$@ hỏi: Infinitary không hỏi; %1$@ hỏi trước khi đọc hoặc thay đổi những gì người khác sở hữu hoặc nhìn thấy.";
 "settingsIntegrationsCheckNow" = "Kiểm tra ngay";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Lệnh Infinitary";
 "settingsIntegrationsCopying" = "Đang sao chép…";
 "settingsIntegrationsData" = "Dữ liệu";
+"settingsIntegrationsDefaultAccount" = "Mặc định";
 "settingsIntegrationsIntro" = "Những nơi thuyền phó và thủy thủ đoàn có thể truy cập bên ngoài các dự án của bạn. Mỗi dòng là một kết nối, đăng nhập bằng tài khoản của bạn.";
+"settingsIntegrationsMakeDefault" = "Đặt làm mặc định";
 "settingsIntegrationsMcpAdd" = "Máy chủ MCP";
 "settingsIntegrationsPauseDetail" = "Không ai truy cập được cho đến khi bạn tiếp tục";
 "settingsIntegrationsPaused" = "đang tạm dừng";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "Không thể mở trình chọn thư mục. Vui lòng thử lại.";
 "settingsProjectsFolderSave" = "Lưu";
 "settingsProjectsFolderUseDefault" = "Dùng mặc định";
+"settingsProjectsForgeAccount" = "Tài khoản %1$@";
+"settingsProjectsForgeAccountAutomatic" = "Tự động (%1$@)";
+"settingsProjectsForgeAccountDescription" = "Tài khoản đã đăng nhập mà kho mã này dùng cho pull request, kiểm tra và git. Tự động chọn tài khoản trùng tên với chủ sở hữu kho, nếu không có thì dùng tài khoản mặc định.";
 "settingsProjectsGroupNameDescription" = "Dự án của bạn vẫn giữ mã %1$@ và lịch sử của nó. Mỗi kho lưu trữ giữ nguyên tên riêng.";
 "settingsProjectsIntro" = "Thêm dự án tại đây hoặc nhờ thuyền phó, và mở một dự án để chỉnh cách vận hành. Mỗi dòng chỉ nêu những điểm khác với dự án mới: mặc định dự án mới được đề xuất dưới dạng pull request tại nơi lưu trữ, chờ bạn đồng ý trước khi gộp, dùng Độ kỹ lưỡng Mặc định và chạy trên máy tính được chọn tự động.";
 "settingsProjectsLabel" = "Dự án";

@@ -6815,6 +6815,7 @@
         <item quantity="other">%1$s إجراء</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">إجراءات %1$s</string>
+    <string name="settingsIntegrationsAddAccount">إضافة حساب آخر</string>
     <string name="settingsIntegrationsAs">باسم %1$s</string>
     <string name="settingsIntegrationsAskerLine">يسأل %1$s: لا يسأل Infinitary؛ يسأل %1$s قبل قراءة ما يملكه الآخرون أو يرونه أو تغييره.</string>
     <string name="settingsIntegrationsCheckNow">التحقق الآن</string>
@@ -6824,7 +6825,9 @@
     <string name="settingsIntegrationsCommandTitle">أمر Infinitary</string>
     <string name="settingsIntegrationsCopying">جارٍ النسخ...</string>
     <string name="settingsIntegrationsData">البيانات</string>
+    <string name="settingsIntegrationsDefaultAccount">افتراضي</string>
     <string name="settingsIntegrationsIntro">ما يستطيع نائب القبطان وطاقمك الوصول إليه خارج مشاريعك. كل صف اتصال واحد، مسجَّل الدخول باسمك.</string>
+    <string name="settingsIntegrationsMakeDefault">جعله افتراضيًا</string>
     <string name="settingsIntegrationsMcpAdd">خادم MCP</string>
     <string name="settingsIntegrationsPauseDetail">لا يصل إليه أحد حتى تستأنفه</string>
     <string name="settingsIntegrationsPaused">متوقف مؤقتًا</string>
@@ -7348,6 +7351,9 @@
     <string name="settingsProjectsFolderPickerFailed">تعذّر فتح منتقي المجلدات. يُرجى المحاولة مجددًا.</string>
     <string name="settingsProjectsFolderSave">حفظ</string>
     <string name="settingsProjectsFolderUseDefault">استخدام الافتراضي</string>
+    <string name="settingsProjectsForgeAccount">حساب %1$s</string>
+    <string name="settingsProjectsForgeAccountAutomatic">تلقائي (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">الحساب المسجَّل الدخول الذي يستخدمه هذا المستودع لطلبات السحب والفحوص وgit. يختار الخيار التلقائي الحساب الذي يحمل اسم مالك المستودع، وإلا فالحساب الافتراضي.</string>
     <string name="settingsProjectsGroupNameDescription">يحتفظ مشروعك برمزه %1$s وسجله. ويحتفظ كل مستودع باسمه.</string>
     <string name="settingsProjectsIntro">أضف مشروعًا هنا أو اطلب ذلك من نائب القبطان، وافتح مشروعًا لتغيير طريقة عمله. لا يذكر الصف إلا ما يختلف عن المشروع الجديد، الذي يُقدَّم كطلبات سحب حيث يُستضاف، وينتظر كلمتك قبل الدمج، ويأخذ العناية الافتراضية، ويعمل على حاسوب يُختار تلقائيًا.</string>
     <string name="settingsProjectsLabel">المشاريع</string>

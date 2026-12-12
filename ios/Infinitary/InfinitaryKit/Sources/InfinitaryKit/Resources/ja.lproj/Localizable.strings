@@ -5157,6 +5157,7 @@
 "settingsImageGenerationIntro" = "乗組員は、アイコンやスプライト、イラストなど、作業に画像が必要なときにこれらで画像を作ります。";
 "settingsImageGenerationSaveFailed" = "画像生成のリストを保存できませんでした。もう一度お試しください。";
 "settingsIntegrationsActionsLabel" = "%1$@ の操作";
+"settingsIntegrationsAddAccount" = "別のアカウントを追加";
 "settingsIntegrationsAs" = "%1$@ として";
 "settingsIntegrationsAskerLine" = "%1$@ が確認：Infinitary は確認しません。ほかの人が所有する、または見られるものを読む前や変更する前に %1$@ が確認します。";
 "settingsIntegrationsCheckNow" = "今すぐ確認";
@@ -5166,7 +5167,9 @@
 "settingsIntegrationsCommandTitle" = "Infinitary コマンド";
 "settingsIntegrationsCopying" = "コピー中...";
 "settingsIntegrationsData" = "データ";
+"settingsIntegrationsDefaultAccount" = "既定";
 "settingsIntegrationsIntro" = "一等航海士と乗組員がプロジェクトの外で届く先です。各行は、あなたとしてサインインした1つの接続です。";
+"settingsIntegrationsMakeDefault" = "既定にする";
 "settingsIntegrationsMcpAdd" = "MCP サーバー";
 "settingsIntegrationsPauseDetail" = "再開するまで誰もアクセスできません";
 "settingsIntegrationsPaused" = "一時停止中";
@@ -5626,6 +5629,9 @@
 "settingsProjectsFolderPickerFailed" = "フォルダの選択画面を開けませんでした。もう一度お試しください。";
 "settingsProjectsFolderSave" = "保存";
 "settingsProjectsFolderUseDefault" = "既定を使う";
+"settingsProjectsForgeAccount" = "%1$@ のアカウント";
+"settingsProjectsForgeAccountAutomatic" = "自動 (%1$@)";
+"settingsProjectsForgeAccountDescription" = "このリポジトリがプルリクエスト、チェック、git に使うサインイン済みのアカウントです。自動では、リポジトリの所有者と同じ名前のアカウントを選び、なければ既定のアカウントを使います。";
 "settingsProjectsGroupNameDescription" = "プロジェクトのタスクキー %1$@ と履歴はそのまま残ります。各リポジトリは自分の名前を保ちます。";
 "settingsProjectsIntro" = "ここでプロジェクトを追加するか、一等航海士に頼んでください。プロジェクトを開くと動作を変更できます。各行には、新しいプロジェクトと異なる設定だけが表示されます。新しいプロジェクトは、保管先でプルリクエストとして出され、マージ前にあなたの承認を待ち、慎重さは標準で、自動で選ばれたコンピューターで実行されます。";
 "settingsProjectsLabel" = "プロジェクト";

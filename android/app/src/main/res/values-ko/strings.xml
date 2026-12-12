@@ -5780,6 +5780,7 @@
         <item quantity="other">동작 %1$s개</item>
     </plurals>
     <string name="settingsIntegrationsActionsLabel">%1$s 동작</string>
+    <string name="settingsIntegrationsAddAccount">다른 계정 추가</string>
     <string name="settingsIntegrationsAs">%1$s 계정으로</string>
     <string name="settingsIntegrationsAskerLine">%1$s에서 물어봄: Infinitary는 묻지 않아요. 다른 사람이 소유하거나 볼 수 있는 것을 읽거나 바꾸기 전에는 %1$s에서 물어봐요.</string>
     <string name="settingsIntegrationsCheckNow">지금 확인</string>
@@ -5789,7 +5790,9 @@
     <string name="settingsIntegrationsCommandTitle">Infinitary 명령</string>
     <string name="settingsIntegrationsCopying">복사 중...</string>
     <string name="settingsIntegrationsData">데이터</string>
+    <string name="settingsIntegrationsDefaultAccount">기본</string>
     <string name="settingsIntegrationsIntro">일등항해사와 선원들이 프로젝트 밖에서 닿을 수 있는 곳이에요. 각 줄은 내 계정으로 로그인한 연결 하나예요.</string>
+    <string name="settingsIntegrationsMakeDefault">기본으로 설정</string>
     <string name="settingsIntegrationsMcpAdd">MCP 서버</string>
     <string name="settingsIntegrationsPauseDetail">다시 시작할 때까지 아무도 쓸 수 없어요</string>
     <string name="settingsIntegrationsPaused">일시 정지됨</string>
@@ -6273,6 +6276,9 @@
     <string name="settingsProjectsFolderPickerFailed">폴더 선택 창을 열 수 없어요. 다시 시도해 주세요.</string>
     <string name="settingsProjectsFolderSave">저장</string>
     <string name="settingsProjectsFolderUseDefault">기본값 사용</string>
+    <string name="settingsProjectsForgeAccount">%1$s 계정</string>
+    <string name="settingsProjectsForgeAccountAutomatic">자동 (%1$s)</string>
+    <string name="settingsProjectsForgeAccountDescription">이 저장소가 풀 리퀘스트, 검사, git에 사용하는 로그인된 계정입니다. 자동은 저장소 소유자와 이름이 같은 계정을 고르고, 없으면 기본 계정을 씁니다.</string>
     <string name="settingsProjectsGroupNameDescription">프로젝트는 작업 키 %1$s와 기록을 그대로 유지해요. 각 저장소는 자기 이름을 유지해요.</string>
     <string name="settingsProjectsIntro">여기서 프로젝트를 추가하거나 일등항해사에게 부탁하고, 프로젝트를 열어 작동 방식을 바꾸세요. 각 행에는 새 프로젝트와 다르게 설정된 것만 표시돼요. 새 프로젝트는 프로젝트가 있는 곳에 끌어오기 요청으로 올라가고, 병합 전에 선장님의 말을 기다리고, 기본 주의 수준을 쓰며, 자동으로 고른 컴퓨터에서 실행돼요.</string>
     <string name="settingsProjectsLabel">프로젝트</string>

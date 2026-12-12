@@ -1697,6 +1697,11 @@ export const MIGRATIONS: readonly Migration[] = [
   // branch. RepoRegistry is the only writer; no published view reads it.
   // Dropping the column reverses it.
   (db) => addColumn(db, "repos", "working_branch", "TEXT"),
+  // A repository's own pick of which signed-in account on its host serves it
+  // (docs/forge.md, "Several accounts on one host"): the account's id, null for
+  // the automatic choice. RepoRegistry is the only writer; no published view
+  // reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "repos", "forge_account", "TEXT"),
   // A task lane held after the app stopped under its turn twice; its own comment says what and how to undo it.
   addCrashCounts,
   // A task's conversations once its approved builder rested; docs/saved-data-compatibility.md says what and how to undo it.
