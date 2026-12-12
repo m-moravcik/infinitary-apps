@@ -104,7 +104,9 @@ import com.getinfinitary.app.scene.CharacterReactions
 import com.getinfinitary.app.scene.CrewSceneHost
 import com.getinfinitary.app.scene.CrewStage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -239,7 +241,11 @@ private fun CardRow(session: PhoneSession, stage: List<PhoneCard>, bodies: Mutab
     val shownOnStage = shown?.let { s -> stage.any { it.id == s.card } } == true
     LaunchedEffect(shown, shownOnStage) {
         val index = stage.indexOfFirst { it.id == shown?.card }
-        if (index >= 0) pager.animateScrollToPage(index)
+        if (index < 0) return@LaunchedEffect
+        // Another scroll of the row cancels this animation, even before its first frame, as can happen while the window
+        // comes back for an alert's tap; the row still ends on the card asked for. The effect's own cancellation rethrows.
+        try { pager.animateScrollToPage(index) } catch (interrupted: CancellationException) { ensureActive() }
+        if (pager.currentPage != index) pager.scrollToPage(index)
     }
     // Only the shown panel card runs a page; one paged away from is born again from its kept place when it shows again.
     LaunchedEffect(pager.currentPage, stage) { panels?.shownCard = stage.getOrNull(pager.currentPage)?.panelEntryId }
