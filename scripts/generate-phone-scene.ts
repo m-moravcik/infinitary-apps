@@ -124,6 +124,8 @@ try {
   const { workingLightOf } = await runner.import<typeof import("../src/shared/nowPanel.ts")>(join(REPO_ROOT, "src/shared/nowPanel.ts"));
   const { focusedKeyOf, linesInFocus } = await runner.import<typeof import("../src/panels/activity/feedRows.ts")>(join(REPO_ROOT, "src/panels/activity/feedRows.ts"));
   const { arrangePanels, RAIL_SLOTS } = await runner.import<typeof import("../src/shared/panelArrangement.ts")>(join(REPO_ROOT, "src/shared/panelArrangement.ts"));
+  const { offForFocus, panelShowsIn } = await runner.import<typeof import("../src/shared/panelProjects.ts")>(join(REPO_ROOT, "src/shared/panelProjects.ts"));
+  const { isPanelHidden } = await runner.import<typeof import("../src/shared/preferences.ts")>(join(REPO_ROOT, "src/shared/preferences.ts"));
   const { OPEN_EXTERNAL_HREF_MAX, splitCardBodyUrls } = await runner.import<typeof import("../src/shared/linkify.ts")>(join(REPO_ROOT, "src/shared/linkify.ts"));
   const outputs = {
     "ios/Infinitary/InfinitaryApp/PhoneSceneData.generated.json": {
@@ -158,6 +160,7 @@ try {
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneRowMoves.generated.json": taskMoveReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneCardDeparture.generated.json": departureReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePanelOrder.generated.json": panelOrderReadings(),
+    "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePanelProjects.generated.json": panelProjectsReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneLinkedWords.generated.json": addressReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneProjectFocus.generated.json": projectFocusReadings(),
   };
@@ -217,6 +220,43 @@ try {
       const known = new Set(panels.map((panel) => panel.id));
       return { name, layout, panels, column: RAIL_SLOTS.flatMap((slot) => arranged[slot.x][slot.y]).filter((id) => known.has(id)) };
     });
+  }
+  /**
+   * INF-12223's phone piece: which panels the computer's rails keep under a project focus (src/shared/panelProjects.ts),
+   * for the phone's Panels column to replay. `rule` is every case of hidden, a panel's projects and the focus over three
+   * projects, `archived` among them as a project the focus no longer holds; `columns` is one layout's rails read as one
+   * column under each focus, each panel off for the focus left out as its rail leaves it out.
+   */
+  function panelProjectsReadings() {
+    const focuses = [null, "north-pier", "south-pier", "tide-tables"];
+    const lists = [undefined, ["north-pier"], ["south-pier"], ["north-pier", "south-pier"], ["archived"]];
+    const rule = [false, true].flatMap((hidden) => lists.flatMap((projects) => focuses.map((focus) =>
+      ({ hidden, projects: projects ?? null, focus, shows: panelShowsIn({ hidden, projects, focus }) }))));
+    type Slot = { x: "left" | "right"; y: "top" | "bottom" };
+    const at = (x: Slot["x"], y: Slot["y"]): Slot => ({ x, y });
+    const panels = [
+      { id: "open-prs", preferred: at("left", "top"), order: 100 },
+      { id: "quota-glance", preferred: at("right", "top"), order: 20 },
+      { id: "crew-reports", preferred: at("left", "top"), order: 100 },
+      { id: "tokyo-clock", preferred: at("left", "bottom"), order: 5 },
+      { id: "token-watch", preferred: at("right", "bottom"), order: 50 },
+      { id: "now-playing", preferred: at("left", "bottom"), order: 7 },
+    ];
+    const layout = {
+      collapsedPanels: { "open-prs": true }, hiddenPanels: { "now-playing": true }, placements: {},
+      arrangement: { left: { top: ["open-prs", "crew-reports"], bottom: ["tokyo-clock", "now-playing"] },
+        right: { top: ["quota-glance"], bottom: ["token-watch"] } },
+      panelProjects: { "open-prs": ["north-pier", "south-pier"], "crew-reports": ["south-pier"], "token-watch": ["archived"],
+        "now-playing": ["north-pier"] },
+    } as Parameters<typeof arrangePanels>[0];
+    const arranged = arrangePanels(layout, panels);
+    const known = new Set(panels.map((panel) => panel.id));
+    const columns = focuses.map((focus) => ({
+      focus,
+      column: RAIL_SLOTS.flatMap((slot) => arranged[slot.x][slot.y])
+        .filter((id) => known.has(id) && !isPanelHidden(layout, id) && !offForFocus(layout, id, focus)),
+    }));
+    return { rule, layout, panels, columns };
   }
   /** The Files tab's list as `taskFilesOf` reads a task's cards: each item by its identity and the card naming it. */
   function filesReading(row: TaskDetail) {

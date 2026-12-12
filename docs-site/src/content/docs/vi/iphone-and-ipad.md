@@ -108,6 +108,7 @@ Khi có từ hai dự án trở lên, **Lọc** ở bên phải thanh trên cùn
 Khi các bảng của bạn đang bật, thẻ mục thứ tư, **Bảng**, hiển thị chúng lần lượt từ trên xuống.
 Các nút của bảng cũng hoạt động ở đó, chẳng hạn **Bắt đầu ngay** và **Tạm dừng** trong bảng **Lô**, hoặc nút của bảng để bắt đầu hay xếp hàng một tác vụ: chạm vào và việc đó diễn ra trên máy tính của bạn.
 Từ điện thoại, bảng không thể thay đổi giao diện riêng của máy tính, chẳng hạn chủ đề của nó.
+Khi **Lọc** đang giúp điện thoại tập trung vào một dự án, bảng bạn đặt chỉ hiện trong các dự án khác sẽ rời **Bảng**, và **Tất cả dự án** đưa nó về đúng chỗ cũ; xem [Chỉ hiện một bảng trong vài dự án](/vi/panels/#show-a-panel-only-in-some-projects).
 
 ## Vuốt để quyết định {#swipe-to-decide}
 

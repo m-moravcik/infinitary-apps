@@ -108,6 +108,7 @@ La barre du haut comporte **Accueil**, **Tâches** et **Activité**.
 Quand vos panneaux sont activés, un quatrième onglet, **Panneaux**, les affiche les uns sous les autres.
 Les boutons d'un panneau y fonctionnent aussi, comme **Démarrer maintenant** et **Mettre en pause** dans le panneau **Lots**, ou le bouton d'un panneau qui démarre une tâche ou la met en file : touchez-en un et l'action a lieu sur votre ordinateur.
 Depuis votre téléphone, un panneau ne peut pas changer l'apparence propre de votre ordinateur, comme son thème.
+Tant que **Filtre** concentre votre téléphone sur un projet, un panneau que vous affichez seulement dans d'autres projets quitte **Panneaux**, et **Tous les projets** le remet à la même place ; voir [Afficher un panneau seulement dans certains projets](/fr/panels/#show-a-panel-only-in-some-projects).
 
 ## Balayer pour décider {#swipe-to-decide}
 

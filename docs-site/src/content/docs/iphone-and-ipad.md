@@ -69,6 +69,7 @@ With two projects or more, **Filter** at the right of the top bar focuses the ph
 When your panels are on, a fourth tab, **Panels**, shows them one under another.
 A panel's buttons work there too, such as **Start now** and **Pause** in the **Batches** panel, or a panel's button that starts or queues a task: tap one and it happens on your computer.
 From your phone, a panel cannot change your computer's own look, such as its theme.
+While **Filter** focuses your phone on one project, a panel you set to show only in other projects leaves **Panels**, and **All projects** brings it back in the same place; see [Show a panel only in some projects](/panels/#show-a-panel-only-in-some-projects).
 
 ## Swipe to decide
 

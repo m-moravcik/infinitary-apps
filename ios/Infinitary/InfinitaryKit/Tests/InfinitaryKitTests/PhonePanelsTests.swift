@@ -31,6 +31,51 @@ struct PhonePanelsTests {
         }
     }
 
+    /// INF-12223's phone piece, the captain's "only related panels would show": the desktop's own reading of which panels
+    /// its rails keep under a project focus (`panelShowsIn` and `offForFocus`, src/shared/panelProjects.ts).
+    private struct ProjectsReading: Decodable {
+        struct Case: Decodable { let hidden: Bool; let projects: [String]?; let focus: String?; let shows: Bool }
+        struct Panel: Decodable { let id: String; let preferred: PhonePanel.Placement; let order: Int }
+        struct Column: Decodable { let focus: String?; let column: [String] }
+        let rule: [Case]
+        let layout: PhonePanelLayout
+        let panels: [Panel]
+        let columns: [Column]
+    }
+
+    private func projectsReading() throws -> ProjectsReading {
+        let url = try #require(Bundle.module.url(forResource: "PhonePanelProjects.generated", withExtension: "json", subdirectory: "Fixtures"))
+        return try JSONDecoder().decode(ProjectsReading.self, from: Data(contentsOf: url))
+    }
+
+    /// Every case of hidden, a panel's projects (none for All projects, one, two, or an archived project's) and the focus
+    /// (All projects or one of three projects) reads as the desktop's rule reads it.
+    @Test func aPanelShowsUnderAFocusAsOnTheComputer() throws {
+        let rule = try projectsReading().rule
+        #expect(rule.count == 40)
+        for reading in rule {
+            #expect(PhonePanelOrder.showsIn(hidden: reading.hidden, projects: reading.projects, focus: reading.focus) == reading.shows,
+                    "hidden \(reading.hidden), projects \(reading.projects ?? []), focus \(reading.focus ?? "All projects")")
+        }
+    }
+
+    /// One layout of the computer's, with its panels' projects, read as the column under each focus: a panel set to other
+    /// projects leaves, a panel on All projects stays, a hidden panel stays out, and the rest keep the rails' order.
+    @Test func theColumnUnderAFocusReadsAsTheComputersRails() throws {
+        let reading = try projectsReading()
+        #expect(reading.columns.count == 4)
+        let listed = PhoneJSON.object(["extensions": .array(try reading.panels.map { entry in
+            guard case .object(var fields) = try panel(entry.id, order: entry.order) else { throw PhonePanelFailure.unreadable }
+            fields["placement"] = .object(["x": .string(entry.preferred.x), "y": .string(entry.preferred.y)])
+            return .object(fields)
+        })])
+        let shown = PhonePanelOrder.shown(PhonePanelList.decode(listed), layout: reading.layout)
+        for column in reading.columns {
+            #expect(PhonePanelOrder.inFocus(shown, layout: reading.layout, focus: column.focus).map(\.id) == column.column,
+                    "focus \(column.focus ?? "All projects")")
+        }
+    }
+
     private func panel(_ id: String, present: Bool = true, built: Bool = true, by: String? = nil, order: Int = 100) throws -> PhoneJSON {
         try PhoneJSON.read([
             "id": id, "source": by == nil ? "personal" : "installed", "by": by ?? NSNull(), "title": id.capitalized,
