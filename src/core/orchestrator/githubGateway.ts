@@ -811,6 +811,7 @@ export class GithubGatewayService {
       if (ask.actor !== undefined && ask.actor !== (target.forge.actor?.() ?? ".")) {
         return done({
           kind: "refused",
+          // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
           why: "the account that signs it changed since it was asked, so it was not sent",
         });
       }
