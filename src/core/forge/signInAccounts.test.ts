@@ -524,6 +524,44 @@ describe("a swap a stop interrupted", () => {
     expect(existsSync(join(store.dirFor("github.com"), "swap.journal"))).toBe(false);
   });
 
+  it("finishes an interrupted undo backwards, even where the forward step is blocked", () => {
+    const root = join(scratchDir("infinitary-swap-undo-stop-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write("github.com", record("tok_alice", "alice", "100"));
+    store.write("github.com", record("tok_bob", "bob", "200"), "200");
+    const host = store.dirFor("github.com");
+    const holding = join(host, "accounts.swap");
+    const there = store.dirFor("github.com", "200");
+    const kept = store.dirFor("github.com", "100");
+    mkdirSync(holding, { recursive: true });
+    const steps = [
+      [join(there, "sign-in.json"), join(holding, "sign-in.json")],
+      [join(host, "sign-in.json"), join(kept, "sign-in.json")],
+    ];
+    // The forward run moved both files, then its third move failed and the undo began and stopped after its first move.
+    renameSync(steps[0][0], steps[0][1]);
+    mkdirSync(kept, { recursive: true });
+    renameSync(steps[1][0], steps[1][1]);
+    renameSync(steps[1][1], steps[1][0]);
+    writeFileSync(
+      join(host, "swap.journal"),
+      JSON.stringify({ steps, drop: [holding], cleanup: [there], done: 2, back: true }),
+    );
+
+    new ForgeSignInStore(root).recoverAll();
+
+    expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
+    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
+    expect(existsSync(join(host, "swap.journal"))).toBe(false);
+  });
+
   it("never replays a finished step, so a stop after a default's sign-out keeps its replacement", () => {
     const root = join(scratchDir("infinitary-swap-done-"), "forges");
     const store = new ForgeSignInStore(root);

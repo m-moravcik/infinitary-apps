@@ -237,41 +237,53 @@ export class ForgeSignInStore {
     mkdirSync(join(hostDir, SWAP_HOLDING), { recursive: true, mode: 0o700 });
     const journal = join(hostDir, SWAP_JOURNAL);
     // `done` counts the steps whose move is on disk, so a restart never replays one that already ran.
-    const write = (done: number) => {
+    const write = (done: number, back = false) => {
       const temp = `${journal}.${process.pid}.tmp`;
-      writeFileSync(temp, JSON.stringify({ steps, drop, cleanup, done }), { mode: 0o600 });
+      writeFileSync(
+        temp,
+        JSON.stringify({ steps, drop, cleanup, done, ...(back ? { back } : {}) }),
+        {
+          mode: 0o600,
+        },
+      );
       renameSync(temp, journal);
     };
     write(0);
-    const moved: [string, string, number][] = [];
+    let completed = 0;
     try {
       steps.forEach(([from, to], index) => {
         if (existsSync(from)) {
           mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
           renameSync(from, to);
-          moved.push([to, from, index]);
         }
-        write(index + 1);
+        completed = index + 1;
+        write(completed);
       });
     } catch (caught) {
       try {
-        // Each undone move lowers the count with it, so a stop during the undo
-        // leaves a journal that finishes forward from a state the disk can be in.
-        for (const [now, was, index] of moved.reverse()) {
-          // The count drops first: a stop between the two leaves a step the finish passes over
-          // (its source is gone), never one it would replay over a file that moved back.
-          write(index);
-          renameSync(now, was);
-        }
+        // The undo is its own journaled phase: a stop during it is finished backwards, never forwards
+        // over a step that is blocked.
+        write(completed, true);
+        this.undoSteps(hostDir, steps, completed);
         rmSync(journal, { force: true });
         rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });
       } catch {
-        // Something could not move back: the journal stays, and the next start finishes the swap.
+        // Something could not move back: the journal stays, and the next start finishes the undo.
       }
       throw caught;
     }
     this.finishSwap(hostDir, drop, cleanup);
     rmSync(journal, { force: true });
+  }
+
+  /** Moves back, last first, every counted step whose target holds the file and whose source is empty. */
+  private undoSteps(hostDir: string, steps: [string, string][], done: number): void {
+    for (const [from, to] of steps.slice(0, done).reverse())
+      if (existsSync(to) && !existsSync(from)) {
+        mkdirSync(dirname(from), { recursive: true, mode: 0o700 });
+        renameSync(to, from);
+      }
+    rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });
   }
 
   private finishSwap(hostDir: string, drop: string[], cleanup: string[]): void {
@@ -286,7 +298,13 @@ export class ForgeSignInStore {
     const hostDir = this.dirFor(host);
     const journal = join(hostDir, SWAP_JOURNAL);
     if (!existsSync(journal)) return;
-    let plan: { steps?: unknown; drop?: unknown; cleanup?: unknown; done?: unknown };
+    let plan: {
+      steps?: unknown;
+      drop?: unknown;
+      cleanup?: unknown;
+      done?: unknown;
+      back?: unknown;
+    };
     try {
       plan = JSON.parse(readFileSync(journal, "utf8"));
     } catch {
@@ -303,6 +321,11 @@ export class ForgeSignInStore {
       );
     // A journal naming a path outside the host's folder is not ours: it is left alone.
     if (!pairs.every(([from, to]) => inside(from) && inside(to))) return;
+    if (plan.back === true) {
+      this.undoSteps(hostDir, pairs, Math.min(pairs.length, Math.floor(Number(plan.done)) || 0));
+      rmSync(journal, { force: true });
+      return;
+    }
     // Only the step after the last one counted can be half done; an earlier one is never replayed,
     // whatever its source holds now (a promoted file may sit where an earlier step took one from).
     const done = typeof plan.done === "number" && plan.done >= 0 ? Math.floor(plan.done) : 0;
