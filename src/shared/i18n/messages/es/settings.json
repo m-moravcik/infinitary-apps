@@ -783,6 +783,7 @@
   "settingsDevicesTailscaleOtherTailnet": "En otra red de Tailscale, {tailnet}. Desde otra red, {device} no puede llegar a {home}.",
   "settingsDevicesTailscalePhoneInApp": "En Tailscale dentro de Infinitary.",
   "settingsDevicesTailscalePhoneTurnOn": "Actívalo en Infinitary en {device}, en Configuración, Dispositivos.",
+  "settingsDevicesTailscalePhoneTurnOnAndroid": "Actívalo en Infinitary en {device}, en Configuración, Tu computadora.",
   "settingsDevicesTailscaleSignIn": "Iniciar sesión en Tailscale",
   "settingsDevicesTailscaleSignOut": "Cerrar sesión",
   "settingsDevicesTailscaleStarting": "Iniciando Tailscale…",

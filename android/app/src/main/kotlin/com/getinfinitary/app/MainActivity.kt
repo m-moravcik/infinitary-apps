@@ -3,12 +3,14 @@ package com.getinfinitary.app
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.Uri
 import android.os.Bundle
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +45,12 @@ class MainActivity : ComponentActivity() {
                     val bars = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                         else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                     enableEdgeToEdge(bars, bars)
+                }
+                // Tailscale's sign-in opens in a Custom Tab over this window, so returning from it shows the app again.
+                LaunchedEffect(home) {
+                    home.signIn.collect { url ->
+                        runCatching { CustomTabsIntent.Builder().build().launchUrl(this@MainActivity, Uri.parse(url)) }
+                    }
                 }
                 val screen by home.screen.collectAsState()
                 val kept by home.kept.collectAsState()

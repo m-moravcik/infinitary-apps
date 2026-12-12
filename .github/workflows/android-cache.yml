@@ -1,9 +1,9 @@
 name: android-cache
 
-# Fills the Android check's caches from main (docs/testing.md, "The Android check on request"): Gradle's, and the
-# Android framework Robolectric fetches outside Gradle.
+# Fills the Android check's caches from main (docs/testing.md, "The Android check on request"): Gradle's, the
+# Android framework Robolectric fetches outside Gradle, and the app's Tailscale library built with Go and the NDK.
 #
-# android.yml writes both only from a run on main, and GitHub lets a run restore a cache from its own branch or the
+# android.yml writes them only from a run on main, and GitHub lets a run restore a cache from its own branch or the
 # default branch alone: a batch pull request's cache stays with that pull request, so no batch can fill one for the
 # next. Main's own check leaves the Android app to android.yml, so before this file no run on main ever ran Gradle,
 # and every request and batch downloaded every plugin and library from Google, Maven Central and the Gradle Plugin
@@ -13,9 +13,9 @@ name: android-cache
 # and downloads, with no device, what the emulator journeys read, so the caches hold what every Android job fetches:
 # test-only libraries, the instrumented test APK's and AGP's test platform included. A push runs it only when it
 # changes what Gradle downloads: the version catalog and wrapper under android/gradle/, a build script,
-# android/gradle.properties, or either workflow. The weekly run keeps the caches from lapsing in a quiet week, since
-# GitHub drops an entry no run has read for seven days. Nothing waits on it: no batch, release or main check reads its
-# result.
+# android/gradle.properties, or either workflow; or the Tailscale library's sources, its build script or its action.
+# The weekly run keeps the caches from lapsing in a quiet week, since GitHub drops an entry no run has read for seven
+# days. Nothing waits on it: no batch, release or main check reads its result.
 #
 # A fill keeps only what a passing build fetched, since every later run restores the newest entry, and a build that
 # failed at a refused download, from an empty start, holds almost nothing. android.yml saves Robolectric's framework
@@ -31,6 +31,9 @@ on:
       - "android/gradle.properties"
       - ".github/workflows/android.yml"
       - ".github/workflows/android-cache.yml"
+      - ".github/actions/android-tailscale/**"
+      - "android/tailscale/**"
+      - "scripts/build-android-tailscale.sh"
   schedule:
     - cron: "41 9 * * 1"
   workflow_dispatch:

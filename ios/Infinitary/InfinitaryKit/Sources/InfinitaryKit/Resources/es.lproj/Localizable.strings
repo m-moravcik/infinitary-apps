@@ -4885,6 +4885,7 @@
 "settingsDevicesTailscaleOtherTailnet" = "En otra red de Tailscale, %3$@. Desde otra red, %1$@ no puede llegar a %2$@.";
 "settingsDevicesTailscalePhoneInApp" = "En Tailscale dentro de Infinitary.";
 "settingsDevicesTailscalePhoneTurnOn" = "Actívalo en Infinitary en %1$@, en Configuración, Dispositivos.";
+"settingsDevicesTailscalePhoneTurnOnAndroid" = "Actívalo en Infinitary en %1$@, en Configuración, Tu computadora.";
 "settingsDevicesTailscaleSignIn" = "Iniciar sesión en Tailscale";
 "settingsDevicesTailscaleSignOut" = "Cerrar sesión";
 "settingsDevicesTailscaleStarting" = "Iniciando Tailscale…";

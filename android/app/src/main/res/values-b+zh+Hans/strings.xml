@@ -5475,6 +5475,7 @@
     <string name="settingsDevicesTailscaleOtherTailnet">在另一个 Tailscale 网络 %3$s 上。在其他网络中，%1$s 无法连接 %2$s。</string>
     <string name="settingsDevicesTailscalePhoneInApp">在 Infinitary 中使用 Tailscale。</string>
     <string name="settingsDevicesTailscalePhoneTurnOn">请在 %1$s 上的 Infinitary 中打开它：设置，设备。</string>
+    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">请在 %1$s 上的 Infinitary 中打开它：设置，你的电脑。</string>
     <string name="settingsDevicesTailscaleSignIn">登录 Tailscale</string>
     <string name="settingsDevicesTailscaleSignOut">退出登录</string>
     <string name="settingsDevicesTailscaleStarting">正在启动 Tailscale…</string>

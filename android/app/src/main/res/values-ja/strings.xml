@@ -5475,6 +5475,7 @@
     <string name="settingsDevicesTailscaleOtherTailnet">別のTailscaleネットワーク（%3$s）に参加しています。別のネットワークからは、%1$sは%2$sに接続できません。</string>
     <string name="settingsDevicesTailscalePhoneInApp">InfinitaryでTailscaleに参加しています。</string>
     <string name="settingsDevicesTailscalePhoneTurnOn">%1$sのInfinitaryで、設定のデバイスからオンにしてください。</string>
+    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">%1$sのInfinitaryで、設定のコンピューターからオンにしてください。</string>
     <string name="settingsDevicesTailscaleSignIn">Tailscale にサインイン</string>
     <string name="settingsDevicesTailscaleSignOut">サインアウト</string>
     <string name="settingsDevicesTailscaleStarting">Tailscale を起動中…</string>

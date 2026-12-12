@@ -7,7 +7,7 @@ The Android app lives in `android/`, a Gradle project of two modules.
 ## Versions
 
 The versions live in `android/gradle/libs.versions.toml`, and the Gradle wrapper pins its own release and checksum in `android/gradle/wrapper/gradle-wrapper.properties`.
-The build needs JDK 17 or later and an Android SDK named by `ANDROID_HOME`.
+The build needs JDK 17 or later, an Android SDK named by `ANDROID_HOME`, and Go with the NDK while the Tailscale library has no build of its sources ("Tailscale").
 
 - The app runs on Android 10 (API 29) and later, the first release whose System WebView Play updates apart from Android itself.
 - It targets API 36, the level Play requires of app updates.
@@ -18,6 +18,19 @@ From `android/`, `./gradlew :kit:build :app:assembleDebug` builds both modules a
 The same run draws each screen's pictures into `android/app/build/outputs/roborazzi/`, since `android/gradle.properties` turns Roborazzi's recording on; no picture is compared with a kept one.
 `./gradlew :app:connectedDebugAndroidTest` runs the emulator journeys on a running emulator or a connected phone.
 `./gradlew :app:fetchJourneyInputs` builds and downloads every file those journeys read with no device, which the Android check's fill on `main` runs after a passing build so its Gradle cache holds them (`docs/testing.md`, "The Android check on request").
+
+## Tailscale
+
+The app links a Go library, `libinfinitary_tailscale.so`, that wraps Tailscale's `tsnet` at the version the desktop's `tailscale-helper` pins (`android/tailscale`; `docs/android.md`, "Tailscale in this app").
+`scripts/build-android-tailscale.sh` builds it for arm64-v8a, armeabi-v7a and x86_64 with the Go release `android/tailscale/go.mod` names and NDK 28.2.13676358, linked for 16 KB pages, which Play requires of apps targeting Android 15 and later.
+Gradle's `tailscaleLibrary` task runs the script into `android/tailscale/build/jniLibs`, which the app packs; the script keeps a folder built from the same sources, so only a change to them needs Go and the NDK:
+
+```sh
+sdkmanager "ndk;$(bash scripts/build-android-tailscale.sh --print-ndk-version)"
+```
+
+Its notice, every module it links with each one's license and the Go runtime's, ships in the app as `assets/licenses/tailscale-NOTICE.txt`; `node scripts/generate-tailscale-licenses.ts` writes it beside the desktop helper's, and the desktop's code checks run it with `--check`.
+The Android check restores main's build of the library or makes its own (`.github/actions/android-tailscale`), and `node scripts/android-alignment.ts <apk>` refuses an APK whose native library has a LOAD segment aligned below 16 KB, is not stored at a 16 KB boundary (`zipalign -c -P 16`), or lacks the Tailscale library for an ABI.
 
 ## Generated files
 

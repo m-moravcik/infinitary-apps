@@ -10,10 +10,10 @@ name: android
 # of about 20 recorded minutes (scripts/affected-android.ts). A call, the swept batch's or a release's, names its
 # version and whether journeys run; the batch's runs none (batch-checks.yml).
 #
-# Gradle's cache and Robolectric's framework are saved only by android-cache.yml's fill on main, which calls the checks
-# job with fill set, so a branch, a batch or a release reads main's and never fills its own. Without them every job
-# downloads its plugins and libraries from public repositories, any of which can answer a burst with 429 Too Many
-# Requests.
+# Gradle's cache, Robolectric's framework and the Tailscale library are saved only by android-cache.yml's fill on main,
+# which calls the checks job with fill set, so a branch, a batch or a release reads main's and never fills its own.
+# Without them every job downloads its plugins and libraries from public repositories, any of which can answer a burst
+# with 429 Too Many Requests.
 run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.affected && inputs.parts == '' && 'android · affected request' || 'android' }}
 on:
   workflow_dispatch:
@@ -49,7 +49,7 @@ on:
         type: boolean
         default: false
       fill:
-        description: Save Gradle's cache and Robolectric's framework from the checks job on main; android-cache.yml alone sets it
+        description: Save Gradle's cache, Robolectric's framework and the Tailscale library from the checks job on main; android-cache.yml alone sets it
         type: boolean
         default: false
 
@@ -92,6 +92,11 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ runner.os }}-${{ hashFiles('android/gradle/libs.versions.toml', 'android/app/build.gradle.kts') }}
           restore-keys: robolectric-${{ runner.os }}-
+      # The app links the Tailscale library (android/tailscale), which this restores from main or builds with Go and
+      # the NDK; only the fill on main saves a build.
+      - uses: ./.github/actions/android-tailscale
+        with:
+          save: ${{ inputs.fill && github.ref == 'refs/heads/main' }}
       # The hosted image carries the Android SDK and its licenses; the build adds the platform it compiles against.
       - id: build
         name: Build, JVM tests and pictures
@@ -101,6 +106,12 @@ jobs:
         run: |
           if [ "$RERUN_TESTS" = true ]; then set -- --rerun; fi
           ./gradlew --stacktrace :kit:build :app:assembleDebug :app:testDebugUnitTest "$@"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      # Play requires 16 KB pages of an app targeting Android 15 or later; this reads every native library in the APK.
+      - name: Check every native library loads on 16 KB pages
+        run: node scripts/android-alignment.ts android/app/build/outputs/apk/debug/app-debug.apk
       # The emulator jobs never write a cache and restore main's, written by this job, so the fill also builds and
       # downloads what connectedDebugAndroidTest reads beyond the build: the instrumented test APK's libraries and AGP's
       # test platform. Without them each emulator job fetches those from Maven Central, which can answer 429. A fill
@@ -204,6 +215,7 @@ jobs:
           node-version: 24
       - uses: ./.github/actions/pnpm
       - uses: ./.github/actions/electron-download
+      - uses: ./.github/actions/android-tailscale
       - name: Install the test home's packages
         run: |
           home="$RUNNER_TEMP/android-install-home"

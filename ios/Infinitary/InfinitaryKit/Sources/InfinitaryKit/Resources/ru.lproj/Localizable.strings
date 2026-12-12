@@ -4885,6 +4885,7 @@
 "settingsDevicesTailscaleOtherTailnet" = "В другой сети Tailscale: %3$@. Из другой сети %1$@ не сможет подключиться: %2$@ будет недоступен.";
 "settingsDevicesTailscalePhoneInApp" = "В Tailscale в Infinitary.";
 "settingsDevicesTailscalePhoneTurnOn" = "Включите его в Infinitary на устройстве %1$@: Настройки, Устройства.";
+"settingsDevicesTailscalePhoneTurnOnAndroid" = "Включите его в Infinitary на устройстве %1$@: Настройки, Ваш компьютер.";
 "settingsDevicesTailscaleSignIn" = "Войти в Tailscale";
 "settingsDevicesTailscaleSignOut" = "Выйти";
 "settingsDevicesTailscaleStarting" = "Запуск Tailscale…";

@@ -38,12 +38,27 @@ enum class PhoneCatchUp { Replay, Reload }
 /** Opens one connection to the computer at an address; a test's stand-in answers on the JVM. */
 fun interface PhoneDialer {
     suspend fun open(address: String): PhoneSocket
+
+    /** Opens one through the phone's own Tailscale device; a dialer that cannot has nothing there. */
+    suspend fun open(address: String, tailscale: PhoneTailscaleProxy): PhoneSocket = throw PhoneError.Unavailable
+}
+
+/** Whether a dial round may reach the computer through the phone's own Tailscale device, and its proxy then. */
+interface PhoneTailscaleRoute {
+    val enabled: Boolean
+
+    /** The device's proxy, waiting up to `waitMs` for a device still starting; nothing while it is off or not running. */
+    suspend fun proxy(waitMs: Long): PhoneTailscaleProxy?
 }
 
 /** The dialer of a joined computer: a pinned transport per attempt, closed with the socket it opened. */
 class PinnedDialer(private val pin: () -> String, private val phone: PhoneIdentity) : PhoneDialer {
-    override suspend fun open(address: String): PhoneSocket {
-        val transport = PinnedTransport(pin(), phone, PinnedTransport.Purpose.Connection)
+    override suspend fun open(address: String): PhoneSocket = through(address, null)
+
+    override suspend fun open(address: String, tailscale: PhoneTailscaleProxy): PhoneSocket = through(address, tailscale)
+
+    private suspend fun through(address: String, tailscale: PhoneTailscaleProxy?): PhoneSocket {
+        val transport = PinnedTransport(pin(), phone, PinnedTransport.Purpose.Connection, tailscale = tailscale)
         return try {
             ClosingSocket(transport.socket(address), transport)
         } catch (error: Throwable) {
@@ -77,6 +92,8 @@ class PhoneSession(
     private val decoding: CoroutineDispatcher = Dispatchers.Default,
     /** The made-up computer the first screen offers (`PhoneSampleHome`): its connection is answered on this phone. */
     private val sampleHome: PhoneSampleHome? = null,
+    /** The phone's own Tailscale device, which a dial round tries after the direct addresses (`PhoneTailscaleRoutePolicy`). */
+    private val tailscale: PhoneTailscaleRoute? = null,
 ) {
     /** Whether this is the sample rather than a joined computer. */
     val isSample: Boolean get() = sampleHome != null
@@ -87,6 +104,13 @@ class PhoneSession(
     var onMacChanged: ((JoinedMac) -> Unit)? = null
     /** Called once the computer removed this phone. */
     var onRemoved: (() -> Unit)? = null
+
+    private val _overTailscale = MutableStateFlow(false)
+    /** Whether the connection in use goes through the phone's own Tailscale device, which the reach words name. */
+    val overTailscale: StateFlow<Boolean> = _overTailscale.asStateFlow()
+    private val _homeTakesTailscale = MutableStateFlow(false)
+    /** Whether the computer takes the phone's Tailscale reading (`phone-tailscale`), as its last welcome said. */
+    val homeTakesTailscale: StateFlow<Boolean> = _homeTakesTailscale.asStateFlow()
 
     private val _reach = MutableStateFlow(PhoneReach.Reaching)
     /** The words the reach line says; In reach stays until the computer was last heard `PATIENCE` ago. */
@@ -387,8 +411,9 @@ class PhoneSession(
             if (attempt == 0 || woken) setContact(PhoneReach.Reaching)
             woken = false
             val dialed = dial(PhoneAddresses.preferred(_mac.value.addresses), current)
-            if (!alive(current)) { dialed?.second?.cancel(); return }
-            if (dialed != null && serve(dialed.first, dialed.second, current)) { attempt = 0; continue }
+            if (!alive(current)) { dialed?.socket?.cancel(); return }
+            if (dialed != null) _overTailscale.value = dialed.overTailscale
+            if (dialed != null && serve(dialed.address, dialed.socket, current)) { attempt = 0; continue }
             if (!alive(current)) return
             setContact(PhoneReach.Lost)
             finishLeave(PhoneError.Unavailable)
@@ -398,34 +423,44 @@ class PhoneSession(
     }
 
     /**
-     * One round: the private network's addresses dial at once, the rest `PRIVATE_LEAD_MS` later, all within
-     * `DIAL_LIMIT_MS`; the first to open wins and the others are closed. Two refusals in a row as a phone it no
-     * longer lists (401) mean this phone was removed.
+     * One round: the private network's addresses dial at once, the rest `PRIVATE_LEAD_MS` later, and with Tailscale in
+     * this app on, the computer's Tailscale addresses through the device `TAILSCALE_LEAD_MS` later, all within
+     * `DIAL_LIMIT_MS`; the first to open wins and the others are closed. Two refusals in a row as a phone it no longer
+     * lists (401) mean this phone was removed.
      */
-    private suspend fun dial(addresses: List<String>, current: Int): Pair<String, PhoneSocket>? {
-        sampleHome?.let { return it.address to it.connect() }
+    private suspend fun dial(addresses: List<String>, current: Int): Dialed? {
+        sampleHome?.let { return Dialed(it.address, it.connect(), overTailscale = false) }
+        val route = tailscale?.takeIf { it.enabled }
+        val tailnet = if (route == null) emptyList() else PhoneTailscaleRoutePolicy.tailscaleAddresses(addresses)
         if (addresses.isEmpty()) return null
-        val outcome = Channel<Pair<String, Result<PhoneSocket>>>(Channel.UNLIMITED)
+        val outcome = Channel<Pair<Dialed?, Throwable?>>(Channel.UNLIMITED)
+        fun deliver(address: String, through: Boolean, result: Result<PhoneSocket>) {
+            val sent = outcome.trySend(result.fold({ Dialed(address, it, through) to null }, { null to it }))
+            // The limit may close the channel while this dial was still opening: a socket nobody can receive is closed.
+            if (sent.isFailure) result.getOrNull()?.cancel(1001)
+        }
         val attempts = addresses.map { address ->
             scope.launch {
                 if (!PhoneAddresses.isPrivate(address) && addresses.any(PhoneAddresses::isPrivate)) delay(PRIVATE_LEAD_MS)
-                val result = runCatching { dialer.open(address) }
-                // The limit may close the channel while this dial was still opening: a socket nobody can receive is closed.
-                if (outcome.trySend(address to result).isFailure) result.getOrNull()?.cancel(1001)
+                deliver(address, false, runCatching { dialer.open(address) })
             }
-        }
+        } + if (route == null || tailnet.isEmpty()) emptyList() else listOf(scope.launch {
+            delay(PhoneTailscaleRoutePolicy.TAILSCALE_LEAD_MS)
+            val proxy = route.proxy(DIAL_LIMIT_MS - PhoneTailscaleRoutePolicy.TAILSCALE_LEAD_MS)
+            if (proxy == null) { tailnet.forEach { deliver(it, true, Result.failure(PhoneError.Unavailable)) }; return@launch }
+            for (address in tailnet) launch { deliver(address, true, runCatching { dialer.open(address, proxy) }) }
+        })
         val limit = scope.launch { delay(DIAL_LIMIT_MS); outcome.close() }
-        var left = addresses.size
-        var won: Pair<String, PhoneSocket>? = null
+        var left = addresses.size + tailnet.size
+        var won: Dialed? = null
         try {
             while (left > 0 && won == null) {
-                val (address, result) = outcome.receiveCatching().getOrNull() ?: break
+                val (dialed, error) = outcome.receiveCatching().getOrNull() ?: break
                 left -= 1
                 if (!alive(current)) break
-                result.onSuccess { won = address to it }.onFailure { error ->
-                    if (error is CancellationException) throw error
-                    if (recordDialFailure((error as? PhoneDialStatus)?.status)) return null
-                }
+                if (dialed != null) { won = dialed; continue }
+                if (error is CancellationException) throw error
+                if (recordDialFailure((error as? PhoneDialStatus)?.status)) return null
             }
         } finally {
             limit.cancel()
@@ -434,11 +469,14 @@ class PhoneSession(
             outcome.close()
             while (true) {
                 val late = outcome.tryReceive().getOrNull() ?: break
-                late.second.getOrNull()?.takeIf { it !== won?.second }?.cancel(1001)
+                late.first?.socket?.takeIf { it !== won?.socket }?.cancel(1001)
             }
         }
         return won
     }
+
+    /** The socket a round opened, its address, and whether it goes through the phone's own Tailscale device. */
+    private class Dialed(val address: String, val socket: PhoneSocket, val overTailscale: Boolean)
 
     private fun recordDialFailure(status: Int?): Boolean {
         if (status == 401) refused += 1 else if (status != null) refused = 0
@@ -664,6 +702,7 @@ class PhoneSession(
         homeKeepsDrafts = PhoneContract.cardDrafts in changes
         homeHearsShown = PhoneContract.catchUpShown in changes
         homeTakesSceneLevel = PhoneContract.androidSystem in changes && PhoneContract.phoneSceneLevel in changes
+        _homeTakesTailscale.value = PhoneContract.phoneTailscale in changes
         _homeTakesPictureSets.value = PhoneContract.pictureSets in changes
         _homeWorksOwnThemes.value = PhoneContract.ownThemesWorked in changes
         _servesPanels.value = folded || PhonePanelRequest.change in changes

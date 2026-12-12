@@ -84,6 +84,28 @@ tasks.register("fetchJourneyInputs") {
     doLast { logger.lifecycle("Fetched ${journeyInputs.files.size} files the emulator journeys read") }
 }
 
+// The Tailscale device (android/tailscale) is a Go library the NDK links for each ABI; the script keeps a folder already
+// built from the same sources, so a build with android.yml's restored copy needs neither Go nor the NDK
+// (docs/android-build.md, "Tailscale").
+val tailscaleLibs = rootDir.resolve("tailscale/build/jniLibs")
+val tailscaleLibrary = tasks.register<Exec>("tailscaleLibrary") {
+    description = "Builds the Tailscale library for every ABI the app ships, or keeps the one already built."
+    val sdk = androidComponents.sdkComponents.sdkDirectory
+    inputs.files(fileTree(rootDir.resolve("tailscale")) { exclude("build/**") })
+    inputs.file(rootDir.resolve("../scripts/build-android-tailscale.sh"))
+    outputs.dir(tailscaleLibs)
+    executable("bash")
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(rootDir.resolve("../scripts/build-android-tailscale.sh").path, "--out", tailscaleLibs.path, "--sdk", sdk.get().asFile.path)
+    })
+}
+androidComponents.onVariants { variant ->
+    variant.sources.jniLibs?.addStaticSourceDirectory(tailscaleLibs.path)
+}
+tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("JniLibFolders")) dependsOn(tailscaleLibrary)
+}
+
 // Credentials come from ANDROID_PUBLISHER_CREDENTIALS, which only android-release.yml's Play jobs set.
 play {
     track.set("internal")
@@ -129,6 +151,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     // The journeys drive the installed app from outside, since a card's body is a WebView Compose's own test rule cannot read.
     androidTestImplementation(libs.uiautomator)
+    // The Tailscale journey's stand-in device and its loopback SOCKS5 port, which the kit's own tests use too.
+    androidTestImplementation(testFixtures(project(":kit")))
     // The journeys that drive the app's screens, such as the sample's.
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

@@ -5086,6 +5086,7 @@ object PhoneMessages {
     fun `settingsDevicesTailscaleOtherTailnet`(`device`: String, `home`: String, `tailnet`: String): String = PhoneWords.format("settingsDevicesTailscaleOtherTailnet", listOf(`device`, `home`, `tailnet`))
     fun `settingsDevicesTailscalePhoneInApp`(): String = PhoneWords.format("settingsDevicesTailscalePhoneInApp", listOf())
     fun `settingsDevicesTailscalePhoneTurnOn`(`device`: String): String = PhoneWords.format("settingsDevicesTailscalePhoneTurnOn", listOf(`device`))
+    fun `settingsDevicesTailscalePhoneTurnOnAndroid`(`device`: String): String = PhoneWords.format("settingsDevicesTailscalePhoneTurnOnAndroid", listOf(`device`))
     fun `settingsDevicesTailscaleSignIn`(): String = PhoneWords.format("settingsDevicesTailscaleSignIn", listOf())
     fun `settingsDevicesTailscaleSignOut`(): String = PhoneWords.format("settingsDevicesTailscaleSignOut", listOf())
     fun `settingsDevicesTailscaleStarting`(): String = PhoneWords.format("settingsDevicesTailscaleStarting", listOf())
