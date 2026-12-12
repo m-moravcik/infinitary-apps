@@ -73,7 +73,7 @@ export function createAccountChoice(options: {
   // Keyed by host and the account's id (the host's number for the person), so
   // an account that now holds another sign-in never inherits the earlier answer.
   const kept = new Map<string, { logins: readonly string[]; at: number }>();
-  // Reads in flight by host ("" is the read of every host), so a host never waits on another's.
+  // Reads in flight by host, so a host never waits on another's.
   const running = new Map<string, Promise<void>>();
   const now = () => options.now?.() ?? Date.now();
   const key = (host: string, id: string) => `${host}#${id}`;
@@ -141,62 +141,64 @@ export function createAccountChoice(options: {
     return chooseAccount(accounts, originOwner ?? owner, chosen, organizationsOf(host));
   };
 
-  const refresh: AccountChoice["refresh"] = (only) => {
-    // One read per host at a time: callers that ask while one runs share it.
-    const slot = only ?? "";
-    const joined = running.get(slot);
+  // One read per host at a time, whoever asks (the sweep of every host or a pasted clone), so two
+  // reads of a host never race and an older answer never replaces a newer one.
+  const readHost = (host: string): Promise<void> => {
+    const joined = running.get(host);
     if (joined) return joined;
     const started = (async () => {
-      const hosts = only
-        ? [only]
-        : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
-      let changed = false;
-      for (const host of hosts) {
-        const accounts = options.signIns.accountsOn(host);
-        if (accounts.length < 2) continue;
-        // Every answer of the host is read first and kept together, so the API, the Git routes and
-        // Settings never see a mixture of old and new ones.
-        const staged = new Map<string, { logins: readonly string[]; at: number } | null>();
-        for (const { account, id: who } of accounts) {
-          if (!who) continue;
-          const id = key(host, who);
-          const earlier = kept.get(id);
-          if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS / 2) continue;
-          try {
-            const logins = (await options.organizations(host, account, who)).map((name) =>
-              name.toLowerCase(),
-            );
-            // The slot may hold another person by now (the default was swapped meanwhile):
-            // an answer read as one account is never kept for the other.
-            const still = options.signIns.accountsOn(host).find((a) => a.account === account);
-            if (still?.id !== who) continue;
-            staged.set(id, { logins, at: now() });
-          } catch {
-            // A host that cannot say leaves no fresh answer, so the default serves.
-            staged.set(id, null);
-          }
+      const accounts = options.signIns.accountsOn(host);
+      if (accounts.length < 2) return;
+      const began = now();
+      // Every answer of the host is read first and kept together, so the API, the Git routes and
+      // Settings never see a mixture of old and new ones.
+      const staged = new Map<string, { logins: readonly string[]; at: number } | null>();
+      for (const { account, id: who } of accounts) {
+        if (!who) continue;
+        const id = key(host, who);
+        const earlier = kept.get(id);
+        if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS / 2) continue;
+        try {
+          const logins = (await options.organizations(host, account, who)).map((name) =>
+            name.toLowerCase(),
+          );
+          // The slot may hold another person by now (the default was swapped meanwhile):
+          // an answer read as one account is never kept for the other.
+          const still = options.signIns.accountsOn(host).find((a) => a.account === account);
+          if (still?.id !== who) continue;
+          staged.set(id, { logins, at: now() });
+        } catch {
+          // A host that cannot say leaves no fresh answer, so the default serves.
+          staged.set(id, null);
         }
-        for (const [id, answer] of staged) {
-          const earlier = kept.get(id);
-          if (answer) kept.set(id, answer);
-          else kept.delete(id);
-          if (JSON.stringify(answer?.logins) !== JSON.stringify(earlier?.logins)) changed = true;
-        }
-        // Each host publishes as it commits, so no host waits on another's slow answer.
-        if (changed) options.changed?.();
-        changed = false;
       }
-      expire();
+      let changed = false;
+      for (const [id, answer] of staged) {
+        const earlier = kept.get(id);
+        // An answer that landed while this read ran is newer than a failure of this read.
+        if (!answer && earlier && earlier.at > began) continue;
+        if (answer) kept.set(id, answer);
+        else kept.delete(id);
+        if (JSON.stringify(answer?.logins) !== JSON.stringify(earlier?.logins)) changed = true;
+      }
+      // Each host publishes as it commits, so no host waits on another's slow answer.
+      if (changed) options.changed?.();
     })().finally(() => {
-      running.delete(slot);
+      running.delete(host);
     });
-    running.set(slot, started);
+    running.set(host, started);
     return started;
+  };
+
+  const refresh: AccountChoice["refresh"] = async (only) => {
+    const hosts = only ? [only] : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
+    await Promise.all(hosts.map(readHost));
+    expire();
   };
 
   const accountForClone: AccountChoice["accountForClone"] = async (host, owner, name) => {
     if (options.signIns.accountsOn(host).length < 2) return undefined;
-    await refresh(host);
+    await readHost(host);
     const accounts = options.signIns.accountsOn(host);
     // `null` is Automatic: a project that holds this address never lends its pick to a pasted link.
     const chosen = accountFor(host, owner, name, null);

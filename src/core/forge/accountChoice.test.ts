@@ -272,4 +272,24 @@ describe("the account a pasted link's clone uses", () => {
     release();
     await slow;
   });
+
+  it("reads a host once when the sweep of every host and a pasted clone ask together", async () => {
+    let reads = 0;
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => [REPO as never],
+      organizations: async (_host, account) => {
+        reads += 1;
+        await Promise.resolve();
+        return account === undefined ? [] : ["acme"];
+      },
+      now: () => 1_000,
+    });
+    const [, chosen] = await Promise.all([
+      choice.refresh(),
+      choice.accountForClone("github.com", "acme", "app"),
+    ]);
+    expect(reads).toBe(2);
+    expect(chosen).toBe("200");
+  });
 });
