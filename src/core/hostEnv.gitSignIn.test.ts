@@ -1,5 +1,12 @@
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -96,13 +103,13 @@ function setup(signedIn: boolean, port: number) {
   return { home, globalConfig };
 }
 
-function lsRemote(port: number, globalConfig: string, home: string, path = "o/r") {
+function lsRemote(port: number, globalConfig: string, home: string, path = "o/r", cwd = home) {
   return new Promise<{ code: number | null; stderr: string }>((resolve) => {
     const child = execFile(
       "git",
       ["ls-remote", `https://127.0.0.1:${port}/${path}.git`],
       {
-        cwd: home,
+        cwd,
         env: hostEnv({
           HOME: home,
           GIT_CONFIG_GLOBAL: globalConfig,
@@ -227,6 +234,68 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(host.auths.map((auth) => auth.split(":")[1])).toContain("gho_pexelo");
   });
 
+  // Two projects can share one remote address and pick different accounts: git answers by the
+  // working copy it runs in, and a linked worktree answers as the copy it belongs to.
+  it("answers two working copies of one remote address each with its own account, and a worktree as its copy", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const name = "127.0.0.1";
+    store.write(name, {
+      token: "gho_alice",
+      scopes: [],
+      login: "alice",
+      userId: "100",
+      createdAt: 1,
+    });
+    store.write(
+      name,
+      { token: "gho_pexelo", scopes: [], login: "pexelo-sk", userId: "200", createdAt: 2 },
+      "200",
+    );
+    const identity = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@example.test",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@example.test",
+      GIT_CONFIG_GLOBAL: "/dev/null",
+    };
+    const git = (cwd: string, ...args: string[]) =>
+      execFileSync("git", args, { cwd, env: identity, stdio: "pipe" });
+    const make = (folder: string) => {
+      const dir = realpathSync(scratchDir(`infinitary-git-copy-${folder}-`));
+      git(dir, "init", "--quiet", "-b", "main");
+      git(dir, "commit", "--quiet", "--allow-empty", "-m", "first");
+      return dir;
+    };
+    const byPexelo = make("pexelo");
+    const byAlice = make("alice");
+    const worktree = join(realpathSync(home), "linked");
+    git(byPexelo, "worktree", "add", "--quiet", worktree, "-b", "linked");
+    store.setCopies(
+      name,
+      new Map([
+        [byPexelo, "200"],
+        [byAlice, "."],
+      ]),
+    );
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    const passwordIn = async (cwd: string) => {
+      host.auths.length = 0;
+      await lsRemote(host.port, globalConfig, home, "acme/tool", cwd);
+      return host.auths.map((auth) => auth.split(":")[1]);
+    };
+    expect(await passwordIn(byPexelo)).toEqual(["gho_pexelo"]);
+    expect(await passwordIn(byAlice)).toEqual(["gho_alice"]);
+    expect(await passwordIn(worktree)).toEqual(["gho_pexelo"]);
+  }, 20_000);
+
   it("answers as a promoted GitHub CLI account by its own login and number, whoever the CLI has active", async () => {
     const host = await challengingHost();
     const { home, globalConfig } = setup(false, host.port);
@@ -254,9 +323,21 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       askpass: ASKPASS,
       signInDir: store.root,
       hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
     });
     await lsRemote(host.port, globalConfig, home, "alice/notes");
     expect(host.auths.map((auth) => auth.split(":")[1])).toEqual(["gho_cli_alice"]);
+
+    // Make Bob the default, as Settings' Make default does: the swap moves the files, and each account
+    // is still asked for by its own login, so neither answers as whoever GitHub CLI has active.
+    store.makeDefault(name, "200");
+    host.auths.length = 0;
+    await lsRemote(host.port, globalConfig, home, "carol/other");
+    expect(host.auths.map((auth) => auth.split(":")[1])).toEqual(["gho_cli_bob"]);
+    host.auths.length = 0;
+    await lsRemote(host.port, globalConfig, home, "alice/notes");
+    expect(host.auths.map((auth) => auth.split(":")[1])).toEqual(["gho_cli_alice"]);
+    store.makeDefault(name, "100");
 
     // A credential that belongs to another person than the account's number is never handed to Git.
     store.write(name, { ...cli, login: "bob", userId: "100" });

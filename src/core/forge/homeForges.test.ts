@@ -305,12 +305,15 @@ describe("two GitHub Enterprise accounts at the home", () => {
     // A write approved as pexelo-sk is sent only as that identity: once the
     // default is another account's, the bound send refuses before anything leaves.
     forge.bindActor?.("2");
+    // While the account that asked still signs it, the bound send goes out with that account's credential.
+    await forge.api?.call("GET", "/repos/octo-org/app");
+    expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk"]);
     ctx.repos.configure(repo.id, { forgeAccount: "1" });
     const after = forges.forgeFor(onHost(ctx.repos.get(repo.id) ?? registered), ctx.paths.fleetDir);
     expect(after.actor?.()).toBe("1");
     after.bindActor?.("2");
     await expect(after.api?.call("GET", "/repos/octo-org/app")).rejects.toThrow(/changed/);
-    expect(signedAs).toEqual(["pexelo-sk"]);
+    expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk"]);
 
     // A default swapped after the approval, with no pick on the repository, is caught at the
     // token itself: the slot now holds another person, whose token is never sent.
@@ -320,7 +323,7 @@ describe("two GitHub Enterprise accounts at the home", () => {
     held.bindActor?.("1");
     forges.signIns.makeDefault("code.example.test", "2");
     await expect(held.api?.call("GET", "/repos/octo-org/app")).rejects.toThrow(/changed/);
-    expect(signedAs).toEqual(["pexelo-sk"]);
+    expect(signedAs).toEqual(["pexelo-sk", "pexelo-sk"]);
 
     // An integration connection names its account: one no longer signed in is refused, never
     // answered by whichever account the chooser would fall back to.

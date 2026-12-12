@@ -1,7 +1,7 @@
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import { noSignInsStartRefusal, updateStartRefusal } from "@shared/deviceSetup";
 import { noNewWorkStartRefusal } from "@shared/deviceUpdateNudge";
-import { forgeSignInCardId } from "@shared/forges";
+import { forgeSignInCardId, forgeSignInGate } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -97,7 +97,15 @@ export class StartSettle {
    */
   settleFailedStart(taskId: string, caught: unknown, machine: string, swept: boolean): void {
     if (caught instanceof ForgeAuthRequiredError) {
-      this.holdForSignIn(taskId, machine, caught.host, caught.place);
+      this.holdForSignIn(
+        taskId,
+        machine,
+        caught.host,
+        caught.place,
+        machine === LOCAL_MACHINE_ID
+          ? this.core.options.forgeAccountOf?.(taskId, caught.host)
+          : undefined,
+      );
       return;
     }
     this.core.options.tasks.starts.returnStart(taskId, {
@@ -116,7 +124,14 @@ export class StartSettle {
    * refused for it and an Automatic start no computer took for want of it
    * (INF-9012) wait here, until the sign-in resumes them.
    */
-  holdForSignIn(taskId: string, machine: string, host: string, place: string): void {
+  holdForSignIn(
+    taskId: string,
+    machine: string,
+    host: string,
+    place: string,
+    /** On this computer where the host has several accounts: the one that serves the task's repository. */
+    account?: { slot: string | undefined; id: string; login: string | null },
+  ): void {
     if (machine !== LOCAL_MACHINE_ID) {
       this.core.placement.holdForDeviceForge(taskId, machine, host);
       const waiting = this.core.options.tasks.get(taskId);
@@ -130,13 +145,18 @@ export class StartSettle {
         kind: "held",
         gate: {
           kind: "captain",
-          ref: `forge-sign-in:${host}`,
-          reason: `waiting for ${place} sign-in`,
+          ref: forgeSignInGate(host, account?.id),
+          reason: `waiting for ${account?.login ? `${place} (${account.login})` : place} sign-in`,
         },
       });
-      this.core.cards.hostCards.addForgeSignInCard(forgeSignInCardId(host), host, place, 0, {
-        reauth: false,
-      });
+      // The card is the account's own, so signing in again there never replaces another person's sign-in.
+      this.core.cards.hostCards.addForgeSignInCard(
+        forgeSignInCardId(host, account?.slot ? `account-${account.slot}` : undefined),
+        host,
+        account?.login ? `${place} (${account.login})` : place,
+        0,
+        { reauth: false, ...(account ? { account: true } : {}) },
+      );
     }
     this.core.cards.scheduleBroadcast();
     this.core.facts.broadcastCrewCounts();

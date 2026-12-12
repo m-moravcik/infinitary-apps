@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { forgeOf } from "@shared/forge";
 import type { RepoView } from "@shared/repos";
 import { chooseAccount, type ForgeSignIns } from "./signIns";
@@ -11,7 +12,7 @@ import { chooseAccount, type ForgeSignIns } from "./signIns";
  * from the host once per account and kept, so the answer is synchronous
  * for the git helper's routes and for commit identity.
  */
-type ChoiceRepo = Pick<RepoView, "origin" | "host" | "forgeAccount"> & {
+type ChoiceRepo = Pick<RepoView, "origin" | "host" | "forgeAccount" | "path"> & {
   contribution?: { upstream: { origin: string }; fork: { origin: string } | null };
 };
 
@@ -47,6 +48,11 @@ export type AccountChoice = {
   refresh: (host?: string) => Promise<void>;
   /** The repositories on a host as the git helper's routes file keeps them: `owner/name` in lower case to the account (`.` the default). */
   routes: (host: string) => Map<string, string>;
+  /**
+   * Each registered repository's working copy on a host to its account (`.` the default): what git
+   * answers by where it runs, so two repositories sharing a remote address keep their own picks.
+   */
+  copies: (host: string) => Map<string, string>;
 };
 
 /** How long an account's organizations are trusted; past it the default serves until a read answers. */
@@ -208,6 +214,22 @@ export function createAccountChoice(options: {
     accountFor,
     accountForClone,
     refresh,
+    copies: (host) => {
+      const copies = new Map<string, string>();
+      for (const repo of options.repos()) {
+        if (repo.host?.name !== host || !repo.path) continue;
+        const at = forgeOf(repo.origin);
+        const account = accountFor(host, at.owner, at.name, repo.forgeAccount ?? null);
+        let where = repo.path;
+        try {
+          where = realpathSync(repo.path);
+        } catch {
+          // A working copy not on disk yet is keyed as registered.
+        }
+        copies.set(where, account ?? ".");
+      }
+      return copies;
+    },
     routes: (host) => {
       const routes = new Map<string, string>();
       for (const repo of options.repos()) {

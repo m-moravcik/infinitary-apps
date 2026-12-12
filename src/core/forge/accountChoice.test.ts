@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAccountChoice, ORGANIZATIONS_KEPT_MS } from "./accountChoice";
+import { type AccountChoice, createAccountChoice, ORGANIZATIONS_KEPT_MS } from "./accountChoice";
 
 // An account's id is the host's number for the person, which a renamed login keeps.
 const ACCOUNTS = [
@@ -15,7 +15,9 @@ function setup(answers: Record<string, string[] | Error>) {
   let clock = 1_000;
   const timers: { at: number; run: () => void }[] = [];
   const changes: string[] = [];
-  const choice = createAccountChoice({
+  /** The route the git helper's file would be given at each notification, as the home publishes it. */
+  const published: (string | undefined)[] = [];
+  const choice: AccountChoice = createAccountChoice({
     signIns: { accountsOn: () => ACCOUNTS },
     repos: () => [REPO as never],
     organizations: async (_host, account) => {
@@ -24,12 +26,16 @@ function setup(answers: Record<string, string[] | Error>) {
       return answer;
     },
     now: () => clock,
-    changed: () => changes.push("changed"),
+    changed: () => {
+      changes.push("changed");
+      published.push(choice.routes("github.com").get("acme/app"));
+    },
     after: (ms, run) => timers.push({ at: clock + ms, run }),
   });
   return {
     choice,
     changes,
+    published,
     timers,
     later: (ms: number) => (clock += ms),
     /** Runs the timers that are due, as the clock would. */
@@ -138,15 +144,19 @@ describe("the account an organization's repository uses", () => {
     expect(choice.accountFor("github.com", "acme", "app", null)).toBeUndefined();
   });
 
-  it("gives an address held by two repositories the first one's pick, in every path", () => {
-    const first = { ...REPO, forgeAccount: "200" };
-    const second = { ...REPO, forgeAccount: "100" };
+  it("keeps each of two repositories sharing a remote address on its own pick for Git, by working copy", () => {
+    const first = { ...REPO, path: "/work/first", forgeAccount: "200" };
+    const second = { ...REPO, path: "/work/second", forgeAccount: "100" };
     const choice = createAccountChoice({
       signIns: { accountsOn: () => ACCOUNTS },
       repos: () => [first as never, second as never],
       organizations: async () => [],
     });
-    expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
+    expect([...choice.copies("github.com")]).toEqual([
+      ["/work/first", "200"],
+      ["/work/second", "."],
+    ]);
+    // An address no working copy answers (a pasted link) falls back to the first repository holding it.
     expect(choice.routes("github.com").get("acme/app")).toBe("200");
   });
 
@@ -294,7 +304,10 @@ describe("the account a pasted link's clone uses", () => {
   });
 
   it("arms the expiry of an answer a pasted clone read, and publishes its lapse", async () => {
-    const { choice, timers, changes, later, tick } = setup({ "100": [], "200": ["Acme"] });
+    const { choice, timers, changes, published, later, tick } = setup({
+      "100": [],
+      "200": ["Acme"],
+    });
     await choice.accountForClone("github.com", "acme", "app");
     expect(timers).toHaveLength(1);
     expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
@@ -302,6 +315,8 @@ describe("the account a pasted link's clone uses", () => {
     later(ORGANIZATIONS_KEPT_MS + 1);
     tick();
     expect(changes).toHaveLength(2);
+    // The route published at the lapse is the default's, the very moment the API stops using the answer.
+    expect(published).toEqual(["200", "."]);
     expect(choice.accountFor("github.com", "acme", "app")).toBeUndefined();
   });
 });

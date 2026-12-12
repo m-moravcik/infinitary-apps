@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
   appendFileSync,
+  chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -104,11 +106,20 @@ export function isAccountId(account: string): boolean {
 export const ACCOUNTS_DIR = "accounts";
 /** One `owner/name<TAB>account` line per repository on a host that uses an account other than the default; `.` is the default. */
 export const ROUTES_FILE = "routes";
+/** One `account<TAB>working copy path` line per registered repository on a host with several accounts; `.` is the default. */
+export const COPIES_FILE = "copies";
 const COMMIT_IDENTITY_FILE = "commit-identity.json";
-/** A swap of the default and another account is written here before the first file moves, and removed after the last. */
+/** Written once a swap's copies are all staged, and removed after its last step. */
 const SWAP_JOURNAL = "swap.journal";
-/** Where a swap holds the files that are between two folders. */
-const SWAP_HOLDING = "accounts.swap";
+/** Where a swap stages the copies it will put in place. */
+const SWAP_STAGING = "accounts.swap";
+const SWAP_FILES = [SIGN_IN_FILE, COMMIT_IDENTITY_FILE];
+
+function writeJournal(file: string, plan: object): void {
+  const temp = `${file}.${process.pid}.tmp`;
+  writeFileSync(temp, JSON.stringify(plan), { mode: 0o600 });
+  renameSync(temp, file);
+}
 
 /**
  * A host’s private directory owns both its sign-in and optional attribution.
@@ -146,7 +157,7 @@ export class ForgeSignInStore {
 
   /**
    * Make an account the host's default: its files and the default's swap
-   * places, the old default keeping its own folder under its login. Throws
+   * places, the old default keeping its own folder under its id. Throws
    * where either cannot be told apart.
    */
   makeDefault(host: string, account: string): void {
@@ -155,37 +166,23 @@ export class ForgeSignInStore {
     const outgoing = this.read(host);
     if (!incoming || incoming === "unreadable")
       throw new Error(`No account ${account} on ${host}.`);
+    let keepAs: string | undefined;
     if (outgoing && outgoing !== "unreadable") {
-      const kept = accountIdOf(outgoing);
-      if (!kept || !isAccountId(kept))
+      keepAs = accountIdOf(outgoing);
+      if (!keepAs || !isAccountId(keepAs))
         throw new Error(`The default account on ${host} has no id to keep it under.`);
     }
+    // An unreadable default has no id to keep it under: the swap drops it.
     this.stamp(host, outgoing, undefined, ".");
     this.stamp(host, incoming, account, "account");
-    const hostDir = this.dirFor(host);
-    const there = this.dirFor(host, account);
-    const holding = join(hostDir, SWAP_HOLDING);
-    const incomingFiles = this.filesIn(there);
-    const steps: [string, string][] = incomingFiles.map((name) => [
-      join(there, name),
-      join(holding, name),
-    ]);
-    // An unreadable default has no login to keep it under: it waits in the holding folder and is dropped at the end.
-    const outgoingTo =
-      outgoing && outgoing !== "unreadable"
-        ? this.dirFor(host, accountIdOf(outgoing) as string)
-        : join(holding, "unreadable");
-    for (const name of this.filesIn(hostDir))
-      steps.push([join(hostDir, name), join(outgoingTo, name)]);
-    for (const name of incomingFiles) steps.push([join(holding, name), join(hostDir, name)]);
-    this.swap(host, steps, [holding, join(holding, "unreadable")], [there]);
+    this.swap(host, account, keepAs);
   }
 
   /**
    * Replace the default with another account, whose files take its place;
-   * the old default's files are dropped only once the replacement is in
-   * (a sign-out of the default). The sign-in and its commit identity move
-   * as one recoverable swap, so a stop partway never leaves one without the other.
+   * the old default's files are dropped (a sign-out of the default). The
+   * sign-in and its commit identity move together, so a stop partway never
+   * leaves one without the other.
    */
   promote(host: string, account: string): void {
     this.recover(host);
@@ -193,20 +190,7 @@ export class ForgeSignInStore {
     if (!incoming || incoming === "unreadable")
       throw new Error(`No readable account ${account} on ${host}.`);
     this.stamp(host, incoming, account, "account");
-    const hostDir = this.dirFor(host);
-    const there = this.dirFor(host, account);
-    const holding = join(hostDir, SWAP_HOLDING);
-    const steps: [string, string][] = [
-      ...this.filesIn(hostDir).map((name): [string, string] => [
-        join(hostDir, name),
-        join(holding, name),
-      ]),
-      ...this.filesIn(there).map((name): [string, string] => [
-        join(there, name),
-        join(hostDir, name),
-      ]),
-    ];
-    this.swap(host, steps, [holding], [there]);
+    this.swap(host, account, undefined);
   }
 
   /** Fixes which connection a sign-in is before a swap changes its place, so its grants never follow the place. */
@@ -220,163 +204,84 @@ export class ForgeSignInStore {
     this.write(host, { ...record, connection }, account);
   }
 
-  /** The sign-in and identity files a folder holds now. */
-  private filesIn(dir: string): string[] {
-    return [SIGN_IN_FILE, COMMIT_IDENTITY_FILE].filter((name) => existsSync(join(dir, name)));
-  }
-
   /**
-   * Run file moves under a journal on disk. A live failure moves what moved
-   * back; a stop partway leaves the journal, which `recover` finishes at
-   * the next start, so the pair of sign-ins and their identities is never
-   * left half swapped or deleted.
+   * Puts `account`'s files where the default's are, and the default's where
+   * `keepAs` is (nowhere when it is dropped). Copies are staged first and the
+   * journal is written once they are all in: before it, a stop leaves both
+   * sign-ins as they were and `recover` clears the staging; from it on, a stop
+   * is finished forward, each step a rename of a staged file that is only made
+   * while that file is still staged, so no step is ever made twice.
    */
-  private swap(host: string, steps: [string, string][], drop: string[], cleanup: string[]): void {
+  private swap(host: string, account: string, keepAs: string | undefined): void {
     const hostDir = this.dirFor(host);
-    mkdirSync(hostDir, { recursive: true, mode: 0o700 });
-    mkdirSync(join(hostDir, SWAP_HOLDING), { recursive: true, mode: 0o700 });
-    const journal = join(hostDir, SWAP_JOURNAL);
-    // `done` counts the steps whose move is on disk, so a restart never replays one that already ran.
-    const write = (done: number, back = false) => {
-      const temp = `${journal}.${process.pid}.tmp`;
-      writeFileSync(
-        temp,
-        JSON.stringify({ steps, drop, cleanup, done, ...(back ? { back } : {}) }),
-        {
-          mode: 0o600,
-        },
-      );
-      renameSync(temp, journal);
+    const staging = join(hostDir, SWAP_STAGING);
+    const place: [string, string][] = [];
+    const remove: string[] = [];
+    const stage = (fromDir: string, role: string, toDir: string) => {
+      for (const name of SWAP_FILES) {
+        const source = join(fromDir, name);
+        if (existsSync(source)) {
+          const staged = join(staging, role, name);
+          mkdirSync(dirname(staged), { recursive: true, mode: 0o700 });
+          copyFileSync(source, staged);
+          chmodSync(staged, 0o600);
+          place.push([staged, join(toDir, name)]);
+        } else remove.push(join(toDir, name));
+      }
     };
-    write(0);
-    let completed = 0;
     try {
-      steps.forEach(([from, to], index) => {
-        if (existsSync(from)) {
-          mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
-          renameSync(from, to);
-        }
-        completed = index + 1;
-        write(completed);
+      rmSync(staging, { recursive: true, force: true });
+      if (keepAs !== undefined) stage(hostDir, "outgoing", this.dirFor(host, keepAs));
+      stage(this.dirFor(host, account), "default", hostDir);
+      for (const [, target] of place)
+        if (existsSync(target) && !statSync(target).isFile())
+          throw new Error(`${target} is not a file.`);
+      writeJournal(join(hostDir, SWAP_JOURNAL), {
+        place,
+        remove,
+        drop: [this.dirFor(host, account), staging],
       });
     } catch (caught) {
-      try {
-        // The undo is its own journaled phase: a stop during it is finished backwards, never forwards
-        // over a step that is blocked.
-        // The step after the last counted one may be half done, so it is undone too.
-        const remaining = Math.min(steps.length, completed + 1);
-        write(remaining, true);
-        this.undoSteps(hostDir, steps, remaining, (count) => write(count, true));
-        rmSync(journal, { force: true });
-      } catch {
-        // Something could not move back: the journal stays, and the next start finishes the undo.
-      }
+      rmSync(staging, { recursive: true, force: true });
       throw caught;
     }
-    this.finishSwap(hostDir, drop, cleanup);
-    rmSync(journal, { force: true });
+    this.recover(host);
   }
 
-  /**
-   * Moves back, last first, each of the first `remaining` steps whose target holds the file and whose
-   * source is empty, and lowers the count after each. A restart then never looks again at a step whose
-   * target an earlier undo has since refilled: undoing a move out of the default path puts the old default
-   * where the step that moved a file into it had its target.
-   */
-  private undoSteps(
-    hostDir: string,
-    steps: [string, string][],
-    remaining: number,
-    progress: (count: number) => void,
-  ): void {
-    for (let index = Math.min(steps.length, remaining) - 1; index >= 0; index--) {
-      const [from, to] = steps[index] as [string, string];
-      if (existsSync(to) && !existsSync(from)) {
-        mkdirSync(dirname(from), { recursive: true, mode: 0o700 });
-        renameSync(to, from);
-      }
-      progress(index);
-    }
-    rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });
-  }
-
-  private finishSwap(hostDir: string, drop: string[], cleanup: string[]): void {
-    for (const dir of drop) rmSync(dir, { recursive: true, force: true });
-    for (const dir of cleanup)
-      if (dir !== hostDir && !existsSync(join(dir, SIGN_IN_FILE)))
-        rmSync(dir, { recursive: true, force: true });
-  }
-
-  /** Finishes a swap a stop interrupted, where it left a journal; every move it lists that has not happened is made now. */
+  /** Finishes a swap a stop interrupted: forward when its journal is written, else the staging is cleared. */
   recover(host: string): void {
     const hostDir = this.dirFor(host);
     const journal = join(hostDir, SWAP_JOURNAL);
-    if (!existsSync(journal)) return;
-    let plan: {
-      steps?: unknown;
-      drop?: unknown;
-      cleanup?: unknown;
-      done?: unknown;
-      back?: unknown;
-    };
+    if (!existsSync(journal)) {
+      rmSync(join(hostDir, SWAP_STAGING), { recursive: true, force: true });
+      return;
+    }
+    let plan: { place?: unknown; remove?: unknown; drop?: unknown };
     try {
       plan = JSON.parse(readFileSync(journal, "utf8"));
     } catch {
       return;
     }
-    const pairs = (Array.isArray(plan.steps) ? plan.steps : []).filter(
+    const inside = (path: unknown): path is string =>
+      typeof path === "string" && path.startsWith(`${hostDir}${sep}`);
+    const strings = (list: unknown) => (Array.isArray(list) ? list : []).filter(inside);
+    const pairs = (Array.isArray(plan.place) ? plan.place : []).filter(
       (pair): pair is [string, string] =>
-        Array.isArray(pair) && pair.length === 2 && pair.every((p) => typeof p === "string"),
+        Array.isArray(pair) && pair.length === 2 && pair.every(inside),
     );
-    const inside = (path: string) => path.startsWith(`${hostDir}${sep}`);
-    const strings = (list: unknown) =>
-      (Array.isArray(list) ? list : []).filter(
-        (p): p is string => typeof p === "string" && inside(p),
-      );
     // A journal naming a path outside the host's folder is not ours: it is left alone.
-    if (!pairs.every(([from, to]) => inside(from) && inside(to))) return;
-    if (plan.back === true) {
-      const remaining = Math.min(pairs.length, Math.floor(Number(plan.done)) || 0);
-      this.undoSteps(hostDir, pairs, remaining, (count) => {
-        const temp = `${journal}.${process.pid}.tmp`;
-        writeFileSync(
-          temp,
-          JSON.stringify({ steps: pairs, drop: [], cleanup: [], done: count, back: true }),
-          { mode: 0o600 },
-        );
-        renameSync(temp, journal);
-      });
-      rmSync(journal, { force: true });
+    if (
+      pairs.length !== (Array.isArray(plan.place) ? plan.place.length : 0) ||
+      strings(plan.remove).length !== (Array.isArray(plan.remove) ? plan.remove.length : 0)
+    )
       return;
+    for (const [staged, target] of pairs) {
+      if (!existsSync(staged)) continue;
+      mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
+      renameSync(staged, target);
     }
-    // Only the step after the last one counted can be half done; an earlier one is never replayed,
-    // whatever its source holds now (a promoted file may sit where an earlier step took one from).
-    const done = typeof plan.done === "number" && plan.done >= 0 ? Math.floor(plan.done) : 0;
-    const record = (count: number) => {
-      const temp = `${journal}.${process.pid}.tmp`;
-      writeFileSync(
-        temp,
-        JSON.stringify({
-          steps: pairs,
-          drop: strings(plan.drop),
-          cleanup: strings(plan.cleanup),
-          done: count,
-        }),
-        { mode: 0o600 },
-      );
-      renameSync(temp, journal);
-    };
-    // The count moves with each step the finish makes, so a second stop never replays one either.
-    for (const [offset, [from, to]] of pairs.slice(done).entries()) {
-      if (existsSync(from)) {
-        // A target already holding a file means the move happened some other way: never overwrite it.
-        if (existsSync(to)) return;
-        mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
-        renameSync(from, to);
-      }
-      record(done + offset + 1);
-    }
-    this.finishSwap(hostDir, strings(plan.drop), strings(plan.cleanup));
+    for (const target of strings(plan.remove)) rmSync(target, { force: true });
+    for (const dir of strings(plan.drop)) rmSync(dir, { recursive: true, force: true });
     rmSync(journal, { force: true });
   }
 
@@ -413,6 +318,30 @@ export class ForgeSignInStore {
         ([path, account]) => /^[^\s\t]+$/.test(path) && (account === "." || isAccountId(account)),
       )
       .map(([path, account]) => `${path}\t${account}\n`)
+      .join("");
+    const temp = `${file}.${process.pid}.tmp`;
+    writeFileSync(temp, lines, { mode: 0o600 });
+    renameSync(temp, file);
+  }
+
+  /**
+   * Replace a host's working copies whole, `path` to the account serving that repository
+   * (`.` the default): git answers a repository's own account by where it runs, so two
+   * repositories sharing a remote address each keep their own pick. None removes the file.
+   */
+  setCopies(host: string, copies: ReadonlyMap<string, string>): void {
+    const dir = this.dirFor(host);
+    const file = join(dir, COPIES_FILE);
+    if (copies.size === 0) {
+      rmSync(file, { force: true });
+      return;
+    }
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const lines = [...copies]
+      .filter(
+        ([path, account]) => !/[\t\n\r]/.test(path) && (account === "." || isAccountId(account)),
+      )
+      .map(([path, account]) => `${account}\t${path}\n`)
       .join("");
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, lines, { mode: 0o600 });

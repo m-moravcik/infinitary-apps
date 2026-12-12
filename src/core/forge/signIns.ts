@@ -432,10 +432,15 @@ export class ForgeSignIns {
    * written only when they changed since the last write, so a spawn that
    * finds them the same touches nothing.
    */
-  setRoutes(host: string, routes: ReadonlyMap<string, string>): void {
-    const text = JSON.stringify([...routes]);
+  setRoutes(
+    host: string,
+    routes: ReadonlyMap<string, string>,
+    copies: ReadonlyMap<string, string> = new Map(),
+  ): void {
+    const text = JSON.stringify([[...routes], [...copies]]);
     if (this.routesKept.get(host) === text) return;
     this.options.store.setRoutes(host, routes);
+    this.options.store.setCopies(host, copies);
     this.routesKept.set(host, text);
   }
 

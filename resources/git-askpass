@@ -61,7 +61,30 @@ case $repo in
 esac
 
 account=
-if [ -n "$repo" ]; then
+# A repository the app registered answers by the working copy git runs in (a linked worktree by the
+# copy it belongs to), so two projects sharing one remote address each keep their own account.
+root=
+here=$(pwd -P 2>/dev/null)
+if [ -d "$here/.git" ]; then
+  root=$here
+elif [ -f "$here/.git" ]; then
+  gd=$(sed -n 's/^gitdir: //p' "$here/.git" | head -n 1)
+  case $gd in
+    /*/.git/worktrees/*) root=${gd%/.git/worktrees/*} ;;
+  esac
+fi
+copy=
+if [ -n "$root" ] && [ -f "$dir/$host/copies" ]; then
+  copy=$(KEY=$root awk -F '\t' '$2 == ENVIRON["KEY"] { print $1; exit }' "$dir/$host/copies")
+fi
+case $copy in
+  '' | .) ;;
+  .* | *[!A-Za-z0-9._-]*) exit 1 ;;
+esac
+if [ -n "$copy" ]; then
+  # The registered repository's own account (`.` is the default), whatever the address's route says.
+  if [ "$copy" != . ]; then account=$copy; fi
+elif [ -n "$repo" ]; then
   routed=
   if [ -f "$dir/$host/routes" ]; then
     routed=$(awk -F '\t' -v key="$repo" '$1 == key { print $2; exit }' "$dir/$host/routes")

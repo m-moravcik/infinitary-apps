@@ -5,6 +5,7 @@ import { readyPresentation } from "@shared/changePresentation";
 import { waitingForMaintainers } from "@shared/contributions";
 import type { CrewSpeed } from "@shared/crewSpeed";
 import { computerForgeName } from "@shared/deviceSetup";
+import { forgeSignInGate } from "@shared/forges";
 import { hasChangeRequests } from "@shared/forge";
 import type { PlanChange } from "@shared/planParts";
 import { compareSemver } from "@shared/semver";
@@ -1532,11 +1533,17 @@ export class CrewSupervisor {
     host: string,
     /** Resumes only the tasks it holds true for: a host's account that is ready again wakes only the work it serves. */
     only?: (record: { id: string; repoId: string | null }) => boolean,
+    /** The account that is ready (the host's number): tasks held behind it go as well as the host's own holds. */
+    account?: string,
   ): Promise<void> {
-    const ref = `forge-sign-in:${host}`;
+    const refs = new Set([
+      forgeSignInGate(host),
+      ...(account ? [forgeSignInGate(host, account)] : []),
+    ]);
     for (const record of this.options.tasks.listOpen()) {
-      if (record.kind !== "work" || record.gate?.ref !== ref) continue;
-      if (only && !only(record)) continue;
+      if (record.kind !== "work" || !record.gate?.ref || !refs.has(record.gate.ref)) continue;
+      // A hold on the account itself needs no repository test: it was made for exactly that person.
+      if (only && record.gate.ref === forgeSignInGate(host) && !only(record)) continue;
       this.options.tasks.placement.setGate(
         record.id,
         null,

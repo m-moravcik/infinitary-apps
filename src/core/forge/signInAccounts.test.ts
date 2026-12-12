@@ -1,4 +1,5 @@
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -448,235 +449,130 @@ describe("accounts by the host's own number", () => {
 });
 
 describe("a swap a stop interrupted", () => {
-  // INA-3's plan, the review's finding: the pair of sign-ins and their commit
-  // identities survives a stop partway through making an account the default.
-  it("is finished at the next start, both sign-ins and both identities intact", () => {
-    const root = join(scratchDir("infinitary-swap-"), "forges");
+  // INA-3's plan: the pair of sign-ins and their commit identities survives a stop
+  // at any point of making an account the default or signing the default out.
+  const record = (token: string, login: string, userId: string) => ({
+    token,
+    scopes: [],
+    login,
+    userId,
+    createdAt: 1,
+  });
+  function twoAccounts(prefix: string) {
+    const root = join(scratchDir(prefix), "forges");
     const store = new ForgeSignInStore(root);
-    const record = (token: string, login: string) => ({
-      token,
-      scopes: [],
-      login,
-      userId: login === "alice" ? "100" : "200",
-      createdAt: 1,
-    });
-    store.write("github.com", record("tok_alice", "alice"));
-    store.write("github.com", record("tok_bob", "bob"), "200");
+    store.write("github.com", record("tok_alice", "alice", "100"));
+    store.write("github.com", record("tok_bob", "bob", "200"), "200");
     for (const [account, who] of [
       [undefined, "alice"],
       ["200", "bob"],
-    ] as const) {
-      const dir = store.dirFor("github.com", account);
-      writeFileSync(join(dir, "commit-identity.json"), JSON.stringify({ who }));
-    }
-    const host = store.dirFor("github.com");
-    const holding = join(host, "accounts.swap");
-    const there = store.dirFor("github.com", "200");
-    const kept = store.dirFor("github.com", "100");
-    mkdirSync(holding, { recursive: true });
-    const names = ["sign-in.json", "commit-identity.json"];
-    const steps = [
-      ...names.map((n) => [join(there, n), join(holding, n)]),
-      ...names.map((n) => [join(host, n), join(kept, n)]),
-      ...names.map((n) => [join(holding, n), join(host, n)]),
-    ];
-    writeFileSync(
-      join(host, "swap.journal"),
-      JSON.stringify({ steps, drop: [holding], cleanup: [there] }),
-    );
-    // The stop came after the incoming account's files were set aside.
-    for (const n of names) renameSync(join(there, n), join(holding, n));
-
-    new ForgeSignInStore(root).recoverAll();
-
+    ] as const)
+      writeFileSync(
+        join(store.dirFor("github.com", account), "commit-identity.json"),
+        JSON.stringify({ who }),
+      );
+    return { root, store, host: store.dirFor("github.com") };
+  }
+  const expectSwapped = (store: ForgeSignInStore, host: string) => {
     expect(store.read("github.com")).toMatchObject({ token: "tok_bob" });
     expect(store.read("github.com", "100")).toMatchObject({ token: "tok_alice" });
     expect(JSON.parse(readFileSync(join(host, "commit-identity.json"), "utf8"))).toEqual({
       who: "bob",
     });
-    expect(JSON.parse(readFileSync(join(kept, "commit-identity.json"), "utf8"))).toEqual({
-      who: "alice",
-    });
+    expect(
+      JSON.parse(
+        readFileSync(join(store.dirFor("github.com", "100"), "commit-identity.json"), "utf8"),
+      ),
+    ).toEqual({ who: "alice" });
     expect(existsSync(join(host, "swap.journal"))).toBe(false);
-    expect(existsSync(holding)).toBe(false);
+    expect(existsSync(join(host, "accounts.swap"))).toBe(false);
+    expect(existsSync(store.dirFor("github.com", "200"))).toBe(false);
+  };
+  /** The journal and staging a swap writes, built by hand so a test can stop it at any step. */
+  function journaled(store: ForgeSignInStore, host: string) {
+    const staging = join(host, "accounts.swap");
+    const there = store.dirFor("github.com", "200");
+    const kept = store.dirFor("github.com", "100");
+    const names = ["sign-in.json", "commit-identity.json"];
+    const place: [string, string][] = [];
+    for (const [from, role, to] of [
+      [host, "outgoing", kept],
+      [there, "default", host],
+    ] as const)
+      for (const name of names) {
+        const staged = join(staging, role, name);
+        mkdirSync(join(staging, role), { recursive: true });
+        copyFileSync(join(from, name), staged);
+        place.push([staged, join(to, name)]);
+      }
+    writeFileSync(
+      join(host, "swap.journal"),
+      JSON.stringify({ place, remove: [], drop: [there, staging] }),
+    );
+    return { place, kept };
+  }
+
+  it("is finished forward at the next start from any step, both sign-ins and both identities intact", () => {
+    for (const made of [0, 1, 2, 3, 4]) {
+      const { root, store, host } = twoAccounts(`infinitary-swap-forward-${made}-`);
+      const { place, kept } = journaled(store, host);
+      mkdirSync(kept, { recursive: true });
+      for (const [staged, target] of place.slice(0, made)) renameSync(staged, target);
+
+      new ForgeSignInStore(root).recoverAll();
+
+      expectSwapped(store, host);
+    }
   });
 
-  it("puts every moved file back when a step fails, leaving no journal and both sign-ins as they were", () => {
-    const root = join(scratchDir("infinitary-swap-rollback-"), "forges");
-    const store = new ForgeSignInStore(root);
-    const record = (token: string, login: string, userId: string) => ({
-      token,
-      scopes: [],
-      login,
-      userId,
-      createdAt: 1,
+  it("changes nothing when it stopped before its journal was written, and clears the staging", () => {
+    const { root, store, host } = twoAccounts("infinitary-swap-unjournaled-");
+    mkdirSync(join(host, "accounts.swap", "default"), { recursive: true });
+    writeFileSync(join(host, "accounts.swap", "default", "sign-in.json"), "{}");
+
+    new ForgeSignInStore(root).recoverAll();
+
+    expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
+    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
+    expect(existsSync(join(host, "accounts.swap"))).toBe(false);
+  });
+
+  it("leaves both sign-ins as they were, with no journal, when a place it must write to is not a file", () => {
+    const { store, host } = twoAccounts("infinitary-swap-blocked-");
+    // The default's place under its own number is taken by a folder.
+    mkdirSync(join(store.dirFor("github.com", "100"), "sign-in.json", "inside"), {
+      recursive: true,
     });
-    store.write("github.com", record("tok_alice", "alice", "100"));
-    store.write("github.com", record("tok_bob", "bob", "200"), "200");
-    // The default's place under its own number is taken by a folder: the second move cannot happen.
-    const blocked = join(store.dirFor("github.com", "100"), "sign-in.json");
-    mkdirSync(join(blocked, "inside"), { recursive: true });
 
     expect(() => store.makeDefault("github.com", "200")).toThrow();
 
     expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
     expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
-    expect(existsSync(join(store.dirFor("github.com"), "swap.journal"))).toBe(false);
+    expect(existsSync(join(host, "swap.journal"))).toBe(false);
+    expect(existsSync(join(host, "accounts.swap"))).toBe(false);
   });
 
-  it("finishes an interrupted undo backwards, even where the forward step is blocked", () => {
-    const root = join(scratchDir("infinitary-swap-undo-stop-"), "forges");
-    const store = new ForgeSignInStore(root);
-    const record = (token: string, login: string, userId: string) => ({
-      token,
-      scopes: [],
-      login,
-      userId,
-      createdAt: 1,
-    });
-    store.write("github.com", record("tok_alice", "alice", "100"));
-    store.write("github.com", record("tok_bob", "bob", "200"), "200");
-    const host = store.dirFor("github.com");
-    const holding = join(host, "accounts.swap");
-    const there = store.dirFor("github.com", "200");
-    const kept = store.dirFor("github.com", "100");
-    mkdirSync(holding, { recursive: true });
-    const aside: [string, string] = [join(there, "sign-in.json"), join(holding, "sign-in.json")];
-    const away: [string, string] = [join(host, "sign-in.json"), join(kept, "sign-in.json")];
-    const steps = [aside, away];
-    // The forward run moved both files, then its third move failed and the undo began and stopped after its first move.
-    renameSync(aside[0], aside[1]);
+  it("never repeats a finished step: a stop after every file was placed keeps the promoted account", () => {
+    const { root, store, host } = twoAccounts("infinitary-swap-done-");
+    const { place, kept } = journaled(store, host);
     mkdirSync(kept, { recursive: true });
-    renameSync(away[0], away[1]);
-    renameSync(away[1], away[0]);
-    writeFileSync(
-      join(host, "swap.journal"),
-      JSON.stringify({ steps, drop: [holding], cleanup: [there], done: 2, back: true }),
-    );
-
+    for (const [staged, target] of place) renameSync(staged, target);
+    // The old default was already replaced; only the clean-up is left.
+    new ForgeSignInStore(root).recoverAll();
     new ForgeSignInStore(root).recoverAll();
 
-    expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
-    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
-    expect(existsSync(join(host, "swap.journal"))).toBe(false);
+    expectSwapped(store, host);
   });
 
-  it("keeps both sign-ins when an undo stops after it restored the old default into the path the promotion used", () => {
-    const root = join(scratchDir("infinitary-swap-undo-reused-"), "forges");
-    const store = new ForgeSignInStore(root);
-    const record = (token: string, login: string, userId: string) => ({
-      token,
-      scopes: [],
-      login,
-      userId,
-      createdAt: 1,
-    });
-    store.write("github.com", record("tok_alice", "alice", "100"));
-    store.write("github.com", record("tok_bob", "bob", "200"), "200");
-    const host = store.dirFor("github.com");
-    const holding = join(host, "accounts.swap");
-    const there = store.dirFor("github.com", "200");
-    const kept = store.dirFor("github.com", "100");
-    mkdirSync(holding, { recursive: true });
-    mkdirSync(kept, { recursive: true });
-    const aside: [string, string] = [join(there, "sign-in.json"), join(holding, "sign-in.json")];
-    const away: [string, string] = [join(host, "sign-in.json"), join(kept, "sign-in.json")];
-    const into: [string, string] = [join(holding, "sign-in.json"), join(host, "sign-in.json")];
-    // The undo put every file back, then stopped before it counted its last move: the default path
-    // holds Alice, the target of the third step, whose source in the holding folder is empty again.
-    renameSync(aside[0], aside[1]);
-    renameSync(away[0], away[1]);
-    renameSync(into[0], into[1]);
-    renameSync(into[1], into[0]);
-    renameSync(away[1], away[0]);
-    renameSync(aside[1], aside[0]);
-    writeFileSync(
-      join(host, "swap.journal"),
-      JSON.stringify({
-        steps: [aside, away, into],
-        drop: [holding],
-        cleanup: [there],
-        done: 1,
-        back: true,
-      }),
-    );
+  it("makes a swap and a default's sign-out in one pass when nothing stops", () => {
+    const { store, host } = twoAccounts("infinitary-swap-plain-");
+    store.makeDefault("github.com", "200");
+    expectSwapped(store, host);
 
-    new ForgeSignInStore(root).recoverAll();
-
-    expect(store.read("github.com")).toMatchObject({ token: "tok_alice" });
-    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
-    expect(existsSync(join(host, "swap.journal"))).toBe(false);
-  });
-
-  it("never replays a finished step, so a stop after a default's sign-out keeps its replacement", () => {
-    const root = join(scratchDir("infinitary-swap-done-"), "forges");
-    const store = new ForgeSignInStore(root);
-    const record = (token: string, login: string, userId: string) => ({
-      token,
-      scopes: [],
-      login,
-      userId,
-      createdAt: 1,
-    });
-    store.write("github.com", record("tok_alice", "alice", "100"));
-    store.write("github.com", record("tok_bob", "bob", "200"), "200");
-    const host = store.dirFor("github.com");
-    const holding = join(host, "accounts.swap");
-    const there = store.dirFor("github.com", "200");
-    const steps = [
-      [join(host, "sign-in.json"), join(holding, "sign-in.json")],
-      [join(there, "sign-in.json"), join(host, "sign-in.json")],
-    ];
-    // Both moves ran and the holding folder was dropped; the stop came before the journal went.
-    writeFileSync(
-      join(host, "swap.journal"),
-      JSON.stringify({ steps, drop: [holding], cleanup: [there], done: steps.length }),
-    );
-    renameSync(join(host, "sign-in.json"), join(host, "kept-elsewhere.json"));
-    renameSync(join(there, "sign-in.json"), join(host, "sign-in.json"));
-    rmSync(join(host, "kept-elsewhere.json"));
-
-    new ForgeSignInStore(root).recoverAll();
-
-    expect(store.read("github.com")).toMatchObject({ token: "tok_bob" });
-    expect(existsSync(join(host, "swap.journal"))).toBe(false);
-  });
-
-  it("counts each step a recovery makes, so a second stop never replays one the first finished", () => {
-    const root = join(scratchDir("infinitary-swap-recover-twice-"), "forges");
-    const store = new ForgeSignInStore(root);
-    store.write("github.com", {
-      token: "tok_alice",
-      scopes: [],
-      login: "alice",
-      userId: "100",
-      createdAt: 1,
-    });
-    store.write(
-      "github.com",
-      { token: "tok_bob", scopes: [], login: "bob", userId: "200", createdAt: 1 },
-      "200",
-    );
-    const host = store.dirFor("github.com");
-    const holding = join(host, "accounts.swap");
-    const there = store.dirFor("github.com", "200");
-    mkdirSync(holding, { recursive: true });
-    const steps = [
-      [join(host, "sign-in.json"), join(holding, "sign-in.json")],
-      [join(there, "sign-in.json"), join(host, "sign-in.json")],
-      [join(holding, "sign-in.json"), join(there, "taken.json")],
-    ];
-    writeFileSync(join(there, "taken.json"), "{}");
-    // The stop came before any move was counted; the last step finds its target taken and the recovery stops there.
-    writeFileSync(
-      join(host, "swap.journal"),
-      JSON.stringify({ steps, drop: [holding], cleanup: [], done: 0 }),
-    );
-    new ForgeSignInStore(root).recoverAll();
-    // Steps 0 and 1 ran in that recovery and its count is on disk.
-    expect(JSON.parse(readFileSync(join(host, "swap.journal"), "utf8")).done).toBe(2);
-    expect(store.read("github.com")).toMatchObject({ token: "tok_bob" });
-    expect(existsSync(join(holding, "sign-in.json"))).toBe(true);
+    const second = twoAccounts("infinitary-promote-plain-");
+    second.store.promote("github.com", "200");
+    expect(second.store.read("github.com")).toMatchObject({ token: "tok_bob" });
+    expect(second.store.accounts("github.com")).toEqual([]);
   });
 
   it("keeps a connection stamp across the same person's new sign-in, and a login is no durable pick", () => {

@@ -209,7 +209,11 @@ export function startHomeForges(options: {
   // organization answer), never while a child's environment is built.
   const publishRoutes = () => {
     for (const forgeHost of forgeSignIns.multiAccountHosts())
-      forgeSignIns.setRoutes(forgeHost, accountChoice.routes(forgeHost));
+      forgeSignIns.setRoutes(
+        forgeHost,
+        accountChoice.routes(forgeHost),
+        accountChoice.copies(forgeHost),
+      );
   };
   onAccountsChanged = () => {
     publishRoutes();
@@ -589,6 +593,8 @@ export function startHomeForges(options: {
                 return !!repo && servedBy(repo, forgeHost, account);
               }
             : undefined,
+          forgeSignIns.accountsOn(forgeHost).find((row) => row.account === account)?.id ??
+            undefined,
         );
         // A card's own open-effect sign-in and the project setups belong to the host's default.
         if (account) return;

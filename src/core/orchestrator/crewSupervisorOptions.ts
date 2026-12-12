@@ -452,6 +452,15 @@ export type CrewSupervisorOptions = {
    * in tests that open sessions with no real git, the shell carries none.
    */
   commitName?: (cwd: string, taskId: string) => Promise<CommitName>;
+  /**
+   * The account that serves a task's repository on a host signed in with several, so a start git
+   * refused holds behind that account's sign-in and no other's: `slot` is where its files are now
+   * (absent for the default), `id` the host's number for the person. Absent where the host has one.
+   */
+  forgeAccountOf?: (
+    taskId: string,
+    host: string,
+  ) => { slot: string | undefined; id: string; login: string | null } | undefined;
   workspace: WorkspaceService;
   repos: RepoRegistry;
   /** Resolve a project's contribution destination before starting code work, on either computer. */

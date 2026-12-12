@@ -116,6 +116,35 @@ describe("a start that began no crewmate", () => {
     await vi.waitFor(() => expect(tasks.get(taskId)?.status).toBe("active"));
   });
 
+  // INA-3: where a host has several accounts, git's refusal holds the task behind the account that
+  // serves its repository, with that account's card, and only that account's sign-in resumes it.
+  it("holds a start git refused behind the account serving its repository, and resumes it only for that account", async () => {
+    const account = { slot: "200", id: "200", login: "pexelo-sk" };
+    const ctx = setup(fakeCrewmate(), { forgeAccountOf: () => account });
+    const { supervisor, tasks, workspace, cards } = ctx;
+    const { taskId } = await supervisor.intake.commission({
+      title: "Queued",
+      intent: intentOf("update the project"),
+      startAfter: { at: Date.now() - 1 },
+    });
+    vi.mocked(workspace.createTaskWorktree).mockRejectedValueOnce(
+      new ForgeAuthRequiredError("could not read Username for GitHub"),
+    );
+    await supervisor.starts.dispatchQueuedTask(taskId);
+    expect(tasks.get(taskId)?.gate).toMatchObject({ ref: "forge-sign-in:github.com:200" });
+    await vi.waitFor(() =>
+      expect(cards().map((card) => card.id)).toContain(
+        forgeSignInCardId("github.com", "account-200"),
+      ),
+    );
+    expect(cards().map((card) => card.id)).not.toContain(forgeSignInCardId("github.com"));
+    // The host's default signing in again never ends this wait.
+    await supervisor.resumeForgeSignInTasks("github.com", () => false, "100");
+    expect(tasks.get(taskId)?.status).toBe("open");
+    await supervisor.resumeForgeSignInTasks("github.com", () => false, "200");
+    await vi.waitFor(() => expect(tasks.get(taskId)?.status).toBe("active"));
+  });
+
   // A review starts on a record born active (INF-3060); its sign-in refusal holds it the same way.
   it("holds a review refused for its sign-in behind that sign-in and answers that it is queued", async () => {
     const ctx = setup(fakeCrewmate());

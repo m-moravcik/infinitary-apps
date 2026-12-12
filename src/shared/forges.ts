@@ -549,6 +549,14 @@ export function notSignedInText(name: string, host: string): string {
  * The one host card for a sign-in where projects live: a singleton per host
  * on each computer, the home's own when `deviceId` is absent.
  */
+/**
+ * The gate a task waits behind for a host's sign-in: the host's alone, or the one account's, named by the
+ * host's number for the person so a change of default never moves the wait to another person.
+ */
+export function forgeSignInGate(host: string, account?: string): string {
+  return account ? `forge-sign-in:${host}:${account}` : `forge-sign-in:${host}`;
+}
+
 export function forgeSignInCardId(host: string, deviceId?: string): string {
   return ["card-forge", host, deviceId].filter((part) => part !== undefined).join("-");
 }

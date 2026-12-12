@@ -309,6 +309,18 @@ export function startHomeCrew({
         ),
       );
     },
+    // A start git refused holds behind the account that serves the task's own repository.
+    forgeAccountOf: (taskId, host) => {
+      const repo = tasks.get(taskId)?.repoId
+        ? repos.get(tasks.get(taskId)?.repoId as string)
+        : undefined;
+      const rows = forgeSignIns.accountsOn(host);
+      if (!repo?.origin || rows.length < 2) return undefined;
+      const at = forgeOf(repo.origin);
+      const slot = forgeSignIns.accountFor(host, at.owner, at.name, repo.forgeAccount ?? null);
+      const row = rows.find((entry) => entry.account === slot);
+      return row?.id ? { slot, id: row.id, login: row.login } : undefined;
+    },
     readerCheck: cardReader(decisions),
     reviewerChooser: reviewerChooser(decisions, knowledge.directions),
     prepareContribution: (taskId) => later.projectContributions().prepareTask(taskId, tasks, false),
