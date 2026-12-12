@@ -301,10 +301,10 @@ A person with two GitHub accounts often reaches one through an alias in their SS
 
 A person may keep more than one sign-in on a host (a personal GitHub account and an organization's), each its own account on this computer.
 The first account stays the host's default, in `forges/<host>/sign-in.json` as before; each other account lives in `forges/<host>/accounts/<id>/` with its own `sign-in.json` and `commit-identity.json`.
-An account's id is its lower-case login (`isAccountId`), which names its folder and never a path.
+An account's id is the number the host gave its user (`userId`, from `GET /user`), else its lower-case login (`accountIdOf`); the id names its folder at creation and a saved pick, so a renamed login keeps both, and an account never doubles when its login changes.
 `ForgeSignInStore` (`signInStore.ts`) is the only writer.
-A sign-in whose login is already kept renews that account; a new login added with `add` becomes another account; without `add` it replaces the default.
-Making an account the default swaps two folders under a journal that puts every file back if a step fails; signing out the default promotes the oldest account that can be read, replacing the default's files only once that account is in place.
+A sign-in for a person already kept (`sameAccount`: the same number, else the same login) renews that account, and signing in again on an account refuses a different person; a new login added with `add` becomes another account; without `add` it replaces the default.
+Making an account the default swaps two folders under a journal (`swap.journal`) that puts every file back if a live step fails and that is rolled forward at start when a stop interrupted it; signing out the default promotes the oldest account that can be read, replacing the default's files only once that account is in place.
 An account asked of GitHub CLI by name keeps its login as `cliUser`, so it is asked for that user's token wherever its file ends up, a promoted default included.
 
 - **Which account serves a repository** (`chooseAccount`, `createAccountChoice`): the repository's own pick (`repos.forge_account`, set in Settings -> Projects or by `app_change`'s `forgeAccount`), else the account whose login is the repository's owner, else the one account that belongs to the owning organization, else the host's default.
@@ -312,14 +312,16 @@ An account asked of GitHub CLI by name keeps its login as `cliUser`, so it is as
   A chooser's answer of "no account" means the default and is never reselected.
   The repository's own pick rides its `ForgeLocation` (`account`), so the forge, its token and a refusal of it name one account; `Forge.actor` names it for a held write.
 - **A held write** records its `actor` and is sent only as that account; a changed account refuses it.
-- **Health and renewal** run per account; another account's health never raises the host's card or wakes work held on the default.
+- **Health and renewal** run per account, each with its own card; another account's health never raises the host's card or wakes work held on the default, and a renewal resumes only the work its repositories served.
 - **Git** (`resources/git-askpass`): a host with two or more accounts also sets `credential.https://<host>.useHttpPath=true` (`GitSignInEnv.pathHosts`), so the helper learns the repository path and answers with a pick in the host's `routes` file (`owner/name<TAB>account`, `.` for the default), else the account named like the owner, else the default.
   The routes file is written when a repository is added, removed or given an account, when an account signs in or out and when an organization answer changes (`publishRoutes`), never while a child's environment is built.
   A host with one account sets nothing new.
   This is Git over HTTPS; an SSH address keeps the person's own keys.
 - **Settings**: Integrations lists the extra accounts under the host's row with their health, Make default, Sign out and a commit name; Projects shows "{host} account" only when the host has two or more accounts.
   `inf:forges:account` carries the add, default, sign-out and commit-name orders; an older view never reads an account row (`forge-accounts` contract change).
-- **Not yet**: a computer that runs work keeps one account per host; the host stays one integration connection with its other accounts under it; Add Project lists with the default account.
+- **Integrations and discovery**: the default account keeps the connection `github` and its grants; each other account is its own connection (`GitHub (login)`, an id from the kind, the account's id and a hash), so a grant never passes to another account and a replacement account never inherits one.
+  Add Project, `locate_project` and the open-changes list read every account of the host, name the account beside each project and list a project once; the first mate's facts name the account that serves a repository.
+- **Not yet**: a computer that runs work keeps one account per host.
 
 ## GitHub CLI's sign-in
 

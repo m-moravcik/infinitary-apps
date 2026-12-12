@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "034efd53ff30f53a"
+    "f0223916e32412b9"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -73,9 +73,9 @@ Wenn Konten auf ausgewählte Projekte beschränkt sind, listet **Projekt hinzuf�
 Um ein Projekt zu klonen und seine Änderungen anzubieten, nutzt Infinitary deine Anmeldung bei GitHub, GitLab oder Bitbucket.
 
 Wenn du mehrere GitHub-Konten nutzt, etwa ein privates und eines für eine Organisation, füge das zweite unter **Einstellungen → Integrationen** mit **Weiteres Konto hinzufügen** hinzu, mit einem Code oder über GitHub CLI.
-Jedes Projekt nutzt das Konto, dessen Anmeldename das Repository gehört, oder das eine Konto, das zu seiner Organisation gehört, sonst dein Standardkonto.
-Sind zwei oder mehr Konten angemeldet, zeigen die Einstellungen eines Projekts eine Kontoauswahl, in der du ein Konto an das Projekt binden kannst.
-Git, Pull Requests und der Commit-Name dieses Projekts nutzen dann dieses Konto.
+Jedes Projekt nutzt das Konto, dessen Anmeldename das Repository gehört, oder das eine Konto, das zu seiner Organisation gehört, sonst dein aktuelles Standardkonto.
+Sind zwei oder mehr Konten angemeldet, zeigen die Einstellungen eines Projekts eine Kontoauswahl, in der du stattdessen ein Konto für das Projekt wählen kannst; die Wahl bleibt bei ihrem Konto, auch wenn sich dessen Anmeldename ändert.
+Pull Requests, Prüfungen, Merges, Git und der Commit-Name dieses Projekts nutzen dann dieses Konto.
 Das gilt für Git über HTTPS; ein Repository mit SSH-Adresse nutzt weiter die SSH-Schlüssel, die du schon hast.
 Unter **Einstellungen → Integrationen** kannst du ein anderes Konto zum Standard machen, ein Konto abmelden oder ihm eine eigene **Commit-Identität** geben.
 

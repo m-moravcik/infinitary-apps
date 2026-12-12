@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "034efd53ff30f53a"
+    "f0223916e32412b9"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -73,9 +73,9 @@ Si hay cuentas limitadas a proyectos seleccionados, **Añadir proyecto** las mue
 Para clonar un proyecto y ofrecer sus cambios, Infinitary usa tu inicio de sesión de GitHub, GitLab o Bitbucket.
 
 Si trabajas con más de una cuenta de GitHub, por ejemplo una personal y otra de una organización, añade la segunda en **Ajustes → Integraciones** con **Añadir otra cuenta**, con un código o mediante GitHub CLI.
-Cada proyecto usa la cuenta cuyo nombre de usuario es el propietario de su repositorio, o la única cuenta que pertenece a su organización, y si no, tu cuenta predeterminada.
-Cuando hay dos o más cuentas con la sesión iniciada, los ajustes de un proyecto muestran una opción de cuenta, donde puedes fijar una cuenta para ese proyecto.
-Git, las pull requests y el nombre de los commits de ese proyecto usan entonces esa cuenta.
+Cada proyecto usa la cuenta cuyo nombre de usuario es el propietario de su repositorio, o la única cuenta que pertenece a su organización, y si no, tu cuenta predeterminada actual.
+Cuando hay dos o más cuentas con la sesión iniciada, los ajustes de un proyecto muestran una opción de cuenta, donde puedes elegir otra cuenta para ese proyecto; la elección sigue a su cuenta aunque cambie su nombre de usuario.
+Las pull requests, las comprobaciones, las fusiones, Git y el nombre de los commits de ese proyecto usan entonces esa cuenta.
 Esto vale para Git por HTTPS; un repositorio cuya dirección usa SSH sigue con las claves SSH que ya tienes.
 En **Ajustes → Integraciones** puedes hacer predeterminada otra cuenta, cerrar la sesión de una o darle su propia **identidad de los commits**.
 

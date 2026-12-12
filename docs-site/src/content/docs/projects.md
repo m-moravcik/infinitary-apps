@@ -63,9 +63,9 @@ On a Bitbucket project your crew can also read the project's pipelines and a ste
 Your sign-in stays on this computer.
 
 If you work with more than one GitHub account, such as a personal one and one for an organization, add the second in **Settings → Integrations** with **Add another account**, with a code or through GitHub CLI.
-Each project uses the account whose login owns its repository, or the one account that belongs to its organization, and otherwise your default account.
-When two or more accounts are signed in, a project's settings show an account choice, where you can pin one account to that project.
-Git, pull requests and the commit name for that project then use that account.
+Each project uses the account whose login owns its repository, or the one account that belongs to its organization, and otherwise your current default account.
+When two or more accounts are signed in, a project's settings show an account choice, where you can pick one account for that project instead; a pick stays with its account even if the account's login changes.
+Pull requests, checks, merges, Git and the commit name for that project then use that account.
 This applies to Git over HTTPS; a repository whose address uses SSH keeps using the SSH keys you already have.
 In **Settings → Integrations** you can make another account the default, sign one out, or give it its own commit name.
 

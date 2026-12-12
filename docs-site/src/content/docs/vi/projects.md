@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "034efd53ff30f53a"
+    "f0223916e32412b9"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -73,9 +73,9 @@ Nếu có tài khoản nào bị giới hạn cho các dự án đã chọn, **T
 Để clone một dự án và đề xuất các thay đổi của nó, Infinitary dùng tài khoản đăng nhập GitHub, GitLab hoặc Bitbucket của bạn.
 
 Nếu bạn dùng nhiều hơn một tài khoản GitHub, chẳng hạn một tài khoản cá nhân và một của tổ chức, hãy thêm tài khoản thứ hai trong **Cài đặt → Tích hợp** bằng **Thêm tài khoản khác**, bằng mã hoặc qua GitHub CLI.
-Mỗi dự án dùng tài khoản có tên đăng nhập là chủ sở hữu kho mã của dự án, hoặc tài khoản duy nhất thuộc tổ chức của kho, và nếu không có thì dùng tài khoản mặc định của bạn.
-Khi có từ hai tài khoản trở lên đã đăng nhập, phần cài đặt của dự án hiện lựa chọn tài khoản, nơi bạn có thể ghim một tài khoản cho dự án đó.
-Khi đó Git, pull request và tên commit của dự án dùng tài khoản này.
+Mỗi dự án dùng tài khoản có tên đăng nhập là chủ sở hữu kho mã của dự án, hoặc tài khoản duy nhất thuộc tổ chức của kho, và nếu không có thì dùng tài khoản mặc định hiện tại của bạn.
+Khi có từ hai tài khoản trở lên đã đăng nhập, phần cài đặt của dự án hiện lựa chọn tài khoản, nơi bạn có thể chọn một tài khoản khác cho dự án đó; lựa chọn vẫn gắn với tài khoản dù tên đăng nhập của nó đổi.
+Khi đó pull request, kiểm tra, merge, Git và tên commit của dự án dùng tài khoản này.
 Điều này áp dụng cho Git qua HTTPS; kho mã có địa chỉ SSH vẫn dùng các khóa SSH bạn đã có.
 Trong **Cài đặt → Tích hợp**, bạn có thể đặt một tài khoản khác làm mặc định, đăng xuất một tài khoản hoặc cho tài khoản đó **danh tính commit** riêng.
 

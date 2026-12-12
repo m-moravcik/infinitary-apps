@@ -81,6 +81,8 @@ export async function startGitHubStub(
   options: {
     /** The host the stand-in is: github.com, or a GitHub Enterprise host's name. */
     host?: string;
+    /** Who each key is, for a host with several accounts; any other key is the stand-in's own login. */
+    accounts?: Record<string, { login: string; id: number }>;
   } = {},
 ): Promise<GitHubStub> {
   const webHost = options.host ?? "github.com";
@@ -392,7 +394,7 @@ export async function startGitHubStub(
           return;
         }
         if (method === "GET" && path === "/user") {
-          send(200, { login: STUB_LOGIN });
+          send(200, options.accounts?.[auth.slice("Bearer ".length)] ?? { login: STUB_LOGIN });
           return;
         }
         if (method === "GET" && path === "/user/repos") {
