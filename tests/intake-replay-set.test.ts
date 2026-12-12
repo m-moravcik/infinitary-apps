@@ -611,9 +611,8 @@ describe("outside intake replay seats' tools", () => {
       );
       const host = servedInArm(arm, "builder", prepared);
       try {
-        expect(host.spec.tools.some(({ name }) => name === SHELL_STAND_IN)).toBe(
-          arm === "commands",
-        );
+        // INF-12217's card: the tools arm gets the same stand-in shell the commands arm has.
+        expect(host.spec.tools.some(({ name }) => name === SHELL_STAND_IN)).toBe(true);
         expect(host.prompt).toContain("read_file reads your working copy's files on main");
         expect(host.prompt).not.toContain("no file reads");
         const every = (await call(host, "read_file", { path: "." })).split("\n");

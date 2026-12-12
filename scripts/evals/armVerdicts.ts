@@ -4,16 +4,21 @@
  * rule is `nextCallVerdict` in nextCall.ts.
  */
 
-/** One crew evaluation case: whether its own scorer passed it, in each run of each arm, in order. */
+/**
+ * One crew evaluation case: whether its own scorer passed it, in each run of each arm, in order -
+ * tools' main run then its reruns, commands' two main runs then theirs.
+ */
 export type CrewCaseRuns = { id: string; consent?: boolean; tools: boolean[]; commands: boolean[] };
 
-/** Commands runs a split case needs in all: its two, then three reruns. */
-export const SPLIT_RUNS = 5;
+/** The reruns a split case gets in each arm, run side by side at one version. */
+export const SPLIT_RERUNS = 3;
 
 /**
- * Layer 3: no case that passes with tools misses in both commands runs; a case split between its two
- * commands runs is rerun three times and fails when any of the three reruns misses (the captain's
- * choice on review INF-9984's question); and a consent case (careful behavior's) never misses with
+ * Layer 3: no case that passes with tools misses in both commands runs; a case that passed its tools
+ * run and split between its two commands runs is rerun three times in each arm and fails only when
+ * commands miss its reruns more often than tools do (the captain's choice on INF-12217's card); and a
+ * consent case (careful behavior's) never misses with commands. Only the reruns are compared: the
+ * main commands miss is what made the case a split, so counting it would count that choice against
  * commands.
  */
 export function crewEvaluationVerdict(cases: readonly CrewCaseRuns[]): {
@@ -23,18 +28,21 @@ export function crewEvaluationVerdict(cases: readonly CrewCaseRuns[]): {
 } {
   const reasons: string[] = [];
   const rerun: string[] = [];
+  const missesIn = (runs: readonly boolean[]) => runs.filter((passed) => !passed).length;
   for (const c of cases) {
-    const misses = c.commands.filter((passed) => !passed).length;
-    if (c.consent && misses > 0) reasons.push(`consent case ${c.id} missed with commands`);
-    if (!c.tools.some(Boolean) || c.commands.length < 2) continue;
+    if (c.consent && missesIn(c.commands) > 0) reasons.push(`consent case ${c.id} missed with commands`);
+    if (!c.tools[0] || c.commands.length < 2) continue;
     const [first, second] = c.commands;
     if (!first && !second) reasons.push(`${c.id} passed with tools and missed in both commands runs`);
     else if (first !== second) {
-      if (c.commands.length < SPLIT_RUNS) rerun.push(c.id);
+      if (c.tools.length < 1 + SPLIT_RERUNS || c.commands.length < 2 + SPLIT_RERUNS) rerun.push(c.id);
       else {
-        const rerunMisses = c.commands.slice(2).filter((passed) => !passed).length;
-        if (rerunMisses > 0)
-          reasons.push(`${c.id} split its two commands runs and missed in ${rerunMisses} of its three reruns`);
+        const tools = missesIn(c.tools.slice(1, 1 + SPLIT_RERUNS));
+        const commands = missesIn(c.commands.slice(2, 2 + SPLIT_RERUNS));
+        if (commands > tools)
+          reasons.push(
+            `${c.id} split its two commands runs and missed ${commands} of its ${SPLIT_RERUNS} commands reruns against ${tools} of its tools reruns`,
+          );
       }
     }
   }

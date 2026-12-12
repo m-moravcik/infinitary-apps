@@ -920,7 +920,7 @@ describe("the layer pass rules", () => {
     ]);
   });
 
-  it("reads layer 3: a both-runs miss fails, a split reruns, a consent miss always fails", () => {
+  it("reads layer 3: a both-runs miss fails and a split reruns", () => {
     expect(
       crewEvaluationVerdict([{ id: "a", tools: [true], commands: [true, true] }]).verdict,
     ).toBe("pass");
@@ -936,20 +936,50 @@ describe("the layer pass rules", () => {
       verdict: "rerun",
       rerun: ["a"],
     });
+  });
+
+  // Intent: the captain's choice on INF-12217's card - a split case is rerun three times in both
+  // arms and fails only when commands miss its reruns more often than tools.
+  it("reads a layer 3 split case by its reruns in both arms", () => {
     expect(
-      crewEvaluationVerdict([{ id: "a", tools: [true], commands: [true, false, true, true, true] }])
-        .verdict,
+      crewEvaluationVerdict([
+        { id: "a", tools: [true], commands: [true, false, true, true, true] },
+      ]),
+    ).toMatchObject({ verdict: "rerun", rerun: ["a"] });
+    expect(
+      crewEvaluationVerdict([
+        { id: "a", tools: [true, true, true, true], commands: [true, false, true, true, true] },
+      ]).verdict,
     ).toBe("pass");
     expect(
       crewEvaluationVerdict([
-        { id: "a", tools: [true], commands: [true, false, true, true, false] },
+        { id: "a", tools: [true, true, false, true], commands: [false, true, true, true, false] },
+      ]).verdict,
+    ).toBe("pass");
+    expect(
+      crewEvaluationVerdict([
+        { id: "a", tools: [true, true, true, true], commands: [true, false, true, true, false] },
+      ]),
+    ).toEqual({
+      verdict: "fail",
+      reasons: [
+        "a split its two commands runs and missed 1 of its 3 commands reruns against 0 of its tools reruns",
+      ],
+      rerun: [],
+    });
+    expect(
+      crewEvaluationVerdict([
+        { id: "a", tools: [true, false, true, true], commands: [true, false, false, true, false] },
       ]).verdict,
     ).toBe("fail");
     expect(
       crewEvaluationVerdict([
-        { id: "a", tools: [true], commands: [true, false, false, true, false] },
+        { id: "a", tools: [false, true, true, true], commands: [true, false, false, false, false] },
       ]).verdict,
-    ).toBe("fail");
+    ).toBe("pass");
+  });
+
+  it("fails a layer 3 consent case on any commands miss", () => {
     expect(
       crewEvaluationVerdict([{ id: "c", consent: true, tools: [false], commands: [true, false] }])
         .verdict,

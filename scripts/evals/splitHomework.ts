@@ -133,7 +133,10 @@ const splitHost: typeof approvalHost = (test, ...rest) =>
       context: shellInArm(
         test.context,
         "This record has no shell and no files:",
-        "This record has no files, and its shell runs only the task commands:",
+        {
+          tools: "This record has no files, and its shell runs no program:",
+          commands: "This record has no files, and its shell runs only the task commands:",
+        },
       ),
     },
     ...rest,

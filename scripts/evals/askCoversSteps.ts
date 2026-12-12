@@ -151,7 +151,10 @@ export const askCoversStepsHost: typeof approvalHost = async (bare, dir, model, 
           context: shellInArm(
             bare.context,
             "this record has no shell.",
-            "this record's shell runs only the task commands.",
+            {
+              tools: "this record's shell runs no program.",
+              commands: "this record's shell runs only the task commands.",
+            },
           ),
         }
       : bare;

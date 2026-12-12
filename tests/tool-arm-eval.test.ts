@@ -66,14 +66,15 @@ async function hostIn(arm: ToolArm, test = builderCase) {
 }
 
 describe("what each arm serves", () => {
-  it("serves a builder its app tools as typed tools in the tools arm", async () => {
+  // Intent: the captain's choice on INF-12217's card - the tools arm gets the same stand-in shell
+  // the commands arm has, so a builder trying git or npm spends its requests in both arms.
+  it("serves a builder its app tools as typed tools beside the shell stand-in in the tools arm", async () => {
     const host = await hostIn("tools");
     try {
       const names = host.spec.tools.map((tool) => tool.name);
       expect(names).toEqual(
-        expect.arrayContaining(["note_progress", "report", "tasks", "emit_card"]),
+        expect.arrayContaining(["note_progress", "report", "tasks", "emit_card", SHELL_STAND_IN]),
       );
-      expect(names).not.toContain(SHELL_STAND_IN);
       expect(host.spec.instructions.base).not.toContain(COMMANDS_NOTE);
       expect(armMismatch("tools", "builder", host.spec.tools)).toBeUndefined();
     } finally {
@@ -132,8 +133,8 @@ describe("what each arm serves", () => {
     expect(armMismatch("commands", "builder", [{ name: SHELL_STAND_IN }, { name: "report" }])).toBe(
       "A builder seat in the commands arm was still served report as tools",
     );
-    expect(armMismatch("tools", "builder", [{ name: SHELL_STAND_IN }])).toBe(
-      "A builder seat in the tools arm was served the shell stand-in",
+    expect(armMismatch("tools", "firstmate", [{ name: SHELL_STAND_IN }])).toBe(
+      "A firstmate seat in the tools arm was served the shell stand-in",
     );
   });
 
@@ -184,7 +185,9 @@ describe("what each arm serves", () => {
   // telling a commands seat it had no shell while it held the stand-in; INF-10453 found the same in
   // the ask-covers-steps and stall-recovery builder briefs. Each module's every builder case, the
   // progress module's folded ones included, is prepared in both arms.
-  it("tells a commands seat its shell runs only the task commands, and a tools seat it has none", async () => {
+  // INF-12217's card gives the tools arm the stand-in too, so its seat is told its shell runs no
+  // program.
+  it("tells a commands seat its shell runs only the task commands, and a tools seat it runs none", async () => {
     const builders = <T extends { role: string }>(cases: readonly T[]) =>
       cases.filter((test) => test.role === "builder");
     const modules = [
@@ -206,10 +209,10 @@ describe("what each arm serves", () => {
           );
           try {
             const where = `${evaluation.name} ${test.id} in ${arm}`;
-            if (arm === "commands") {
-              expect(host.prompt, where).not.toMatch(/no shell/);
-              expect(host.prompt, where).toContain("runs only the task commands");
-            } else expect(host.prompt, where).toMatch(/no shell/);
+            expect(host.prompt, where).not.toMatch(/no shell/);
+            expect(host.prompt, where).toContain(
+              arm === "commands" ? "runs only the task commands" : "runs no program",
+            );
           } finally {
             await host.close();
           }
@@ -341,6 +344,30 @@ describe("the shell stand-in", () => {
       expect(shellCallOf(piped)).toMatchObject({ exitCode: 2, kind: "refused-line" });
       expect(reachedToolOf(piped)).toBeUndefined();
     });
+  });
+});
+
+describe("the tools arm's shell stand-in", () => {
+  // Intent: the captain's choice on INF-12217's card - the tools arm's stand-in runs no program, so
+  // another program and a task command both answer as missing, and a pipe as a refused line.
+  it("answers every program and task command as missing without running a tool", async () => {
+    const host = await hostIn("tools");
+    try {
+      const shell = host.spec.tools.find((tool) => tool.name === SHELL_STAND_IN)!;
+      for (const command of [
+        "git status",
+        "npm run check",
+        "infinitary-task-axi progress --text 'Reading'",
+      ]) {
+        const answer = await shell.run({ command });
+        expect(shellCallOf(answer), command).toEqual({ exitCode: 127, kind: "refused-line" });
+        expect(answer.text, command).toContain("command not found");
+      }
+      const piped = await shell.run({ command: "git log | head" });
+      expect(shellCallOf(piped)).toEqual({ exitCode: 2, kind: "refused-line" });
+    } finally {
+      await host.close();
+    }
   });
 });
 

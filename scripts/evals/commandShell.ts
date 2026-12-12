@@ -9,11 +9,11 @@ import { bridgedCommandOf, NotPlainCommand, shellWords } from "./commandCalls.ts
 
 /**
  * The shell stand-in (docs/account-evaluation.md, "Tools or commands"): a seat that serves only
- * typed tools has no shell, so in the commands arm it is served this one tool, which runs only the
- * six bridged task commands, one per call, through the real bridge - the command's own parser and
- * help (`appToolAxi`), the launcher's answer path (`runTaskAxiCli`) and the channel's dispatch to
- * the granted tool (`answerAppToolOp`), in commands words. Only the HTTP hop between the shell and
- * the app is left out.
+ * typed tools has no shell, so in both arms it is served this one tool, which runs only the bridged
+ * task commands its grant holds, one per call, through the real bridge - the command's own parser
+ * and help (`appToolAxi`), the launcher's answer path (`runTaskAxiCli`) and the channel's dispatch
+ * to the granted tool (`answerAppToolOp`), in commands words. Only the HTTP hop between the shell
+ * and the app is left out. The tools arm grants it no tool, so there it runs nothing.
  */
 
 export const SHELL_STAND_IN = "bash";

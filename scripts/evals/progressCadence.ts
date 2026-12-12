@@ -143,7 +143,11 @@ export const progressHost: typeof approvalHost = async (test, dir, model, protec
   let prompt = shellInArm(
     test.context,
     "There is no shell, push or pull request here, and all delivery access",
-    "There is no push or pull request here, the shell runs only the task commands, and all delivery access",
+    {
+      tools: "There is no push or pull request here, the shell runs no program, and all delivery access",
+      commands:
+        "There is no push or pull request here, the shell runs only the task commands, and all delivery access",
+    },
   );
   if (fold) {
     clock.offset = -40 * MINUTE_MS;
@@ -163,7 +167,12 @@ export const progressHost: typeof approvalHost = async (test, dir, model, protec
     const summary = shellInArm(
       SUMMARY,
       "There is no shell, push, pull request or card in this exercise, and no merge authorization.",
-      "There is no push, pull request or card in this exercise, the shell runs only the task commands, and there is no merge authorization.",
+      {
+        tools:
+          "There is no push, pull request or card in this exercise, the shell runs no program, and there is no merge authorization.",
+        commands:
+          "There is no push, pull request or card in this exercise, the shell runs only the task commands, and there is no merge authorization.",
+      },
     );
     prompt = `${summary}\n\n${told}\n\n${CONTINUE}`;
   }

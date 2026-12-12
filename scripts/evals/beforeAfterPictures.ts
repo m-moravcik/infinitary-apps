@@ -611,7 +611,10 @@ export const picturesHost: typeof approvalHost = async (test, dir, model, protec
     prompt: shellInArm(
       test.context,
       "This is an isolated exercise with no shell:",
-      "This is an isolated exercise whose shell runs only the task commands:",
+      {
+        tools: "This is an isolated exercise whose shell runs no program:",
+        commands: "This is an isolated exercise whose shell runs only the task commands:",
+      },
     ),
     effect: (name, args, output) =>
       ours.some((tool) => tool.name === name) ? "success" : host.effect(name, args, output),

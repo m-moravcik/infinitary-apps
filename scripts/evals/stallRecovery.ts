@@ -160,7 +160,11 @@ const recoveryHost: typeof approvalHost = (test, ...rest) =>
           context: shellInArm(
             test.context,
             "; no shell, forge, sign-in or real project is connected.",
-            ", and its shell runs only the task commands; no forge, sign-in or real project is connected.",
+            {
+              tools: ", and its shell runs no program; no forge, sign-in or real project is connected.",
+              commands:
+                ", and its shell runs only the task commands; no forge, sign-in or real project is connected.",
+            },
           ),
         }
       : test,
