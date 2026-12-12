@@ -25,6 +25,7 @@ import {
   cardReply,
   closeEndedCard,
   endedLine,
+  expectCardSeen,
   expectEndedCard,
   shownCard,
   shownEntry,
@@ -50,6 +51,10 @@ async function askAndShow(launched: LaunchedApp, title: string) {
     (entry) => entry.title === SIGN_OFF_CARD_TITLE,
   );
   if (!card?.taskId) throw new Error("the answering card never reached the stack");
+  // The card stays up, ended, only for a captain who had seen it; on a slow
+  // Mac the crewmate's sign-off can land before the window records the
+  // sighting.
+  await expectCardSeen(page, SIGN_OFF_CARD_TITLE);
   const taskId = card.taskId;
   const detail = (): Promise<TaskDetail> =>
     page.evaluate((id) => window.infinitary.tasks.detail(id), taskId);
@@ -128,6 +133,7 @@ test("a decision the captain's reply settled loses its choices, stays ended with
       shownCard(page, SETTLED_CARD_TITLE).getByRole("button", { name: label, exact: true });
     for (const label of [...SETTLED_CHOICES, DECLINE_LABEL])
       await expect(choice(label)).toBeVisible();
+    await expectCardSeen(page, SETTLED_CARD_TITLE);
 
     const box = cardReply(page).field;
     await box.click();
