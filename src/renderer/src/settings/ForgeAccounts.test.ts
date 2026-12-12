@@ -25,7 +25,7 @@ it("orders a GitHub CLI repair for the row's person by number", () => {
     user: "alice",
     account: "#100",
   });
-  expect(cliRepairOrder("github.com", { account: "legacy" })).toEqual({
+  expect(cliRepairOrder("github.com", { login: null, account: "legacy" })).toEqual({
     kind: "add-cli",
     host: "github.com",
     account: "legacy",
