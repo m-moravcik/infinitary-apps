@@ -114,6 +114,8 @@ export function startHomeForges(options: {
   let onForgeHealth: (change: ForgeHealthChange) => void = () => {};
   let onForgeRenewed: (forgeHost: string) => void = () => {};
   let integrationsChanged: () => void = () => {};
+  // A sign-in, sign-out or default change: the routes follow and the memberships are asked again.
+  let onAccountsChanged: () => void = () => {};
   const projectsOnForge = (forgeHost: string) =>
     repos.list().filter((repo) => repo.host?.name === forgeHost).length;
   const forgeSignIns = new ForgeSignIns({
@@ -134,6 +136,7 @@ export function startHomeForges(options: {
     push: (view) => {
       options.push(view);
       integrationsChanged();
+      onAccountsChanged();
     },
     onHealthChange: (change) => onForgeHealth(change),
     onRenewed: (forgeHost) => onForgeRenewed(forgeHost),
@@ -154,18 +157,40 @@ export function startHomeForges(options: {
         return [];
       const token = await forgeSignIns.token(forgeHost, account);
       if (!token) return [];
-      const answer = await githubReads(
-        `${githubApiBaseFor(forgeHost, forgeEndpoints)}/user/orgs?per_page=100`,
-        // i18n-exempt: an HTTP header
-        { headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" } },
-      );
-      if (!answer.ok) throw new Error(`organizations: ${answer.status}`);
-      const orgs = (await answer.json()) as { login?: unknown }[];
-      return orgs.flatMap((org) => (typeof org.login === "string" ? [org.login] : []));
+      // Every page: an incomplete list would name a membership the account lacks.
+      const logins: string[] = [];
+      for (let page = 1; ; page++) {
+        const answer = await githubReads(
+          `${githubApiBaseFor(forgeHost, forgeEndpoints)}/user/orgs?per_page=100&page=${page}`,
+          // i18n-exempt: an HTTP header
+          { headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" } },
+        );
+        if (!answer.ok) throw new Error(`organizations: ${answer.status}`);
+        const orgs = (await answer.json()) as { login?: unknown }[];
+        logins.push(...orgs.flatMap((org) => (typeof org.login === "string" ? [org.login] : [])));
+        if (orgs.length < 100) return logins;
+        if (page >= 20) throw new Error("organizations: too many pages");
+      }
     },
-    changed: () => integrationsChanged(),
+    changed: () => {
+      publishRoutes();
+      integrationsChanged();
+    },
   });
   forgeSignIns.setAccountChoice(accountChoice.accountFor);
+  // The routes file the git helper answers by, made from the repositories as
+  // they are now; written on the events that change one (a repository added,
+  // removed or given an account, an account signed in or out, an
+  // organization answer), never while a child's environment is built.
+  const publishRoutes = () => {
+    for (const forgeHost of forgeSignIns.multiAccountHosts())
+      forgeSignIns.setRoutes(forgeHost, accountChoice.routes(forgeHost));
+  };
+  onAccountsChanged = () => {
+    publishRoutes();
+    void accountChoice.refresh().then(publishRoutes);
+  };
+  repos.onRepos(() => onAccountsChanged());
   /**
    * The account that signs one forge's requests. The repository's own pick
    * rides its location, so the repository the registry holds is the one asked
@@ -363,15 +388,10 @@ export function startHomeForges(options: {
       : join(host.app.appDir, "resources", "git-askpass"),
     signInDir: paths.forgesDir,
     hosts: () => forgeSignIns.gitHosts(),
-    // Read at each spawn: the routes the helper answers by are made here, from
-    // the repositories as they are now, before git asks for one of them.
-    pathHosts: () => {
-      const hosts = forgeSignIns.multiAccountHosts();
-      for (const forgeHost of hosts)
-        forgeSignIns.setRoutes(forgeHost, accountChoice.routes(forgeHost));
-      void accountChoice.refresh();
-      return hosts;
-    },
+    // Only the hosts with several accounts are read here: building a child's
+    // environment writes no file and asks no host (`publishRoutes` does, on
+    // the events that change a route).
+    pathHosts: () => forgeSignIns.multiAccountHosts(),
   });
   return {
     signIns: forgeSignIns,
@@ -468,6 +488,7 @@ export function startHomeForges(options: {
       // health log dates this start and the sign-in on file.
       forgeSignIns.recordApp("start");
       void forgeSignIns.checkHealth();
+      publishRoutes();
       void accountChoice.refresh();
     },
   };

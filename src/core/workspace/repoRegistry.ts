@@ -366,6 +366,7 @@ export class RepoRegistry {
   private readonly costLimits: CostLimitStore;
   /** Who hears a project's Runs on change (`onRunsOn`). */
   private readonly runsOnListeners = new Set<(repo: RepoView) => void>();
+  private readonly reposListeners = new Set<() => void>();
   private readonly addressListeners = new Set<(former: RepoView, origin: string | null) => void>();
   /** Who hears a project's line of approved changes or its open batch change (`onBatch`). */
   private readonly batchListeners = new Set<(repo: RepoView) => void>();
@@ -653,9 +654,26 @@ export class RepoRegistry {
   async setup(spec: RepoSetupSpec): Promise<RepoSetupResult> {
     mkdirSync(this.fleetRoot, { recursive: true });
     const into = { key: spec.key, project: spec.project };
-    if (spec.kind === "clone") return this.clone(spec.origin, spec.name, into);
-    if (spec.kind === "init") return this.init(spec.name, into);
-    return this.adopt(spec.path, spec.name, into);
+    const done =
+      spec.kind === "clone"
+        ? await this.clone(spec.origin, spec.name, into)
+        : spec.kind === "init"
+          ? await this.init(spec.name, into)
+          : await this.adopt(spec.path, spec.name, into);
+    this.reposChanged();
+    return done;
+  }
+
+  /** Hears that the set of repositories or a repository's account pick changed, after it is written. */
+  onRepos(listener: () => void): void {
+    this.reposListeners.add(listener);
+  }
+
+  private reposChanged(): void {
+    // After the write's transaction, never inside it.
+    queueMicrotask(() => {
+      for (const listener of this.reposListeners) listener();
+    });
   }
 
   /**
@@ -953,6 +971,7 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET forge_account = ? WHERE id = ?")
             .run(changes.forgeAccount, id);
+        if (changes.forgeAccount !== undefined) this.reposChanged();
         // As for scope and rigor: the app's saved branch stays beneath the file's.
         if (changes.workingBranch !== undefined && !fileManages(repo, "workingBranch"))
           this.db
@@ -1285,6 +1304,7 @@ export class RepoRegistry {
       if (left.length === 1 && left[0]) this.projects.renameForRepo(left[0].id, left[0].name);
     });
     drop();
+    this.reposChanged();
   }
 
   /**

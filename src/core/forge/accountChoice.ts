@@ -40,16 +40,27 @@ export function createAccountChoice(options: {
   changed?: () => void;
   now?: () => number;
 }): AccountChoice {
+  // Keyed by host, account and the login the host verified for it, so an
+  // account that now holds another sign-in never inherits the earlier answer.
   const kept = new Map<string, { logins: readonly string[]; at: number }>();
+  let running: Promise<void> | undefined;
   const now = () => options.now?.() ?? Date.now();
-  const key = (host: string, account: string | undefined) => `${host}#${account ?? ""}`;
+  const key = (host: string, account: string | undefined, login: string | null) =>
+    `${host}#${account ?? ""}#${login?.toLowerCase() ?? ""}`;
 
+  /**
+   * Organization membership counts only as a whole: every account of the
+   * host has a complete answer no older than `ORGANIZATIONS_KEPT_MS`. With
+   * any missing or stale, no account is chosen by organization and the host's
+   * default serves.
+   */
   const organizationsOf = (host: string): ReadonlyMap<string, readonly string[]> => {
     const map = new Map<string, readonly string[]>();
     for (const { account, login } of options.signIns.accountsOn(host)) {
       const id = account ?? login?.toLowerCase();
-      const read = kept.get(key(host, account));
-      if (id && read) map.set(id, read.logins);
+      const read = kept.get(key(host, account, login));
+      if (!id || !read || now() - read.at >= ORGANIZATIONS_KEPT_MS) return new Map();
+      map.set(id, read.logins);
     }
     return map;
   };
@@ -83,29 +94,37 @@ export function createAccountChoice(options: {
       if (accounts.length < 2) return undefined;
       return chooseAccount(accounts, at.owner, repo.forgeAccount ?? null, organizationsOf(host));
     },
-    refresh: async (only) => {
-      const hosts = only
-        ? [only]
-        : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
-      let changed = false;
-      for (const host of hosts) {
-        const accounts = options.signIns.accountsOn(host);
-        if (accounts.length < 2) continue;
-        for (const { account } of accounts) {
-          const earlier = kept.get(key(host, account));
-          if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS) continue;
-          try {
-            const logins = (await options.organizations(host, account)).map((login) =>
-              login.toLowerCase(),
-            );
-            kept.set(key(host, account), { logins, at: now() });
-            if (JSON.stringify(logins) !== JSON.stringify(earlier?.logins)) changed = true;
-          } catch {
-            // A host that cannot say leaves the earlier answer, else none: the default serves.
+    refresh: (only) => {
+      // One read at a time: callers that ask while one runs share it.
+      running ??= (async () => {
+        const hosts = only
+          ? [only]
+          : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
+        let changed = false;
+        for (const host of hosts) {
+          const accounts = options.signIns.accountsOn(host);
+          if (accounts.length < 2) continue;
+          for (const { account, login } of accounts) {
+            const id = key(host, account, login);
+            const earlier = kept.get(id);
+            if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS) continue;
+            try {
+              const logins = (await options.organizations(host, account)).map((name) =>
+                name.toLowerCase(),
+              );
+              kept.set(id, { logins, at: now() });
+              if (JSON.stringify(logins) !== JSON.stringify(earlier?.logins)) changed = true;
+            } catch {
+              // A host that cannot say leaves no fresh answer, so the default serves.
+              if (kept.delete(id)) changed = true;
+            }
           }
         }
-      }
-      if (changed) options.changed?.();
+        if (changed) options.changed?.();
+      })().finally(() => {
+        running = undefined;
+      });
+      return running;
     },
     routes: (host) => {
       const routes = new Map<string, string>();
