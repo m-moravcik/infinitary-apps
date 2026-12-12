@@ -6088,6 +6088,7 @@
   {"said":{"m":"shellVoiceDownload"},"words":"Download"},
   {"said":{"m":"shellVoiceDownloadFailed"},"words":"The voice model download failed. Try again."},
   {"said":{"m":"shellVoiceDownloading"},"words":"Downloading voice model"},
+  {"said":{"m":"shellVoiceLimitReached","a":{"minutes":"‹minutes›"}},"words":"Dictation stopped after ‹minutes› minutes. Everything you said is kept."},
   {"said":{"m":"shellVoiceManaged"},"words":"The administrator of this computer controls microphone access, so voice is off. You can still type."},
   {"said":{"m":"shellVoiceMicOffDesktop"},"words":"Microphone access is off for Infinitary. Turn it on in your desktop's privacy settings."},
   {"said":{"m":"shellVoiceMicOffMac"},"words":"Microphone access is off for Infinitary. Turn it on in System Settings, under Privacy & Security, Microphone."},

@@ -163,6 +163,7 @@
   "shellVoiceDownload": "Descargar",
   "shellVoiceDownloadFailed": "No se pudo descargar el modelo de voz. Vuelve a intentarlo.",
   "shellVoiceDownloading": "Descargando el modelo de voz",
+  "shellVoiceLimitReached": "El dictado se detuvo tras {minutes} minutos. Todo lo que dijiste se conserva.",
   "shellVoiceManaged": "El administrador de esta computadora controla el acceso al micrófono, así que la voz está desactivada. Puedes seguir escribiendo.",
   "shellVoiceMicOffDesktop": "El acceso al micrófono está desactivado para Infinitary. Actívalo en la configuración de privacidad de tu escritorio.",
   "shellVoiceMicOffMac": "El acceso al micrófono está desactivado para Infinitary. Actívalo en Configuración del Sistema, en Privacidad y seguridad, Micrófono.",

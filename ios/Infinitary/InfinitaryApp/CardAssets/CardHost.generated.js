@@ -195257,6 +195257,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Downloading voice model`;
   }
+  function shellVoiceLimitReached(input2) {
+    const minutes = input2.minutes;
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقّف الإملاء بعد ${minutes} دقيقة. كل ما قلته محفوظ.`;
+      case "de":
+        return `Das Diktat hat nach ${minutes} Minuten aufgehört. Alles, was du gesagt hast, bleibt erhalten.`;
+      case "es":
+        return `El dictado se detuvo tras ${minutes} minutos. Todo lo que dijiste se conserva.`;
+      case "fr":
+        return `La dictée s'est arrêtée après ${minutes} minutes. Tout ce que vous avez dit est conservé.`;
+      case "ja":
+        return `${minutes} 分で音声入力を止めました。話した内容はすべて残ります。`;
+      case "ko":
+        return `${minutes}분이 지나 받아쓰기를 멈췄어요. 말한 내용은 모두 남아 있어요.`;
+      case "pt-BR":
+        return `O ditado parou depois de ${minutes} minutos. Tudo o que você disse foi mantido.`;
+      case "ru":
+        return `Диктовка остановилась через ${minutes} минут. Всё сказанное сохранено.`;
+      case "vi":
+        return `Đọc chính tả đã dừng sau ${minutes} phút. Mọi điều bạn nói đều được giữ lại.`;
+      case "zh-Hans":
+        return `听写在 ${minutes} 分钟后停止了。你说的话都会保留。`;
+      case "zh-Hant":
+        return `聽寫在 ${minutes} 分鐘後停止了。你說的話都會保留。`;
+      case "en-XA":
+        return `[Ðîçţáţîöñ šţöþþéð áƒţéŕ ${minutes} ɱîñûţéš. Éṽéŕýţĥîñĝ ýöû šáîð îš ķéþţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Dictation stopped after ‬${minutes}‮ minutes. Everything you said is kept.‬`;
+    }
+    return `Dictation stopped after ${minutes} minutes. Everything you said is kept.`;
+  }
   function shellVoiceManaged() {
     switch (currentLanguage()) {
       case "ar":
@@ -217182,6 +217214,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     shellVoiceDownload,
     shellVoiceDownloadFailed,
     shellVoiceDownloading,
+    shellVoiceLimitReached,
     shellVoiceManaged,
     shellVoiceMicOffDesktop,
     shellVoiceMicOffMac,
@@ -223273,6 +223306,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "shellVoiceDownload": [],
     "shellVoiceDownloadFailed": [],
     "shellVoiceDownloading": [],
+    "shellVoiceLimitReached": ["minutes"],
     "shellVoiceManaged": [],
     "shellVoiceMicOffDesktop": [],
     "shellVoiceMicOffMac": [],

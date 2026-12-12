@@ -7387,6 +7387,7 @@
     <string name="shellVoiceDownload">Tải xuống</string>
     <string name="shellVoiceDownloadFailed">Không thể tải mô hình giọng nói. Hãy thử lại.</string>
     <string name="shellVoiceDownloading">Đang tải mô hình giọng nói</string>
+    <string name="shellVoiceLimitReached">Đọc chính tả đã dừng sau %1$s phút. Mọi điều bạn nói đều được giữ lại.</string>
     <string name="shellVoiceManaged">Quản trị viên của máy tính này quản lý quyền dùng micro nên tính năng giọng nói đang tắt. Bạn vẫn có thể gõ.</string>
     <string name="shellVoiceMicOffDesktop">Quyền dùng micro cho Infinitary đang tắt. Hãy bật trong cài đặt quyền riêng tư của máy tính.</string>
     <string name="shellVoiceMicOffMac">Quyền dùng micro cho Infinitary đang tắt. Hãy bật trong Cài đặt hệ thống, mục Quyền riêng tư &amp; Bảo mật, Micro.</string>

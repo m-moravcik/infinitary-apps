@@ -169,6 +169,7 @@
   "shellVoiceDownload": "تنزيل",
   "shellVoiceDownloadFailed": "فشل تنزيل نموذج الصوت. حاول مجددًا.",
   "shellVoiceDownloading": "جارٍ تنزيل نموذج الصوت",
+  "shellVoiceLimitReached": "توقّف الإملاء بعد {minutes} دقيقة. كل ما قلته محفوظ.",
   "shellVoiceManaged": "يتحكم مسؤول هذا الحاسوب في الوصول إلى الميكروفون، لذا الصوت متوقف. لا يزال بإمكانك الكتابة.",
   "shellVoiceMicOffDesktop": "الوصول إلى الميكروفون متوقف لـ Infinitary. شغّله في إعدادات الخصوصية لسطح المكتب.",
   "shellVoiceMicOffMac": "الوصول إلى الميكروفون متوقف لـ Infinitary. شغّله في إعدادات النظام، ضمن الخصوصية والأمن، الميكروفون.",

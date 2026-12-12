@@ -8098,6 +8098,7 @@
     <string name="shellVoiceDownload">Скачать</string>
     <string name="shellVoiceDownloadFailed">Не удалось скачать голосовую модель. Попробуйте ещё раз.</string>
     <string name="shellVoiceDownloading">Скачивание голосовой модели</string>
+    <string name="shellVoiceLimitReached">Диктовка остановилась через %1$s минут. Всё сказанное сохранено.</string>
     <string name="shellVoiceManaged">Доступом к микрофону на этом компьютере управляет администратор, поэтому голосовой ввод выключен. Вы по-прежнему можете печатать.</string>
     <string name="shellVoiceMicOffDesktop">Доступ к микрофону для Infinitary выключен. Включите его в настройках конфиденциальности вашей среды рабочего стола.</string>
     <string name="shellVoiceMicOffMac">Доступ к микрофону для Infinitary выключен. Включите его в Системных настройках › Конфиденциальность и безопасность › Микрофон.</string>

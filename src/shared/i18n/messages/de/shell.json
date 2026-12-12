@@ -161,6 +161,7 @@
   "shellVoiceDownload": "Laden",
   "shellVoiceDownloadFailed": "Das Sprachmodell konnte nicht geladen werden. Versuch es noch einmal.",
   "shellVoiceDownloading": "Sprachmodell wird geladen",
+  "shellVoiceLimitReached": "Das Diktat hat nach {minutes} Minuten aufgehört. Alles, was du gesagt hast, bleibt erhalten.",
   "shellVoiceManaged": "Die Verwaltung dieses Computers steuert den Mikrofonzugriff, deshalb ist Sprache aus. Du kannst trotzdem tippen.",
   "shellVoiceMicOffDesktop": "Der Mikrofonzugriff ist für Infinitary aus. Schalte ihn in den Datenschutzeinstellungen deines Desktops ein.",
   "shellVoiceMicOffMac": "Der Mikrofonzugriff ist für Infinitary aus. Schalte ihn in den Systemeinstellungen unter Datenschutz & Sicherheit, Mikrofon ein.",

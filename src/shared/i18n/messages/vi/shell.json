@@ -159,6 +159,7 @@
   "shellVoiceDownload": "Tải xuống",
   "shellVoiceDownloadFailed": "Không thể tải mô hình giọng nói. Hãy thử lại.",
   "shellVoiceDownloading": "Đang tải mô hình giọng nói",
+  "shellVoiceLimitReached": "Đọc chính tả đã dừng sau {minutes} phút. Mọi điều bạn nói đều được giữ lại.",
   "shellVoiceManaged": "Quản trị viên của máy tính này quản lý quyền dùng micro nên tính năng giọng nói đang tắt. Bạn vẫn có thể gõ.",
   "shellVoiceMicOffDesktop": "Quyền dùng micro cho Infinitary đang tắt. Hãy bật trong cài đặt quyền riêng tư của máy tính.",
   "shellVoiceMicOffMac": "Quyền dùng micro cho Infinitary đang tắt. Hãy bật trong Cài đặt hệ thống, mục Quyền riêng tư & Bảo mật, Micro.",

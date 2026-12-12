@@ -390,6 +390,18 @@ Development and e2e runs stand in for macOS's answer with `INFINITARY_MIC_ACCESS
   A submit from the recording inserts the same way, then sends.
 - Typing still holds the listening state; Esc abandons a recording and never clears a draft.
 
+### Talking for a long time
+
+A recording has no practical length limit: it is read in pieces of at most two minutes while the microphone stays open (`RecordingPieces`, `src/renderer/src/voice/recordingPieces.ts`).
+From 100 seconds into a piece, the piece ends at the first pause of 150 ms, so a cut falls between words; a piece with no pause ends at two minutes.
+The PCM worker hands the piece over and keeps capturing (`cut`), and each piece's words go in at the caret as soon as they come back, in the order they were spoken, while listening goes on.
+So the wait after the stop is that of the last piece alone, and a submit from the recording sends every piece's words.
+Each piece is decoded in the language Whisper hears in its first 30 seconds, so a talk that changes language changes with it from the next piece.
+A piece that cannot be transcribed says so under the field, and listening goes on.
+A recording guard ends a recording left on by mistake after 20 minutes, about the main message's 20,000 characters at 150 words a minute: the last piece's words still land, and a line under the field says it stopped, with Close.
+In tap mode the next press of the key is the stop the person meant, so it opens nothing and drops nothing; a hold that runs into the guard ends at its release, and the press after either starts talking again.
+Abandoning a recording, or a newer one replacing it, drops its pieces still coming back.
+
 ### Where the words go
 
 The dictation key records into the field that has focus when it goes down: the main message, a card's reply, a note's comment or the crewmate's message box.

@@ -7387,6 +7387,7 @@
     <string name="shellVoiceDownload">ダウンロード</string>
     <string name="shellVoiceDownloadFailed">音声モデルのダウンロードに失敗しました。もう一度お試しください。</string>
     <string name="shellVoiceDownloading">音声モデルをダウンロード中</string>
+    <string name="shellVoiceLimitReached">%1$s 分で音声入力を止めました。話した内容はすべて残ります。</string>
     <string name="shellVoiceManaged">このコンピューターの管理者がマイクへのアクセスを管理しているため、音声入力はオフです。入力はできます。</string>
     <string name="shellVoiceMicOffDesktop">Infinitary のマイクへのアクセスがオフになっています。デスクトップのプライバシー設定でオンにしてください。</string>
     <string name="shellVoiceMicOffMac">Infinitary のマイクへのアクセスがオフになっています。システム設定の「プライバシーとセキュリティ」&gt;「マイク」でオンにしてください。</string>

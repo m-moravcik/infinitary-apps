@@ -159,6 +159,7 @@
   "shellVoiceDownload": "ダウンロード",
   "shellVoiceDownloadFailed": "音声モデルのダウンロードに失敗しました。もう一度お試しください。",
   "shellVoiceDownloading": "音声モデルをダウンロード中",
+  "shellVoiceLimitReached": "{minutes} 分で音声入力を止めました。話した内容はすべて残ります。",
   "shellVoiceManaged": "このコンピューターの管理者がマイクへのアクセスを管理しているため、音声入力はオフです。入力はできます。",
   "shellVoiceMicOffDesktop": "Infinitary のマイクへのアクセスがオフになっています。デスクトップのプライバシー設定でオンにしてください。",
   "shellVoiceMicOffMac": "Infinitary のマイクへのアクセスがオフになっています。システム設定の「プライバシーとセキュリティ」>「マイク」でオンにしてください。",

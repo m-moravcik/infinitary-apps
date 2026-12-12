@@ -6916,6 +6916,7 @@ public enum PhoneMessages {
     public static func `shellVoiceDownload`() -> String { PhoneWords.format("shellVoiceDownload", []) }
     public static func `shellVoiceDownloadFailed`() -> String { PhoneWords.format("shellVoiceDownloadFailed", []) }
     public static func `shellVoiceDownloading`() -> String { PhoneWords.format("shellVoiceDownloading", []) }
+    public static func `shellVoiceLimitReached`(`minutes`: String) -> String { PhoneWords.format("shellVoiceLimitReached", [`minutes`]) }
     public static func `shellVoiceManaged`() -> String { PhoneWords.format("shellVoiceManaged", []) }
     public static func `shellVoiceMicOffDesktop`() -> String { PhoneWords.format("shellVoiceMicOffDesktop", []) }
     public static func `shellVoiceMicOffMac`() -> String { PhoneWords.format("shellVoiceMicOffMac", []) }
@@ -14319,6 +14320,7 @@ extension PhoneWords {
         "shellVoiceDownload": [],
         "shellVoiceDownloadFailed": [],
         "shellVoiceDownloading": [],
+        "shellVoiceLimitReached": ["minutes"],
         "shellVoiceManaged": [],
         "shellVoiceMicOffDesktop": [],
         "shellVoiceMicOffMac": [],

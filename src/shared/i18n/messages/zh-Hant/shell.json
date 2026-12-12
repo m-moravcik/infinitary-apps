@@ -159,6 +159,7 @@
   "shellVoiceDownload": "下載",
   "shellVoiceDownloadFailed": "語音模型下載失敗。請再試一次。",
   "shellVoiceDownloading": "正在下載語音模型",
+  "shellVoiceLimitReached": "聽寫在 {minutes} 分鐘後停止了。你說的話都會保留。",
   "shellVoiceManaged": "這台電腦的管理員控制麥克風的取用權限，所以語音功能已關閉。你仍然可以用打字的。",
   "shellVoiceMicOffDesktop": "Infinitary 的麥克風取用權限已關閉。請在桌面環境的隱私權設定中開啟。",
   "shellVoiceMicOffMac": "Infinitary 的麥克風取用權限已關閉。請到「系統設定」的「隱私權與安全性」›「麥克風」開啟。",

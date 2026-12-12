@@ -7624,6 +7624,7 @@
     <string name="shellVoiceDownload">Download</string>
     <string name="shellVoiceDownloadFailed">The voice model download failed. Try again.</string>
     <string name="shellVoiceDownloading">Downloading voice model</string>
+    <string name="shellVoiceLimitReached">Dictation stopped after %1$s minutes. Everything you said is kept.</string>
     <string name="shellVoiceManaged">The administrator of this computer controls microphone access, so voice is off. You can still type.</string>
     <string name="shellVoiceMicOffDesktop">Microphone access is off for Infinitary. Turn it on in your desktop\'s privacy settings.</string>
     <string name="shellVoiceMicOffMac">Microphone access is off for Infinitary. Turn it on in System Settings, under Privacy &amp; Security, Microphone.</string>

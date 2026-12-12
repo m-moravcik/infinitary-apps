@@ -7861,6 +7861,7 @@
     <string name="shellVoiceDownload">Baixar</string>
     <string name="shellVoiceDownloadFailed">O download do modelo de voz falhou. Tente de novo.</string>
     <string name="shellVoiceDownloading">Baixando o modelo de voz</string>
+    <string name="shellVoiceLimitReached">O ditado parou depois de %1$s minutos. Tudo o que você disse foi mantido.</string>
     <string name="shellVoiceManaged">O administrador deste computador controla o acesso ao microfone, então a voz está desativada. Você ainda pode digitar.</string>
     <string name="shellVoiceMicOffDesktop">O acesso ao microfone está desativado para o Infinitary. Ative-o nos ajustes de privacidade do seu desktop.</string>
     <string name="shellVoiceMicOffMac">O acesso ao microfone está desativado para o Infinitary. Ative-o em Ajustes do Sistema, em Privacidade e Segurança, Microfone.</string>

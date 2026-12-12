@@ -6916,6 +6916,7 @@ object PhoneMessages {
     fun `shellVoiceDownload`(): String = PhoneWords.format("shellVoiceDownload", listOf())
     fun `shellVoiceDownloadFailed`(): String = PhoneWords.format("shellVoiceDownloadFailed", listOf())
     fun `shellVoiceDownloading`(): String = PhoneWords.format("shellVoiceDownloading", listOf())
+    fun `shellVoiceLimitReached`(`minutes`: String): String = PhoneWords.format("shellVoiceLimitReached", listOf(`minutes`))
     fun `shellVoiceManaged`(): String = PhoneWords.format("shellVoiceManaged", listOf())
     fun `shellVoiceMicOffDesktop`(): String = PhoneWords.format("shellVoiceMicOffDesktop", listOf())
     fun `shellVoiceMicOffMac`(): String = PhoneWords.format("shellVoiceMicOffMac", listOf())

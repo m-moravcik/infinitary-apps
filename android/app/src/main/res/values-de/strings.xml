@@ -7624,6 +7624,7 @@
     <string name="shellVoiceDownload">Laden</string>
     <string name="shellVoiceDownloadFailed">Das Sprachmodell konnte nicht geladen werden. Versuch es noch einmal.</string>
     <string name="shellVoiceDownloading">Sprachmodell wird geladen</string>
+    <string name="shellVoiceLimitReached">Das Diktat hat nach %1$s Minuten aufgehört. Alles, was du gesagt hast, bleibt erhalten.</string>
     <string name="shellVoiceManaged">Die Verwaltung dieses Computers steuert den Mikrofonzugriff, deshalb ist Sprache aus. Du kannst trotzdem tippen.</string>
     <string name="shellVoiceMicOffDesktop">Der Mikrofonzugriff ist für Infinitary aus. Schalte ihn in den Datenschutzeinstellungen deines Desktops ein.</string>
     <string name="shellVoiceMicOffMac">Der Mikrofonzugriff ist für Infinitary aus. Schalte ihn in den Systemeinstellungen unter Datenschutz &amp; Sicherheit, Mikrofon ein.</string>
