@@ -298,9 +298,10 @@ describe("the account a pasted link's clone uses", () => {
     await choice.accountForClone("github.com", "acme", "app");
     expect(timers).toHaveLength(1);
     expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
+    expect(changes).toHaveLength(1);
     later(ORGANIZATIONS_KEPT_MS + 1);
     tick();
-    expect(changes).toContain("changed");
+    expect(changes).toHaveLength(2);
     expect(choice.accountFor("github.com", "acme", "app")).toBeUndefined();
   });
 });
