@@ -248,14 +248,32 @@ export function IntegrationsTab() {
     };
   }, []);
 
+  // The account a sign-in again is for, kept so New code and Try again restart that account's flow,
+  // never a host-level one that could replace the default.
+  const signInFor = useRef<string | undefined>(undefined);
   const signIn = useCallback(() => {
     setError(null);
     setStarting(true);
-    void window.infinitary.forges
-      .signIn(INTEGRATIONS_SIGN_IN_HOST)
+    const account = signInFor.current;
+    void (
+      account === undefined
+        ? window.infinitary.forges.signIn(INTEGRATIONS_SIGN_IN_HOST)
+        : window.infinitary.forges.account({
+            kind: "add-code",
+            host: INTEGRATIONS_SIGN_IN_HOST,
+            account,
+          })
+    )
       .catch(() => undefined)
       .finally(() => setStarting(false));
   }, []);
+  const signInAgainAs = useCallback(
+    (account: string | undefined) => {
+      signInFor.current = account;
+      signIn();
+    },
+    [signIn],
+  );
 
   // A sign-in in the browser: a second one ends the first, whose answer is
   // then nobody's, and so does Cancel.
@@ -661,15 +679,8 @@ export function IntegrationsTab() {
                   integration.kind === "github"
                     ? onHost.length > 1 && forge
                       ? // With several accounts, signing in again names this row's account: another person's sign-in is refused.
-                        () =>
-                          void window.infinitary.forges
-                            .account({
-                              kind: "add-code",
-                              host: forge.host,
-                              account: forge.account ?? DEFAULT_ACCOUNT,
-                            })
-                            .catch(() => undefined)
-                      : signIn
+                        () => signInAgainAs(forge.account ?? DEFAULT_ACCOUNT)
+                      : () => signInAgainAs(undefined)
                     : integration.kind === "mcp"
                       ? () => mcpSignInAgain(integration.id)
                       : integration.host
@@ -823,7 +834,7 @@ export function IntegrationsTab() {
                       <HostChip
                         host={{ host: INTEGRATIONS_SIGN_IN_HOST, name: kind.name }}
                         busy={starting || forges.flow?.host === INTEGRATIONS_SIGN_IN_HOST}
-                        onConnect={signIn}
+                        onConnect={() => signInAgainAs(undefined)}
                       />
                     ) : kind.kind === "google" && googleNeedsSetup ? (
                       <button
