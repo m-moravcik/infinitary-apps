@@ -86,9 +86,10 @@ extension PhoneJourney {
         tab("Panels")
         XCTAssertTrue(app.webViews.staticTexts["Focused on \(north)"].waitForPresence(timeout: 60),
                       "A panel that reads the board hears the phone's project\n\(app.debugDescription)")
+        // Taken before the checks, so a run without the rule keeps the picture of Panels it fails on.
+        picture("7-panels-focused")
         XCTAssertTrue(tally.exists, "The panel on All projects stays")
         XCTAssertFalse(desk.exists, "The panel set to south-pier leaves Panels under north-pier")
-        picture("7-panels-focused")
         // The pill opens Filter on the focused project's checked row.
         tapOnPhone(app.buttons["project-focus-pill"])
         XCTAssertTrue(row.waitForPresence(timeout: 10), "The pill opens Filter\n\(app.debugDescription)")
