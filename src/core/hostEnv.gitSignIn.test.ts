@@ -436,6 +436,8 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await cloneAs("200", "acme/tool", "found-by-pexelo")).toBe(0);
     expect(await cloneAs("100", "alice/notes", "found-by-alice")).toBe(0);
     expect(await cloneAs("300", "acme/tool", "found-by-nobody")).not.toBe(0);
+    // `.` is the default chosen on purpose, for a default with no verified number.
+    expect(await cloneAs(".", "alice/notes", "default-on-purpose")).toBe(0);
     // Another repository the pexelo-sk account does not own is refused, not retried as the default.
     expect(
       await run(home, "clone", "--quiet", url("other/thing"), join(home, "other-thing")),

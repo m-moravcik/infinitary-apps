@@ -111,14 +111,24 @@ describe("RepoRegistry.setup initial history", () => {
     expect(() => registry.configure(repo.id, { forgeAccount: null })).not.toThrow();
   });
 
+  const HTTPS = "https://github.com/acme/app.git";
+
   it("asks the owner rule for the account of an address no project holds, and nothing for an address it cannot read", async () => {
     registry.accounts.setAutomatic(async (host, owner, name) =>
       host === "github.com" && owner === "acme" && name === "app" ? "200" : undefined,
     );
-    expect(await registry.accounts.forAddress("github.com", "acme", "app")).toBe("200");
-    expect(await registry.accounts.forAddress("github.com", "other", "app")).toBeUndefined();
-    expect(await registry.accounts.forAddress(null, "acme", "app")).toBeUndefined();
-    expect(await registry.accounts.forAddress("github.com", "", "")).toBeUndefined();
+    expect(await registry.accounts.forAddress(HTTPS, "github.com", "acme", "app")).toBe("200");
+    expect(await registry.accounts.forAddress(HTTPS, "github.com", "other", "app")).toBeUndefined();
+    expect(await registry.accounts.forAddress(HTTPS, null, "acme", "app")).toBeUndefined();
+    expect(
+      await registry.accounts.forAddress(
+        "git@github.com:acme/app.git",
+        "github.com",
+        "acme",
+        "app",
+      ),
+    ).toBeUndefined();
+    expect(await registry.accounts.forAddress(HTTPS, "github.com", "", "")).toBeUndefined();
   });
 
   it("checks a pick against the host a new address gives, and drops it when the host changes", async () => {

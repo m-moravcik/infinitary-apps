@@ -231,4 +231,45 @@ describe("the account a pasted link's clone uses", () => {
     const pinned = { ...REPO, forgeAccount: "100" };
     expect(await cloneChoice([pinned]).accountForClone("github.com", "acme", "app")).toBe("200");
   });
+
+  it("names a default without a verified number as the default itself", async () => {
+    const choice = createAccountChoice({
+      signIns: {
+        accountsOn: () => [
+          { account: undefined, login: "alice", id: null },
+          { account: "200", login: "bob", id: "200" },
+        ],
+      },
+      repos: () => [],
+      organizations: async () => [],
+      now: () => 1_000,
+    });
+    expect(await choice.accountForClone("github.com", "alice", "notes")).toBe(".");
+  });
+
+  it("does not wait for another host's read, nor read at all where one account serves", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const asked: string[] = [];
+    const choice = createAccountChoice({
+      signIns: {
+        accountsOn: (host: string) => (host === "solo.example" ? [ACCOUNTS[0] as never] : ACCOUNTS),
+      },
+      repos: () => [],
+      organizations: async (host, account) => {
+        asked.push(host);
+        if (host === "slow.example") await gate;
+        return account === undefined ? [] : ["acme"];
+      },
+      now: () => 1_000,
+    });
+    const slow = choice.accountForClone("slow.example", "acme", "a");
+    expect(await choice.accountForClone("github.com", "acme", "b")).toBe("200");
+    expect(await choice.accountForClone("solo.example", "acme", "c")).toBeUndefined();
+    expect(asked).not.toContain("solo.example");
+    release();
+    await slow;
+  });
 });

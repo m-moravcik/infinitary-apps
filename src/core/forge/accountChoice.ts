@@ -73,7 +73,8 @@ export function createAccountChoice(options: {
   // Keyed by host and the account's id (the host's number for the person), so
   // an account that now holds another sign-in never inherits the earlier answer.
   const kept = new Map<string, { logins: readonly string[]; at: number }>();
-  let running: Promise<void> | undefined;
+  // Reads in flight by host ("" is the read of every host), so a host never waits on another's.
+  const running = new Map<string, Promise<void>>();
   const now = () => options.now?.() ?? Date.now();
   const key = (host: string, id: string) => `${host}#${id}`;
   let expiryAt = 0;
@@ -141,8 +142,11 @@ export function createAccountChoice(options: {
   };
 
   const refresh: AccountChoice["refresh"] = (only) => {
-    // One read at a time: callers that ask while one runs share it.
-    running ??= (async () => {
+    // One read per host at a time: callers that ask while one runs share it.
+    const slot = only ?? "";
+    const joined = running.get(slot);
+    if (joined) return joined;
+    const started = (async () => {
       const hosts = only
         ? [only]
         : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
@@ -184,21 +188,21 @@ export function createAccountChoice(options: {
       }
       expire();
     })().finally(() => {
-      running = undefined;
+      running.delete(slot);
     });
-    return running;
+    running.set(slot, started);
+    return started;
   };
 
   const accountForClone: AccountChoice["accountForClone"] = async (host, owner, name) => {
-    // A read already running may not cover this host: wait it out, then read this host.
-    await running?.catch(() => undefined);
+    if (options.signIns.accountsOn(host).length < 2) return undefined;
     await refresh(host);
     const accounts = options.signIns.accountsOn(host);
-    if (accounts.length < 2) return undefined;
     // `null` is Automatic: a project that holds this address never lends its pick to a pasted link.
     const chosen = accountFor(host, owner, name, null);
     const entry = accounts.find((a) => a.account === chosen);
-    return entry?.account ?? entry?.id ?? undefined;
+    // `.` names the default when it has no verified number: the helper then never guesses another account.
+    return entry ? (entry.account ?? entry.id ?? ".") : undefined;
   };
 
   return {

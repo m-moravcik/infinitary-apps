@@ -1430,7 +1430,7 @@ export class RepoRegistry {
     // A pasted link names no account: the owner rule picks one for this clone only, never saved.
     const at = forgeOf(origin, this.options.knownHosts?.());
     const cloneAs =
-      account ?? (await this.accounts.forAddress(at.host, at.owner ?? "", at.name ?? ""));
+      account ?? (await this.accounts.forAddress(origin, at.host, at.owner ?? "", at.name ?? ""));
     // The credential belongs to this clone's own git processes, never to a route other operations read.
     const cloned = await cloneProject(origin, target, {
       bare: false,

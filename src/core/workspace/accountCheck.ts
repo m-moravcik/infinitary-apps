@@ -24,8 +24,14 @@ export class AccountCheck {
     this.automatic = choose;
   }
 
-  /** The account the owner rule gives an address no project holds; none where there is nothing to choose. */
-  async forAddress(host: string | null, owner: string, name: string): Promise<string | undefined> {
-    return host === null || !owner || !name ? undefined : this.automatic?.(host, owner, name);
+  /** The account the owner rule gives an HTTPS address no project holds; none for SSH or where there is nothing to choose. */
+  async forAddress(
+    origin: string,
+    host: string | null,
+    owner: string,
+    name: string,
+  ): Promise<string | undefined> {
+    if (host === null || !owner || !name || !/^https?:\/\//i.test(origin)) return undefined;
+    return this.automatic?.(host, owner, name);
   }
 }
