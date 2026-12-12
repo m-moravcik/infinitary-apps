@@ -48,9 +48,12 @@ class PushJourney : CardLayoutJourney() {
 
     @Test fun cardAlerts() {
         val relay = home("push-state", method = "GET").getString("relay").substringBeforeLast('/') + "/"
-        CardAlerts.standIn = CardAlerts.StandIn(TOKEN) { path, body -> post(relay + path, body) }
+        // The app calls the stand-in from its main thread, where Android refuses a socket, as the real relay's own call does.
+        CardAlerts.standIn = CardAlerts.StandIn(TOKEN) { path, body -> withContext(Dispatchers.IO) { post(relay + path, body) } }
         launchFresh()
-        join()
+        // The ask's window can open before Home is read and hides Home's views from UiAutomator, so the ask is what joining
+        // waits for here.
+        submitLink()
 
         val ask = requireVisible(By.res("push-ask"), "the one ask after joining", REACH_MS)
         assertTrue(dump(), ask.findObject(By.textContains("cannot read it")) != null)
