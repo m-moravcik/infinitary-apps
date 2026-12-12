@@ -48,7 +48,7 @@ export async function resolveCommitName(cwd: string, signal?: AbortSignal): Prom
 export async function sessionCommitName(
   cwd: string,
   task: { branch: string | null | undefined } | { taskId: string },
-  identity: (host: string) => CommitName | null,
+  identity: (host: string, owner?: string, name?: string) => CommitName | null,
 ): Promise<CommitName> {
   const signal = AbortSignal.timeout(RESOLVE_TIMEOUT_MS);
   // A review can detach HEAD. Attribution belongs to the assigned branch,
@@ -58,8 +58,11 @@ export async function sessionCommitName(
   const remote = branch && (await values(`branch.${branch}.remote`)).at(-1);
   const url = effectiveConfigValues(await values(`remote.${remote || "origin"}.url`))[0];
   if (remote && remote !== "." && !url) throw new Error("The task's saved remote has no address.");
-  const host = forgeOf(url).host;
-  return (host && isForgeHostName(host) ? identity(host) : null) ?? resolveCommitName(cwd, signal);
+  const { host, owner, name } = forgeOf(url);
+  return (
+    (host && isForgeHostName(host) ? identity(host, owner, name) : null) ??
+    resolveCommitName(cwd, signal)
+  );
 }
 
 /**

@@ -18,6 +18,7 @@ import type { AppPaths } from "../paths";
 import type { TrackingStore } from "../releaseTracking";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import { createAccountChoice } from "./accountChoice";
 import type { Forge, ForgeLocation } from "./forge";
 import { githubCliFor } from "./githubCli";
 import { forgeHealthNoteLine } from "./healthNote";
@@ -143,23 +144,48 @@ export function startHomeForges(options: {
   // A host known by a sign-in on file, or a `.ghe.com` host by its name,
   // whose projects an earlier run stamped plain Git hosts.
   repos.stampKnownHosts(forgeSignIns.knownHosts());
+  // Which signed-in account serves each repository of a host with several
+  // (docs/forge.md, "Several accounts on one host"); a host with one is the default's.
+  const accountChoice = createAccountChoice({
+    signIns: forgeSignIns,
+    repos: () => repos.list(),
+    organizations: async (forgeHost, account) => {
+      if (changeRequestKind(kindOfHost(forgeHost, forgeSignIns.knownHosts())) !== "github")
+        return [];
+      const token = await forgeSignIns.token(forgeHost, account);
+      if (!token) return [];
+      const answer = await githubReads(
+        `${githubApiBaseFor(forgeHost, forgeEndpoints)}/user/orgs?per_page=100`,
+        { headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" } },
+      );
+      if (!answer.ok) throw new Error(`organizations: ${answer.status}`);
+      const orgs = (await answer.json()) as { login?: unknown }[];
+      return orgs.flatMap((org) => (typeof org.login === "string" ? [org.login] : []));
+    },
+    changed: () => integrationsChanged(),
+  });
+  forgeSignIns.useAccountChoice(accountChoice.accountFor);
+  const accountOf = (location: ForgeLocation, forgeHost: string) =>
+    accountChoice.accountFor(forgeHost, location.owner, location.name);
   const githubForge = (location: ForgeLocation) => {
     const forgeHost = location.host ?? GITHUB_COM;
+    const account = () => accountOf(location, forgeHost);
     return new GitHubForge(location, {
       fetch: githubReads,
       namingRule,
-      token: () => forgeSignIns.token(forgeHost),
+      token: () => forgeSignIns.token(forgeHost, account()),
       apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account()),
     });
   };
   const gitlabForge = (location: ForgeLocation) => {
     const forgeHost = location.host ?? "gitlab.com";
+    const account = () => accountOf(location, forgeHost);
     return new GitLabForge(location, {
       namingRule,
-      token: () => forgeSignIns.token(forgeHost),
+      token: () => forgeSignIns.token(forgeHost, account()),
       apiBaseUrl: gitlabApiBaseFor(forgeHost, forgeEndpoints),
-      onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+      onSignInRejected: () => forgeSignIns.rejected(forgeHost, account()),
     });
   };
   const bitbucketForge = (location: ForgeLocation): Forge => {
@@ -250,13 +276,13 @@ export function startHomeForges(options: {
   const changes = async (): Promise<ForgeChangesView> => {
     const hosts = forgeSignIns.view().signIns.flatMap((row) => {
       const kind = changeRequestKind(kindOfHost(row.host, forgeSignIns.knownHosts()));
-      return kind ? [{ host: row.host, kind }] : [];
+      return kind ? [{ host: row.host, kind, account: row.account }] : [];
     });
     const openChanges: Record<
       ChangeRequestKind,
-      (forgeHost: string, token: string) => Promise<ForgeChangeRow[]>
+      (forgeHost: string, token: string, account?: string) => Promise<ForgeChangeRow[]>
     > = {
-      github: async (forgeHost, token) => {
+      github: async (forgeHost, token, account) => {
         try {
           return await readOpenChanges({
             host: forgeHost,
@@ -264,16 +290,16 @@ export function startHomeForges(options: {
             apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
           });
         } catch (caught) {
-          if (isSignInForgeFailure(caught)) forgeSignIns.rejected(forgeHost);
+          if (isSignInForgeFailure(caught)) forgeSignIns.rejected(forgeHost, account);
           throw caught;
         }
       },
-      gitlab: (forgeHost, token) =>
+      gitlab: (forgeHost, token, account) =>
         readGitLabOpenChanges({
           host: forgeHost,
           token: async () => token,
           apiBaseUrl: gitlabApiBaseFor(forgeHost, forgeEndpoints),
-          onSignInRejected: () => forgeSignIns.rejected(forgeHost),
+          onSignInRejected: () => forgeSignIns.rejected(forgeHost, account),
         }),
       // Any address but bitbucket.org is a Bitbucket Data Center server.
       bitbucket: async (forgeHost, token) =>
@@ -294,12 +320,12 @@ export function startHomeForges(options: {
     if (hosts.length === 0) return { signedIn: false, reachable: true, changes: [] };
     let reachable = true;
     const rows: ForgeChangeRow[] = [];
-    for (const { host: forgeHost, kind } of hosts) {
+    for (const { host: forgeHost, kind, account } of hosts) {
       const read = openChanges[kind];
-      const token = await forgeSignIns.token(forgeHost);
+      const token = await forgeSignIns.token(forgeHost, account);
       if (!token) continue;
       try {
-        rows.push(...(await read(forgeHost, token)));
+        rows.push(...(await read(forgeHost, token, account)));
       } catch {
         reachable = false;
       }
@@ -317,7 +343,14 @@ export function startHomeForges(options: {
       : join(host.app.appDir, "resources", "git-askpass"),
     signInDir: paths.forgesDir,
     hosts: () => forgeSignIns.gitHosts(),
-    pathHosts: () => forgeSignIns.multiAccountHosts(),
+    // Read at each spawn: the routes the helper answers by are made here, from
+    // the repositories as they are now, before git asks for one of them.
+    pathHosts: () => {
+      const hosts = forgeSignIns.multiAccountHosts();
+      for (const forgeHost of hosts) forgeSignIns.setRoutes(forgeHost, accountChoice.routes(forgeHost));
+      void accountChoice.refresh();
+      return hosts;
+    },
   });
   return {
     signIns: forgeSignIns,
@@ -414,6 +447,7 @@ export function startHomeForges(options: {
       // health log dates this start and the sign-in on file.
       forgeSignIns.recordApp("start");
       void forgeSignIns.checkHealth();
+      void accountChoice.refresh();
     },
   };
 }

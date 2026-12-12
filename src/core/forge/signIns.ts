@@ -618,6 +618,10 @@ export class ForgeSignIns {
   /** GitHub CLI's last answer per host, kept a minute; one ask at a time per host. */
   private readonly cliTokens = new Map<string, { token: string; at: number }>();
   private readonly cliAsking = new Map<string, Promise<GitHubCliToken>>();
+  private readonly routesKept = new Map<string, string>();
+  private chooser:
+    | ((host: string, owner: string | undefined, name: string | undefined) => string | undefined)
+    | undefined;
 
   constructor(private readonly options: ForgeSignInsOptions) {
     for (const host of this.signedInHosts()) {
@@ -737,6 +741,18 @@ export class ForgeSignIns {
     return forgeGitHosts(this.options, { servers: true });
   }
 
+  /**
+   * Keep a host's routes for the git helper (`ForgeSignInStore.setRoutes`),
+   * written only when they changed since the last write, so a spawn that
+   * finds them the same touches nothing.
+   */
+  setRoutes(host: string, routes: ReadonlyMap<string, string>): void {
+    const text = JSON.stringify([...routes]);
+    if (this.routesKept.get(host) === text) return;
+    this.options.store.setRoutes(host, routes);
+    this.routesKept.set(host, text);
+  }
+
   /** The hosts signed in with more than one account, which git answers by repository. */
   multiAccountHosts(): string[] {
     return this.signedInHosts().filter((host) => this.options.store.accounts(host).length > 0);
@@ -788,18 +804,20 @@ export class ForgeSignIns {
 
   /**
    * The account that serves a repository, as an account id (undefined: the
-   * default), by the repository's own pick, else the account whose login is
-   * its owner (case does not matter), else the one account that belongs to
-   * its owning organization (`organizations`, the accounts' memberships the
-   * caller read), else the default.
+   * default): the choice the home installed (`useAccountChoice`), which
+   * knows each repository's own pick and the accounts' organizations, else
+   * the account named like the owner.
    */
-  accountFor(
-    host: string,
-    owner: string | undefined,
-    pick?: string | null,
-    organizations: ReadonlyMap<string, readonly string[]> = new Map(),
-  ): string | undefined {
-    return chooseAccount(this.accountsOn(host), owner, pick, organizations);
+  accountFor(host: string, owner: string | undefined, name: string | undefined): string | undefined {
+    return (
+      this.chooser?.(host, owner, name) ?? chooseAccount(this.accountsOn(host), owner, null)
+    );
+  }
+
+  useAccountChoice(
+    chooser: (host: string, owner: string | undefined, name: string | undefined) => string | undefined,
+  ): void {
+    this.chooser = chooser;
   }
 
   /**

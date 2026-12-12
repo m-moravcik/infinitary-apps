@@ -196,8 +196,8 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     };
     expect(await passwordFor("Pexelo-SK/site")).toContain("gho_pexelo");
     expect(await passwordFor("acme/tool")).toContain("gho_pexelo");
-    expect(await passwordFor("alice/notes")).toEqual(["gho_alice", "gho_alice"].slice(0, 1));
-    expect(await passwordFor("other/thing")).toEqual(["gho_alice", "gho_alice"].slice(0, 1));
+    expect(await passwordFor("alice/notes")).toEqual(["gho_alice"]);
+    expect(await passwordFor("other/thing")).toEqual(["gho_alice"]);
   });
 
   it("gives a host with no sign-in here nothing, and fails without waiting on a prompt", async () => {
