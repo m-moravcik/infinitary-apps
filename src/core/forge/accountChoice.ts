@@ -217,6 +217,13 @@ export function createAccountChoice(options: {
     return entry ? (entry.account ?? entry.id ?? ".") : undefined;
   };
 
+  // What the helper's files name for an account: its folder, or for the default the host's number for
+  // its person, so a route bound to the default follows that person if the default slot moves.
+  const slotOf = (host: string, account: string | undefined): string =>
+    account ??
+    options.signIns.accountsOn(host).find((entry) => entry.account === undefined)?.id ??
+    ".";
+
   const pathKey = (path: string): string => {
     try {
       return realpathSync(path);
@@ -257,7 +264,7 @@ export function createAccountChoice(options: {
         }
         // The helper compares forward-slash paths, whatever the computer writes them with.
         copies.set(where.replaceAll("\\", "/"), {
-          account: account ?? ".",
+          account: slotOf(host, account),
           addresses: addressesOf(repo)
             .filter((address) => !address.owner.includes("/"))
             .map((address) => `${address.owner}/${address.name}`.toLowerCase()),
@@ -273,7 +280,7 @@ export function createAccountChoice(options: {
           if (at.owner.includes("/")) continue;
           const key = `${at.owner}/${at.name}`.toLowerCase();
           // The first repository holding an address wins, as `repoAt` has it.
-          if (!routes.has(key)) routes.set(key, accountFor(host, at.owner, at.name) ?? ".");
+          if (!routes.has(key)) routes.set(key, slotOf(host, accountFor(host, at.owner, at.name)));
         }
       }
       return routes;

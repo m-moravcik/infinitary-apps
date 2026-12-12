@@ -280,9 +280,19 @@ export class ForgeSignInStore {
     return !this.unfinished(host);
   }
 
-  private requireSettled(host: string): void {
-    if (!this.settled(host))
-      throw new Error(`The switch of ${host}'s default account is unfinished.`);
+  /**
+   * Refuses while a swap stands, even when this very call finishes it: an order made against the
+   * withheld host (which showed no accounts) must not run against the recovered one, so the person
+   * sees the recovered accounts and orders again.
+   */
+  requireSettled(host: string): void {
+    if (!this.unfinished(host)) return;
+    const finished = this.settled(host);
+    throw new Error(
+      finished
+        ? `The switch of ${host}'s default account has now finished. Review its accounts and try again.`
+        : `The switch of ${host}'s default account is unfinished.`,
+    );
   }
 
   /** A file or nothing at `target`, under folders (or nothing) all the way up to the host's own. */

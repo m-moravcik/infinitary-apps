@@ -167,7 +167,7 @@ describe("the account an organization's repository uses", () => {
     });
     expect([...choice.copies("github.com")]).toEqual([
       ["/work/first", { account: "200", addresses: ["acme/app"] }],
-      ["/work/second", { account: ".", addresses: ["acme/app"] }],
+      ["/work/second", { account: "100", addresses: ["acme/app"] }],
     ]);
     // An address no working copy answers (a pasted link) falls back to the first repository holding it.
     expect(choice.routes("github.com").get("acme/app")).toBe("200");
@@ -243,7 +243,7 @@ describe("the account an organization's repository uses", () => {
     later(ORGANIZATIONS_KEPT_MS + 1);
     tick();
     expect(changes).toEqual(["changed", "changed"]);
-    expect(choice.routes("github.com").get("acme/app")).toBe(".");
+    expect(choice.routes("github.com").get("acme/app")).toBe("100");
   });
 
   it("publishes the default for routes once the answers it used have lapsed", async () => {
@@ -251,7 +251,7 @@ describe("the account an organization's repository uses", () => {
     await choice.refresh();
     expect(choice.routes("github.com").get("acme/app")).toBe("200");
     later(ORGANIZATIONS_KEPT_MS + 1);
-    expect(choice.routes("github.com").get("acme/app")).toBe(".");
+    expect(choice.routes("github.com").get("acme/app")).toBe("100");
   });
 });
 
@@ -352,7 +352,7 @@ describe("the account a pasted link's clone uses", () => {
     tick();
     expect(changes).toHaveLength(2);
     // The route published at the lapse is the default's, the very moment the API stops using the answer.
-    expect(published).toEqual(["200", "."]);
+    expect(published).toEqual(["200", "100"]);
     expect(choice.accountFor("github.com", "acme", "app")).toBeUndefined();
   });
 });

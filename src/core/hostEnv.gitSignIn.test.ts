@@ -735,6 +735,102 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await passwordsAs("100")).toEqual([]);
   }, 20_000);
 
+  // INA-3: Git follows the repository's account through default switching; one account stays as it was.
+  it("keeps a working copy's account across the default moving, and refuses once its person left", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const name = "127.0.0.1";
+    const store = new ForgeSignInStore(join(home, "forges"));
+    const record = (token: string, login: string, userId: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId,
+      createdAt: 1,
+    });
+    store.write(name, record("gho_alice", "alice", "100"));
+    store.write(name, record("gho_pexelo", "pexelo-sk", "200"), "200");
+    const git = (cwd: string, ...args: string[]) =>
+      execFileSync("git", args, {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "t",
+          GIT_AUTHOR_EMAIL: "t@example.test",
+          GIT_COMMITTER_NAME: "t",
+          GIT_COMMITTER_EMAIL: "t@example.test",
+          GIT_CONFIG_GLOBAL: "/dev/null",
+        },
+        stdio: "pipe",
+      });
+    const copy = realpathSync(scratchDir("infinitary-git-copy-default-"));
+    git(copy, "init", "--quiet", "-b", "main");
+    git(copy, "commit", "--quiet", "--allow-empty", "-m", "first");
+    const worktree = join(realpathSync(home), "task");
+    git(copy, "worktree", "add", "--quiet", worktree, "-b", "task");
+    // The copy and the address are written for the default as Alice's number, as the app publishes them.
+    store.setCopies(name, new Map([[copy, { account: "100", addresses: ["acme/tool"] }]]));
+    store.setRoutes(name, new Map([["pexelo-sk/other", "100"]]));
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: [`127.0.0.1:${host.port}`],
+      pathHosts: [`127.0.0.1:${host.port}`],
+    });
+    const passwordIn = async (path: string, cwd: string) => {
+      host.auths.length = 0;
+      await lsRemote(host.port, globalConfig, home, path, cwd);
+      return host.auths.map((auth) => auth.split(":")[1]);
+    };
+    expect(await passwordIn("acme/tool", copy)).toEqual(["gho_alice"]);
+    expect(await passwordIn("acme/tool", worktree)).toEqual(["gho_alice"]);
+    expect(await passwordIn("pexelo-sk/other", home)).toEqual(["gho_alice"]);
+
+    // Bob becomes the default before the routes are written again: Alice is still who answers.
+    store.makeDefault(name, "200");
+    expect(await passwordIn("acme/tool", copy)).toEqual(["gho_alice"]);
+    expect(await passwordIn("acme/tool", worktree)).toEqual(["gho_alice"]);
+    expect(await passwordIn("pexelo-sk/other", home)).toEqual(["gho_alice"]);
+
+    // Alice leaves while the default is Bob: the stale routes are refused, never answered as Bob.
+    store.remove(name, "100");
+    expect(await passwordIn("acme/tool", copy)).toEqual([]);
+    expect(await passwordIn("acme/tool", worktree)).toEqual([]);
+    expect(await passwordIn("pexelo-sk/other", home)).toEqual([]);
+  }, 30_000);
+
+  it("answers a host with one GitHub CLI account as GitHub CLI's own token, whatever its record now knows", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const name = "127.0.0.1";
+    // `api user` answers another number than the record's, which only a verified account would check.
+    const program = join(home, "gh");
+    writeFileSync(
+      program,
+      [
+        "#!/bin/sh",
+        'case "$1 $2" in',
+        '  "auth token") user=active; while [ $# -gt 0 ]; do [ "$1" = --user ] && user=$2; shift; done; echo "gho_cli_$user" ;;',
+        '  "api user") echo 999 ;;',
+        "esac",
+        "",
+      ].join("\n"),
+    );
+    chmodSync(program, 0o755);
+    const store = new ForgeSignInStore(join(home, "forges"));
+    store.write(name, {
+      token: "",
+      way: "cli",
+      program,
+      scopes: [],
+      login: "alice",
+      userId: "100",
+      createdAt: 1,
+    });
+    await lsRemote(host.port, globalConfig, home, "alice/notes");
+    expect(host.auths.map((auth) => auth.split(":")[1])).toEqual(["gho_cli_active"]);
+  });
+
   // INA-3: a start that fetches an approved version is refused as the account its fetch ran as.
   it("refuses an approved-version fetch as the account it ran as, naming that account", async () => {
     const host = await challengingHost();

@@ -378,6 +378,8 @@ export const forgeAccountOrderSchema = z.discriminatedUnion("kind", [
       host: z.string().min(1).max(253),
       /** The GitHub CLI account to keep, by login; none asks for the one it has active. */
       user: z.string().min(1).max(100).optional(),
+      /** The account this sign-in repairs, as for `add-code`; another person's sign-in is refused. */
+      account: z.string().min(1).max(64).optional(),
     })
     .strict(),
   z.object({ kind: z.literal("cli-users"), host: z.string().min(1).max(253) }).strict(),

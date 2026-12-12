@@ -26,6 +26,19 @@ export function repairWayOf(
   return host.server ? "key" : undefined;
 }
 
+/** The order that repairs a GitHub CLI account: as that person by their number, never as whoever GitHub CLI has active. */
+export function cliRepairOrder(
+  host: string,
+  row: Pick<ForgeSignInView, "login" | "id" | "account">,
+) {
+  return {
+    kind: "add-cli" as const,
+    host,
+    ...(row.login ? { user: row.login } : {}),
+    account: accountOrderKey(row),
+  };
+}
+
 /**
  * The accounts on a host beside its first (default) one, as rows under the
  * host's row: who each is, a way to make it the default or sign it out, and
@@ -129,11 +142,7 @@ export function ForgeAccounts({
                       const way = repairWay(row);
                       if (way === "cli")
                         return startSignIn(() =>
-                          window.infinitary.forges.account({
-                            kind: "add-cli",
-                            host,
-                            ...(row.login ? { user: row.login } : {}),
-                          }),
+                          window.infinitary.forges.account(cliRepairOrder(host, row)),
                         );
                       if (way === "key") return setKeyingAgain(accountOrderKey(row));
                       startSignIn(() =>

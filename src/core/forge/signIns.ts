@@ -741,7 +741,7 @@ export class ForgeSignIns {
    */
   async signInWithCli(
     address: string,
-    options: { add?: boolean; user?: string } = {},
+    options: { add?: boolean; user?: string; again?: string } = {},
   ): Promise<ForgeCliSignInResult> {
     const host = hostOfAddress(address);
     if (!host || !isForgeHostName(host)) return { ok: false, problem: "not-github", host: null };
@@ -779,18 +779,23 @@ export class ForgeSignIns {
     }
     if (!offered) this.onServers.set(host, provider);
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
-    const kept = this.keep(host, options.add === true, {
-      token: "",
-      scopes: reading.scopes ?? [],
-      login: reading.login,
-      ...(reading.id ? { userId: reading.id } : {}),
-      createdAt: this.now(),
-      ...(offered || !server ? {} : { kind: server.kind, gitUser: server.gitUser }),
-      way: "cli",
-      program,
-      // A named or added account is asked for by its login wherever its file ends up, a promoted default included.
-      ...(options.user || options.add ? { cliUser: reading.login ?? options.user } : {}),
-    });
+    const kept = this.keep(
+      host,
+      options.add === true,
+      {
+        token: "",
+        scopes: reading.scopes ?? [],
+        login: reading.login,
+        ...(reading.id ? { userId: reading.id } : {}),
+        createdAt: this.now(),
+        ...(offered || !server ? {} : { kind: server.kind, gitUser: server.gitUser }),
+        way: "cli",
+        program,
+        // A named or added account is asked for by its login wherever its file ends up, a promoted default included.
+        ...(options.user || options.add ? { cliUser: reading.login ?? options.user } : {}),
+      },
+      options.again,
+    );
     if (!kept) return { ok: false, problem: "refused", host };
     const { account, before } = kept;
     this.cliTokens.set(slot(host, account), { token: asked.token, at: this.now() });
@@ -878,6 +883,7 @@ export class ForgeSignIns {
 
   /** Forget a host's sign-in: its directory goes, and so does anything said about it. */
   signOut(host: string, account?: string): void {
+    this.options.store.requireSettled(host);
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
     const before = this.health.get(slot(host, account))?.state ?? "none";
     const leaving = this.options.store.read(host, account);
@@ -941,6 +947,7 @@ export class ForgeSignIns {
         return this.signInWithCli(order.host, {
           add: true,
           ...(order.user ? { user: order.user } : {}),
+          ...(order.account ? { again: order.account } : {}),
         });
       case "cli-users": {
         const program = this.options.cli?.find();

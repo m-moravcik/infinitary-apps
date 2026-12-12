@@ -141,13 +141,22 @@ elif [ -n "$repo" ]; then
   esac
 fi
 
+# A route or copy names the person by the host's number. When no account folder holds that number
+# it is the default's, and the default's record must still say so when read below: a default swapped
+# since the route was written refuses instead of answering as the other person.
+expect=
+if [ -n "$account" ] && [ ! -f "$dir/$host/accounts/$account/sign-in.json" ]; then
+  expect=$account
+  account=
+fi
+
 # A clone the app makes for an account that found the repository names that account in its own
 # environment, so the choice reaches only that process, never another git run on the same address.
 want=${INFINITARY_GIT_ACCOUNT:-}
-expect=
 if [ "$want" = . ]; then
   # The default itself, chosen on purpose: no route and no owner guess may replace it.
   account=
+  expect=
 elif [ -n "$want" ]; then
   case $want in
     .* | *[!A-Za-z0-9._-]*) exit 1 ;;
@@ -189,6 +198,13 @@ if [ "$way" = cli ]; then
   # A verified account (it has the host's number) is asked for by its own login even when it is the
   # default, so a promoted account never answers with whichever user GitHub CLI has active.
   verified=$(printf '%s\n' "$record" | sed -n 's/.*"userId":"\([^"\\]*\)".*/\1/p' | head -n 1)
+  # Only a host with several accounts, or a credential asked for by its person's number, is held to
+  # its person; a host with one account answers as it always did, whatever its record now knows.
+  several=
+  for entry in "$dir/$host"/accounts/*/sign-in.json; do
+    [ -f "$entry" ] && several=1
+  done
+  if [ -z "$several" ] && [ -z "$expect" ]; then verified=; fi
   if [ -z "$login" ] && { [ -n "$account" ] || [ -n "$verified" ]; }; then
     # Another account on the host: ask GitHub CLI for that login's token, not its active one.
     login=$(printf '%s\n' "$record" | sed -n 's/.*"login":"\([^"\\]*\)".*/\1/p' | head -n 1)

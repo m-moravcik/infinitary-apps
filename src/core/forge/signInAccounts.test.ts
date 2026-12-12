@@ -271,6 +271,65 @@ describe("GitHub CLI accounts on one host", () => {
     expect(asked).toEqual(["bob"]);
   });
 
+  // INA-3: repairing one person's CLI sign-in never adds or replaces another person.
+  it("repairs a CLI account only as that person, refusing whoever else GitHub CLI answers with", async () => {
+    const root = join(scratchDir("infinitary-accounts-cli-again-"), "forges");
+    const people: Record<string, { login: string; id: string }> = {
+      "tok-alice": { login: "alice", id: "100" },
+      "tok-bob": { login: "bob", id: "200" },
+      "tok-reassigned": { login: "alice", id: "300" },
+    };
+    let active = "tok-alice";
+    const signIns = new ForgeSignIns({
+      store: new ForgeSignInStore(root),
+      providers: [
+        {
+          host: "github.com",
+          name: "GitHub",
+          start: async () => CODE,
+          wait: async () => ({ outcome: "denied" }),
+          whoAmI: async (token) => ({
+            state: "ok",
+            login: people[token]?.login ?? "nobody",
+            id: people[token]?.id,
+          }),
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => 1_000,
+      cli: { find: () => "/opt/gh", token: async () => ({ token: active }) },
+    });
+    await signIns.signInWithCli("github.com", { user: "alice" });
+    active = "tok-bob";
+    await signIns.signInWithCli("github.com", { add: true, user: "bob" });
+    const before = signIns.accountsOn("github.com").map((entry) => entry.id);
+    expect(before).toEqual(["100", "200"]);
+
+    // Alice's login now answers with another person: neither a new account nor a replacement results.
+    active = "tok-reassigned";
+    expect(
+      await signIns.accountOrder({
+        kind: "add-cli",
+        host: "github.com",
+        user: "alice",
+        account: "#100",
+      }),
+    ).toMatchObject({ ok: false });
+    expect(signIns.accountsOn("github.com").map((entry) => entry.id)).toEqual(before);
+
+    active = "tok-alice";
+    expect(
+      await signIns.accountOrder({
+        kind: "add-cli",
+        host: "github.com",
+        user: "alice",
+        account: "#100",
+      }),
+    ).toMatchObject({ ok: true });
+    expect(signIns.accountsOn("github.com").map((entry) => entry.id)).toEqual(before);
+  });
+
   // The review's finding on CLI credentials (#585): GitHub CLI's answer is the account's only when the host says so.
   it("gives no token when GitHub CLI answers with another person's credential", async () => {
     const root = join(scratchDir("infinitary-accounts-cli-mismatch-"), "forges");
@@ -707,6 +766,25 @@ describe("a swap a stop interrupted", () => {
       expectSwapped(store, host);
     },
   );
+
+  // INA-3: an order made while the host was withheld never runs against the recovered host.
+  it("refuses a sign-out issued before a swap's replay could finish, and keeps both recovered sign-ins", () => {
+    const { root, store, host } = twoAccounts("infinitary-swap-stale-order-");
+    const signIns = new ForgeSignIns({
+      store: new ForgeSignInStore(root),
+      providers: [github({ token: "tok_alice" })],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => 1_000,
+    });
+    const { kept } = journaled(store, host);
+    mkdirSync(kept, { recursive: true });
+
+    expect(() => signIns.signOut("github.com")).toThrow(/finished/);
+
+    expectSwapped(store, host);
+    expect(signIns.accountsOn("github.com").map((entry) => entry.id)).toEqual(["200", "100"]);
+  });
 
   it("opens every other host when one host's interrupted swap cannot be finished", () => {
     const { root, store, host } = twoAccounts("infinitary-swap-isolated-");
