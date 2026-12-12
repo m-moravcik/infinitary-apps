@@ -1,6 +1,6 @@
 import { type CheckChangeInput, type CheckRepairLedger, failingRun } from "@shared/checkRepair";
 import { appTool } from "../axi/appToolWords";
-import { type ForgeCheck, isRedCheckState } from "../forge";
+import { type ForgeCheck, isFullCommitId, isRedCheckState } from "../forge";
 import type { TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { liveWaitCycle, waitCycleWords } from "../tasks/waitCycles";
@@ -98,6 +98,14 @@ export function declareCheckAction(
     return {
       read: false,
       text: "Check declaration refused: provide one declaration with evidence.",
+    };
+  // A settlement matches its repair's head exactly, so a head that names no version (a
+  // placeholder, a shortened id) could never be settled and would stay listed as open in
+  // every reading's facts (INF-12362).
+  if (input.repair && !isFullCommitId(input.repair.headSha))
+    return {
+      read: false,
+      text: `Repair refused: its headSha, "${input.repair.headSha}", is not a full commit id. Commit and push the fix, then declare it with its new head's full id as git rev-parse HEAD prints it; the settlement names that same id.`,
     };
   const declaration = input.declaration;
   if (declaration) {

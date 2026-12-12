@@ -100,6 +100,7 @@ Version-1 stories keep their existing drawing; the report, legacy descriptions a
 The crewmate is told that once, on `emit_card`'s `presentation` field (`tests/crewmate-fixed-context.test.ts`).
 Failed checks first require reading the failed step and logs and declaring an explicit diagnosis at the head/check via `check_change`.
 Own regressions are repaired on this task: the crewmate declares a stable repair id, source head, new target head/check and fix evidence, and later settles that repair with a `declaration` naming it, its version and its outcome.
+The settlement matches the repair's head exactly, so `check_change` refuses a repair whose head is not a full commit id, such as a placeholder or a shortened id, and records nothing (`declareCheckAction`).
 The host records each diagnosis, repair and settlement and counts none of them.
 When a crewmate stops repairing and reports a blocker (no merge card) is the delivery judgment's guidance (`resources/runbooks/delivery`), never a host count.
 The first mate takes a blocker report through stall recovery, then coordinates the next owner or asks the captain for one decision on its task, carrying the other ways its wake names.
