@@ -462,7 +462,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/integrations/providers/mcp/mcpIntegration.keys.test.ts` | a stand-in MCP server that needs its key, as a Node child over stdio at the run's own priority and on a local HTTP server, with real Secrets on disposable custody, through the integrations service | 10 s, the budget these cases carried in `mcpIntegration.test.ts` |
 | `src/core/integrations/providers/mcp/mcpIntegration.signIn.test.ts` | a stand-in MCP server and its sign-in on local HTTP servers, with real Secrets on disposable custody, through the integrations service | 10 s, the budget these cases carried in `mcpIntegration.test.ts` |
 | `src/core/claude/claudeCli.test.ts` | stub client executables | 5 s default |
-| `src/core/hostEnv.gitSignIn.test.ts` | real git, openssl, a local HTTPS host | 5 s default |
+| `src/core/hostEnv.gitSignIn.test.ts` | real git, openssl, a local HTTPS host | 10 s on the clone, fetch and push case (fastest 1.6 s, a dozen git starts), 5 s default for the rest |
 | `src/core/workspace/repoRegistry.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/workspace/commitName.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/workspace/projectContributions.test.ts` | disposable upstream and fork repositories, real fetch and branch pushes at the run's own priority | 15 s (Linux batch fastest of six runs 2.4 s, a prepared task kept on a detached checkout) |

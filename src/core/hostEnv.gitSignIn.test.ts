@@ -442,7 +442,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(
       await run(home, "clone", "--quiet", url("other/thing"), join(home, "other-thing")),
     ).not.toBe(0);
-  });
+  }, 10_000);
 
   it("gives a host with no sign-in here nothing, and fails without waiting on a prompt", async () => {
     const host = await challengingHost();
