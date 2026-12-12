@@ -1,10 +1,12 @@
 import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
+import { hostEnv } from "@core/hostEnv";
 import type { SecretClipboard } from "@core/secrets/clipboard";
 import * as m from "@shared/i18n/messages.generated";
 import { type BuildFlavor, userDataFolderFor } from "@shared/userDataFolders";
 import { app, clipboard, dialog, Notification, shell } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
+import { relaunchInstalledCopy } from "../appImageRestart";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { followProcessesGone } from "../processesGone";
 import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
@@ -262,7 +264,20 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     relaunch:
       options.relaunch ??
       ((execPath) => {
-        if (!isolatedUserDataDir) app.relaunch(execPath ? { execPath, args: [] } : undefined);
+        // An AppImage path starts from this process. Electron's relaunch
+        // helper would start it with no_new_privs, and the new file could
+        // not mount (#697).
+        relaunchInstalledCopy({
+          platform: hostPlatform(),
+          isolated: Boolean(isolatedUserDataDir),
+          execPath,
+          args: [],
+          env: hostEnv(),
+          pid: process.pid,
+          electronRelaunch: (next, args) => {
+            app.relaunch(next ? { execPath: next, args: [...args] } : undefined);
+          },
+        });
         app.quit();
       }),
     // A Windows installer's hand-over opens the new copy: a window only quits,

@@ -795,6 +795,7 @@
         "!tests/dev-starter.test.ts",
         "!tests/antigravity-crew-eval.test.ts",
         "!src/core/update/sourceUpdates.test.ts",
+        "!src/main/appImageRestart.integration.test.ts",
         "!src/core/tasks/firstTag.integration.test.ts",
         "!tests/app-store-checkout.test.ts",
         "!tests/phone-since-pass-git.test.ts",

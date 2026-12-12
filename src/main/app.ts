@@ -11,7 +11,7 @@ import { JoinedHome } from "@core/devices/joinedHome";
 import { dueMove, type FolderMove } from "@core/folderMove/due";
 import { startInBackground } from "@core/helper/background";
 import { grantFollowed } from "@core/helper/fromWindow";
-import { hostPath } from "@core/hostEnv";
+import { hostEnv, hostPath } from "@core/hostEnv";
 import { type Core, startCore } from "@core/index";
 import { isAllowedOpenExternalUrl } from "@core/openExternal";
 import { appPathsFor } from "@core/paths";
@@ -56,6 +56,7 @@ import type { ReleaseNotesView } from "@shared/releaseTracking";
 import { remoteAllowed } from "@shared/remoteAccess";
 import { app, BrowserWindow, dialog, Menu, nativeTheme, powerMonitor, session } from "electron";
 import { hostDesktop, hostPlatform } from "../core/platform";
+import { relaunchInstalledCopy } from "./appImageRestart";
 import { nameAppMenu } from "./appMenu";
 import {
   betweenStops,
@@ -350,8 +351,24 @@ export async function startApp(
   const relaunchNote =
     isDev && isolatedUserDataDir ? settingFrom(process.env, "RELAUNCH_NOTE") : undefined;
   const relaunchWith = (args: string[], execPath?: string) => {
-    if (!isolatedUserDataDir) app.relaunch({ args, ...(execPath ? { execPath } : {}) });
-    else if (relaunchNote) writeFileSync(relaunchNote, JSON.stringify(args));
+    if (isolatedUserDataDir) {
+      if (relaunchNote) writeFileSync(relaunchNote, JSON.stringify(args));
+      return;
+    }
+    // A window following a replaced AppImage starts from the new file, and
+    // from this process: Electron's relaunch helper would start it with
+    // no_new_privs, and the new file could not mount (#697).
+    relaunchInstalledCopy({
+      platform: hostPlatform(),
+      isolated: false,
+      execPath,
+      args,
+      env: hostEnv(),
+      pid: process.pid,
+      electronRelaunch: (next, nextArgs) => {
+        app.relaunch({ args: [...nextArgs], ...(next ? { execPath: next } : {}) });
+      },
+    });
   };
   // The e2e that launches from source without an isolated dir still keeps
   // its window hidden (captain directive: e2e runs are windowless).
