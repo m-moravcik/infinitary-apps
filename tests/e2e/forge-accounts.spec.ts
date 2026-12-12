@@ -114,7 +114,7 @@ test("a repository is signed as the account its owner names, and a saved pick ov
   // The release note's hero picture is taken at build time, never on an ordinary run.
   if (process.env.INFINITARY_TASK_EVIDENCE_DIR)
     await heroShot(launched.app, page, {
-      region: settings.locator("[data-forge-account-pick]").locator("xpath=ancestor::*[1]"),
+      region: settings.locator("[data-forge-account-pick]").locator("xpath=ancestor::*[2]"),
       name: "several-accounts-per-host",
     });
 
