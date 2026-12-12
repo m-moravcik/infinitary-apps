@@ -1304,7 +1304,9 @@ export class ForgeSignIns {
    * twice and the second would read as a refusal.
    */
   private renew(host: string, record: ForgeSignInRecord, account?: string): Promise<Renewal> {
-    const key = slot(host, account);
+    // By the sign-in itself, never its place: a swap moves it while the host answers, and a request
+    // made after the move must share this one, since a refresh token works once.
+    const key = `${host}\n${generation(record)}\n${record.refreshToken ?? ""}`;
     const running = this.renewing.get(key);
     if (running) return running;
     const renewal = this.runRenewal(host, record, account).finally(() => this.renewing.delete(key));

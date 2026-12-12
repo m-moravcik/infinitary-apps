@@ -722,6 +722,28 @@ describe("a short-lived sign-in renews itself (the owner's sign-in, dead eight h
     expect(h.signIns.stateOf("github.com")).toBe("ok");
   });
 
+  it("spends a refresh token once even when a default swap moves the sign-in while GitHub answers", async () => {
+    const h = setup();
+    await signedIn(h);
+    h.store.write(
+      "github.com",
+      { token: "gho_other", scopes: [], login: "other", createdAt: 2 },
+      "other",
+    );
+    h.github.endAccess();
+    h.setClock("2026-09-25T09:52:10.000Z");
+    const release = h.github.holdRenewals();
+    const first = h.signIns.token("github.com");
+    h.store.makeDefault("github.com", "other");
+    const second = h.signIns.token("github.com", "octo");
+    release();
+    // The unbound ask answers for the default as it is when GitHub has answered; the named one for its own account.
+    expect(await Promise.all([first, second])).toEqual(["gho_other", "gho_renewed_1"]);
+    expect(h.github.refreshes).toEqual(["ghr_1"]);
+    expect(h.store.read("github.com", "octo")).toMatchObject({ token: "gho_renewed_1" });
+    expect(h.store.read("github.com")).toMatchObject({ token: "gho_other" });
+  });
+
   it("needs a new sign-in only on proof: GitHub refused the refresh token, which is then dropped", async () => {
     const h = setup();
     await signedIn(h);
