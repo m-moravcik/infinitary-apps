@@ -292,4 +292,15 @@ describe("the account a pasted link's clone uses", () => {
     expect(reads).toBe(2);
     expect(chosen).toBe("200");
   });
+
+  it("arms the expiry of an answer a pasted clone read, and publishes its lapse", async () => {
+    const { choice, timers, changes, later, tick } = setup({ "100": [], "200": ["Acme"] });
+    await choice.accountForClone("github.com", "acme", "app");
+    expect(timers).toHaveLength(1);
+    expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
+    later(ORGANIZATIONS_KEPT_MS + 1);
+    tick();
+    expect(changes).toContain("changed");
+    expect(choice.accountFor("github.com", "acme", "app")).toBeUndefined();
+  });
 });

@@ -149,7 +149,6 @@ export function createAccountChoice(options: {
     const started = (async () => {
       const accounts = options.signIns.accountsOn(host);
       if (accounts.length < 2) return;
-      const began = now();
       // Every answer of the host is read first and kept together, so the API, the Git routes and
       // Settings never see a mixture of old and new ones.
       const staged = new Map<string, { logins: readonly string[]; at: number } | null>();
@@ -175,14 +174,13 @@ export function createAccountChoice(options: {
       let changed = false;
       for (const [id, answer] of staged) {
         const earlier = kept.get(id);
-        // An answer that landed while this read ran is newer than a failure of this read.
-        if (!answer && earlier && earlier.at > began) continue;
         if (answer) kept.set(id, answer);
         else kept.delete(id);
         if (JSON.stringify(answer?.logins) !== JSON.stringify(earlier?.logins)) changed = true;
       }
-      // Each host publishes as it commits, so no host waits on another's slow answer.
+      // Each host publishes and arms its own expiry as it commits, so no host waits on another's slow answer.
       if (changed) options.changed?.();
+      expire();
     })().finally(() => {
       running.delete(host);
     });
@@ -193,7 +191,6 @@ export function createAccountChoice(options: {
   const refresh: AccountChoice["refresh"] = async (only) => {
     const hosts = only ? [only] : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
     await Promise.all(hosts.map(readHost));
-    expire();
   };
 
   const accountForClone: AccountChoice["accountForClone"] = async (host, owner, name) => {
