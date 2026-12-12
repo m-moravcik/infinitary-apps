@@ -208,3 +208,27 @@ describe("the account an organization's repository uses", () => {
     expect(choice.routes("github.com").get("acme/app")).toBe(".");
   });
 });
+
+describe("the account a pasted link's clone uses", () => {
+  function cloneChoice(repos: unknown[]) {
+    return createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => repos as never[],
+      organizations: async (_host, account) => (account === undefined ? [] : ["acme"]),
+      now: () => 1_000,
+    });
+  }
+
+  it("reads the organizations of a host no project is on before it chooses", async () => {
+    expect(await cloneChoice([]).accountForClone("github.com", "acme", "private")).toBe("200");
+  });
+
+  it("names the default by its own id when the owner rule picks the default", async () => {
+    expect(await cloneChoice([]).accountForClone("github.com", "alice", "notes")).toBe("100");
+  });
+
+  it("ignores the pick a registered project holds for the same address", async () => {
+    const pinned = { ...REPO, forgeAccount: "100" };
+    expect(await cloneChoice([pinned]).accountForClone("github.com", "acme", "app")).toBe("200");
+  });
+});

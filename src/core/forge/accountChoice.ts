@@ -37,6 +37,12 @@ export type AccountChoice = {
     /** The repository's own pick when the caller holds the repository; absent looks it up by address. */
     pick?: string | null,
   ) => string | undefined;
+  /**
+   * The account a clone of an address no project holds is made as: the owner rule alone (never another
+   * project's pick), after the host's organizations are read; the default's own id when the default
+   * serves, so the helper never falls back to its own guess. Undefined where one account or none is signed in.
+   */
+  accountForClone: (host: string, owner: string, name: string) => Promise<string | undefined>;
   /** Reads each account's organizations again, where a host has several; resolves once each has answered. */
   refresh: (host?: string) => Promise<void>;
   /** The repositories on a host as the git helper's routes file keeps them: `owner/name` in lower case to the account (`.` the default). */
@@ -134,56 +140,71 @@ export function createAccountChoice(options: {
     return chooseAccount(accounts, originOwner ?? owner, chosen, organizationsOf(host));
   };
 
+  const refresh: AccountChoice["refresh"] = (only) => {
+    // One read at a time: callers that ask while one runs share it.
+    running ??= (async () => {
+      const hosts = only
+        ? [only]
+        : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
+      let changed = false;
+      for (const host of hosts) {
+        const accounts = options.signIns.accountsOn(host);
+        if (accounts.length < 2) continue;
+        // Every answer of the host is read first and kept together, so the API, the Git routes and
+        // Settings never see a mixture of old and new ones.
+        const staged = new Map<string, { logins: readonly string[]; at: number } | null>();
+        for (const { account, id: who } of accounts) {
+          if (!who) continue;
+          const id = key(host, who);
+          const earlier = kept.get(id);
+          if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS / 2) continue;
+          try {
+            const logins = (await options.organizations(host, account, who)).map((name) =>
+              name.toLowerCase(),
+            );
+            // The slot may hold another person by now (the default was swapped meanwhile):
+            // an answer read as one account is never kept for the other.
+            const still = options.signIns.accountsOn(host).find((a) => a.account === account);
+            if (still?.id !== who) continue;
+            staged.set(id, { logins, at: now() });
+          } catch {
+            // A host that cannot say leaves no fresh answer, so the default serves.
+            staged.set(id, null);
+          }
+        }
+        for (const [id, answer] of staged) {
+          const earlier = kept.get(id);
+          if (answer) kept.set(id, answer);
+          else kept.delete(id);
+          if (JSON.stringify(answer?.logins) !== JSON.stringify(earlier?.logins)) changed = true;
+        }
+        // Each host publishes as it commits, so no host waits on another's slow answer.
+        if (changed) options.changed?.();
+        changed = false;
+      }
+      expire();
+    })().finally(() => {
+      running = undefined;
+    });
+    return running;
+  };
+
+  const accountForClone: AccountChoice["accountForClone"] = async (host, owner, name) => {
+    // A read already running may not cover this host: wait it out, then read this host.
+    await running?.catch(() => undefined);
+    await refresh(host);
+    const accounts = options.signIns.accountsOn(host);
+    if (accounts.length < 2) return undefined;
+    // `null` is Automatic: a project that holds this address never lends its pick to a pasted link.
+    const chosen = accountFor(host, owner, name, null);
+    const entry = accounts.find((a) => a.account === chosen);
+    return entry?.account ?? entry?.id ?? undefined;
+  };
+
   return {
     accountFor,
-    refresh: (only) => {
-      // One read at a time: callers that ask while one runs share it.
-      running ??= (async () => {
-        const hosts = only
-          ? [only]
-          : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
-        let changed = false;
-        for (const host of hosts) {
-          const accounts = options.signIns.accountsOn(host);
-          if (accounts.length < 2) continue;
-          // Every answer of the host is read first and kept together, so the API, the Git routes and
-          // Settings never see a mixture of old and new ones.
-          const staged = new Map<string, { logins: readonly string[]; at: number } | null>();
-          for (const { account, id: who } of accounts) {
-            if (!who) continue;
-            const id = key(host, who);
-            const earlier = kept.get(id);
-            if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS / 2) continue;
-            try {
-              const logins = (await options.organizations(host, account, who)).map((name) =>
-                name.toLowerCase(),
-              );
-              // The slot may hold another person by now (the default was swapped meanwhile):
-              // an answer read as one account is never kept for the other.
-              const still = options.signIns.accountsOn(host).find((a) => a.account === account);
-              if (still?.id !== who) continue;
-              staged.set(id, { logins, at: now() });
-            } catch {
-              // A host that cannot say leaves no fresh answer, so the default serves.
-              staged.set(id, null);
-            }
-          }
-          for (const [id, answer] of staged) {
-            const earlier = kept.get(id);
-            if (answer) kept.set(id, answer);
-            else kept.delete(id);
-            if (JSON.stringify(answer?.logins) !== JSON.stringify(earlier?.logins)) changed = true;
-          }
-          // Each host publishes as it commits, so no host waits on another's slow answer.
-          if (changed) options.changed?.();
-          changed = false;
-        }
-        expire();
-      })().finally(() => {
-        running = undefined;
-      });
-      return running;
-    },
+    accountForClone,
+    refresh,
     routes: (host) => {
       const routes = new Map<string, string>();
       for (const repo of options.repos()) {

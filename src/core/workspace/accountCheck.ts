@@ -5,7 +5,7 @@
  */
 export class AccountCheck {
   private automatic:
-    | ((host: string, owner: string, name: string) => string | undefined)
+    | ((host: string, owner: string, name: string) => Promise<string | undefined>)
     | undefined;
   private signedIn: ((host: string | null, id: string) => boolean) | undefined;
 
@@ -18,12 +18,14 @@ export class AccountCheck {
     return !this.signedIn || this.signedIn(host, id);
   }
 
-  setAutomatic(choose: (host: string, owner: string, name: string) => string | undefined): void {
+  setAutomatic(
+    choose: (host: string, owner: string, name: string) => Promise<string | undefined>,
+  ): void {
     this.automatic = choose;
   }
 
-  /** The account the owner rule gives an address with no registered project; none means the default. */
-  forAddress(host: string | null, owner: string, name: string): string | undefined {
+  /** The account the owner rule gives an address no project holds; none where there is nothing to choose. */
+  async forAddress(host: string | null, owner: string, name: string): Promise<string | undefined> {
     return host === null || !owner || !name ? undefined : this.automatic?.(host, owner, name);
   }
 }
