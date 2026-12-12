@@ -2513,12 +2513,10 @@ export async function startPhoneHome(
           };
           break;
         }
-        // A view on this computer marks a card seen, which withdraws its push from a phone that takes withdrawals.
         case "POST shared-seen-mark": {
           const { title = "Latency findings" } = JSON.parse((await controlBody(request)) || "{}");
-          const card = core.services.supervisor.cards
-            .snapshot()
-            .find((card) => card.title === title)!;
+          const cards = core.services.supervisor.cards;
+          const card = cards.snapshot().find((card) => card.title === title)!;
           await core.dispatch("inf:cards:seen-update", [
             card.id,
             card.lifecycleId!,
