@@ -42,7 +42,7 @@ import {
   releaseTaskRemote,
   taskRemoteName,
 } from "./git";
-import { accountEnv, accountOfRemote, type GitAccountOptions } from "./gitAccount";
+import { accountEnv, accountForGit, type GitAccountOptions } from "./gitAccount";
 import { countChangeLines, type LineTotals } from "./lineCount";
 import { landBesideFolder } from "./localLand";
 import { composedName, requireNamedRange } from "./naming";
@@ -649,7 +649,7 @@ export class WorkspaceService {
       }
     }
     const head = `refs/remotes/${remote}/HEAD`;
-    const account = await accountOfRemote(repoDir, remote, this.options);
+    const account = await accountForGit(repoDir, remote, this.options);
     try {
       const declared = await git(repoDir, ["ls-remote", "--symref", "--", remote, "HEAD"], {
         timeoutMs: this.options.fetchTimeoutMs ?? REMOTE_TIMEOUT_MS,
@@ -1187,7 +1187,7 @@ export class WorkspaceService {
     remoteName: string,
   ): Promise<void> {
     const tracking = `refs/remotes/${remoteName}/${branch}`;
-    const account = await accountOfRemote(repo, remoteName, this.options);
+    const account = await accountForGit(repo, remoteName, this.options);
     for (let attempt = 1; ; attempt++) {
       const before = await resolveCommit(repo, tracking);
       try {

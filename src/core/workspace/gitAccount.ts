@@ -21,7 +21,7 @@ export function accountEnv(account: ForgeAccountRef | undefined): Record<string,
  * credential helper is told it and a refusal names it, so a default swapped or a pick changed
  * while git runs moves neither.
  */
-export async function accountOfRemote(
+export async function accountForGit(
   repo: string,
   remoteName: string,
   options: GitAccountOptions & { knownHosts?: () => readonly KnownForgeHost[] },
