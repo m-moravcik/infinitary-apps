@@ -90,6 +90,30 @@ describe("the GitHub gateway for an unsafe data reader", () => {
     ]);
   });
 
+  // The review's finding on kept writes (#585): approval for one account never sends as another.
+  it("sends a kept write only while the account that asked still signs it", async () => {
+    let account = "100";
+    const { service, writeAs, seen, presentReaderAsk, tasks } = await fixture({
+      actorNow: () => account,
+    });
+    const reader = writeAs("task-reader");
+    const comment = {
+      method: "POST" as const,
+      path: "/repos/octo/meter/issues/1/comments",
+      body: '{"body":"Thanks, we can reproduce this."}',
+    };
+    await reader.run(comment);
+    const [ask] = presentReaderAsk.mock.calls.map(([, kept]) => kept.id as string);
+    const take = () => tasks.delivery.takeWriteAsk("task-reader", ask ?? "");
+    account = "200";
+    const refused = await service.sendTaken("task-reader", take(), "once");
+    expect(refused.outcome).toMatchObject({
+      kind: "refused",
+      why: "the account that signs it changed since it was asked, so it was not sent",
+    });
+    expect(seen).toHaveLength(0);
+  });
+
   // INF-7712's approved plan, part 5: a reword takes the place of the
   // waiting row it names, and is refused for anything but that row's call.
   it("keeps a reword in the place of the waiting write it names, and refuses any other", async () => {

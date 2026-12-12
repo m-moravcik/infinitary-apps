@@ -387,6 +387,8 @@ export async function fixture(
     watchRun?: (taskId: string, runId: number) => string;
     /** The project directions a named yes is checked against (`keptYeses`). */
     directions?: Pick<StandingDirections, "standing">;
+    /** The account number a forge signs as when several accounts share the host; absent means one account. */
+    actorNow?: () => string;
     beforeValidationWrite?: (
       taskId: string,
       request: string,
@@ -649,7 +651,11 @@ export async function fixture(
   const service = new GithubGatewayService({
     tasks,
     repos,
-    forgeFor: () => forge,
+    // A prototype copy keeps the forge's methods and adds only the account it signs as.
+    forgeFor: () =>
+      options.actorNow
+        ? Object.assign(Object.create(forge), { actor: options.actorNow, bindActor: () => {} })
+        : forge,
     accountForge: (host = "github.com") =>
       new GitHubForge(
         { kind: "github", host, dir: "" },
