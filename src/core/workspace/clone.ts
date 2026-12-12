@@ -28,9 +28,9 @@ export type Cloned = { empty: boolean };
 export async function cloneProject(
   origin: string,
   dir: string,
-  options: { bare: boolean; timeoutMs: number },
+  options: { bare: boolean; timeoutMs: number; env?: Record<string, string> },
 ): Promise<Cloned> {
-  const remote = { timeoutMs: options.timeoutMs, env: NO_PROMPT };
+  const remote = { timeoutMs: options.timeoutMs, env: { ...NO_PROMPT, ...options.env } };
   try {
     if (!options.bare) return await cloneWhole(origin, dir, remote);
     await git(dirname(dir), ["init", "--quiet", "--bare", "--", dir]);
@@ -77,7 +77,7 @@ function noDefaultBranch(): Error {
 async function cloneWhole(
   origin: string,
   dir: string,
-  remote: { timeoutMs: number; env: typeof NO_PROMPT },
+  remote: { timeoutMs: number; env: Record<string, string> },
 ): Promise<Cloned> {
   // "--" so an origin starting with "-" can never be read as a git option.
   await git(dirname(dir), ["clone", "--quiet", "--", origin, dir], remote);

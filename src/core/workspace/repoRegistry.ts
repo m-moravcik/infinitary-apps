@@ -71,7 +71,7 @@ import {
 } from "../storage/projectStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
-import { AccountClones } from "./accountClones";
+import { AccountCheck } from "./accountCheck";
 import { branchWhereProjectLives } from "./branchWhereProjectLives";
 import { cloneProject } from "./clone";
 import { APP_GIT_IDENTITY, git, isGitRepo } from "./git";
@@ -280,6 +280,8 @@ export type NewRepoRow = {
    * workspace's project and a removed project are refused.
    */
   project?: string | undefined;
+  /** The host's number for the account the project is signed as, saved with its row. */
+  forgeAccount?: string | undefined;
 };
 
 /**
@@ -306,6 +308,7 @@ export function saveNewRepo(
     origin: spec.origin,
     host: repoHostFrom(forgeOf(spec.origin, knownHosts)),
     delivery: spec.delivery,
+    ...(spec.forgeAccount ? { forgeAccount: spec.forgeAccount } : {}),
     autonomy: spec.autonomy ?? false,
     decisionCards: "ask",
     rigor: spec.rigor === undefined ? "standard" : spec.rigor,
@@ -326,8 +329,8 @@ export function saveNewRepo(
         ? ensureRepoProject(db, repo, Date.now(), spec.projectKey)
         : joinableProject(db, spec.project);
     db.prepare(
-      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, added_at, runs_on, project_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, added_at, runs_on, project_id, forge_account)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       repo.id,
       repo.path,
@@ -343,6 +346,7 @@ export function saveNewRepo(
       spec.addedAt ?? Date.now(),
       repo.runsOn,
       projectId,
+      repo.forgeAccount ?? null,
     );
   })();
   return repo;
@@ -368,8 +372,8 @@ export class RepoRegistry {
   /** Who hears a project's Runs on change (`onRunsOn`). */
   private readonly runsOnListeners = new Set<(repo: RepoView) => void>();
   private readonly reposListeners = new Set<() => void>();
-  /** Which accounts are signed in on a host, and the clones in flight (`AccountClones`). */
-  readonly accounts = new AccountClones();
+  /** Which accounts are signed in on a host (`AccountCheck`). */
+  readonly accounts = new AccountCheck();
   private readonly addressListeners = new Set<(former: RepoView, origin: string | null) => void>();
   /** Who hears a project's line of approved changes or its open batch change (`onBatch`). */
   private readonly batchListeners = new Set<(repo: RepoView) => void>();
@@ -1386,27 +1390,21 @@ export class RepoRegistry {
     into: Into,
     account?: string,
   ): Promise<RepoSetupResult> {
-    if (account === undefined) return this.cloneAs(originRaw, name, into);
     const origin = originRaw.trim();
-    if (!this.accounts.allows(forgeOf(origin, this.options.knownHosts?.()).host, account))
+    if (
+      account !== undefined &&
+      !this.accounts.allows(forgeOf(origin, this.options.knownHosts?.()).host, account)
+    )
       // i18n-exempt: a tool answer served to the first mate
       throw new Error("The account that found this project is no longer signed in on its host.");
-    const done = await this.accounts.during(
-      origin,
-      account,
-      () => this.reposChanged(),
-      () => this.cloneAs(originRaw, name, into),
-    );
-    // The pick is the project's own from here on, kept where a later default change never moves it.
-    return done.created
-      ? { ...done, repo: this.configure(done.repo.id, { forgeAccount: account }) }
-      : done;
+    return this.cloneAs(originRaw, name, into, account);
   }
 
   private async cloneAs(
     originRaw: string,
     name: string | undefined,
     into: Into,
+    account?: string,
   ): Promise<RepoSetupResult> {
     const origin = originRaw.trim();
     if (!origin) throw new Error("clone needs a remote URL in origin.");
@@ -1427,6 +1425,7 @@ export class RepoRegistry {
         setupKind: "clone",
         origin: left.origin,
         delivery: "direct-pr",
+        ...(account === undefined ? {} : { forgeAccount: account }),
         ...place,
       });
       return {
@@ -1438,7 +1437,12 @@ export class RepoRegistry {
     }
     const repoName = this.uniqueName(name ?? nameFromOrigin(origin), parent);
     const target = join(parent, repoName);
-    const cloned = await cloneProject(origin, target, { bare: false, timeoutMs: CLONE_TIMEOUT_MS });
+    // The credential belongs to this clone's own git processes, never to a route other operations read.
+    const cloned = await cloneProject(origin, target, {
+      bare: false,
+      timeoutMs: CLONE_TIMEOUT_MS,
+      ...(account === undefined ? {} : { env: { INFINITARY_GIT_ACCOUNT: account } }),
+    });
     this.linkFromFleetRoot(parent, repoName);
     // An empty remote's answer here: seed it like init so task worktrees can branch.
     const createdInitialCommit = cloned.empty && (await this.ensureInitialCommit(target));
@@ -1448,6 +1452,7 @@ export class RepoRegistry {
       setupKind: "clone",
       origin,
       delivery: "direct-pr",
+      ...(account === undefined ? {} : { forgeAccount: account }),
       ...place,
     });
     return { repo, created: true, ...(createdInitialCommit ? { createdInitialCommit } : {}) };
@@ -1628,6 +1633,7 @@ export class RepoRegistry {
     projectKey?: string | undefined;
     /** The existing project it joins, by id, checked joinable. */
     project?: string | undefined;
+    forgeAccount?: string | undefined;
   }): RepoView {
     const repo = saveNewRepo(
       this.db,

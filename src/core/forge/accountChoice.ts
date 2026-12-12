@@ -51,8 +51,6 @@ export const ORGANIZATIONS_REFRESH_MS = ORGANIZATIONS_KEPT_MS / 3;
 export function createAccountChoice(options: {
   signIns: Pick<ForgeSignIns, "accountsOn">;
   repos: () => readonly ChoiceRepo[];
-  /** Clones in flight, each made as the account that found it, before any repository carries the address. */
-  pending?: () => readonly { origin: string; account: string }[];
   /** The organizations an account belongs to, by login; throws where the host cannot say. */
   organizations: (
     host: string,
@@ -159,22 +157,6 @@ export function createAccountChoice(options: {
     },
     routes: (host) => {
       const routes = new Map<string, string>();
-      // A clone in flight is made as the account that found it, over any repository already holding the address.
-      for (const { origin, account } of options.pending?.() ?? []) {
-        const at = forgeOf(origin);
-        if (at.host !== host || !at.owner || !at.name || at.owner.includes("/")) continue;
-        const key = `${at.owner}/${at.name}`.toLowerCase();
-        if (!routes.has(key))
-          routes.set(
-            key,
-            chooseAccount(
-              options.signIns.accountsOn(host),
-              at.owner,
-              account,
-              organizationsOf(host),
-            ) ?? ".",
-          );
-      }
       for (const repo of options.repos()) {
         if (repo.host?.name !== host) continue;
         for (const at of addressesOf(repo)) {

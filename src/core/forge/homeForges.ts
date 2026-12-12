@@ -156,7 +156,6 @@ export function startHomeForges(options: {
   const accountChoice = createAccountChoice({
     signIns: forgeSignIns,
     repos: () => repos.list(),
-    pending: () => repos.accounts.pending(),
     organizations: async (forgeHost, account, expect) => {
       if (changeRequestKind(kindOfHost(forgeHost, forgeSignIns.knownHosts())) !== "github")
         return [];

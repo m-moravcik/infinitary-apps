@@ -78,6 +78,22 @@ if [ -n "$repo" ]; then
   esac
 fi
 
+# A clone the app makes for an account that found the repository names that account in its own
+# environment, so the choice reaches only that process, never another git run on the same address.
+want=${INFINITARY_GIT_ACCOUNT:-}
+if [ -n "$want" ]; then
+  case $want in
+    .* | *[!A-Za-z0-9._-]*) exit 1 ;;
+  esac
+  if [ -f "$dir/$host/accounts/$want/sign-in.json" ]; then
+    account=$want
+  else
+    held=$(sed -n 's/.*"userId":"\([^"\\]*\)".*/\1/p' "$dir/$host/sign-in.json" 2>/dev/null | head -n 1)
+    [ "$held" = "$want" ] || exit 1
+    account=
+  fi
+fi
+
 file=$dir/$host/sign-in.json
 if [ -n "$account" ]; then
   file=$dir/$host/accounts/$account/sign-in.json
