@@ -535,7 +535,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     RELEASE_UPLOAD_MAX_BYTES: outside("refused in words naming the 2 GB cap; send a smaller file"),
     PATH_MAX: physical("refused in words that do not name the bound; give a shorter path"),
   },
-  "src/core/forge/signIns.ts": {
+  "src/core/forge/signInStore.ts": {
     HEALTH_LOG_MAX_BYTES: physical("the oldest lines drop; the newest half is kept"),
   },
   "src/core/forge/workflows.ts": {

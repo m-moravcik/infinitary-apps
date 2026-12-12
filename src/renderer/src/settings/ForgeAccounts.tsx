@@ -115,7 +115,7 @@ export function ForgeAccounts({
         )}
       </div>
       {users && (
-        <div role="group" className="fm-forges-aside-actions" data-forge-cli-users={host}>
+        <div className="fm-forges-aside-actions" data-forge-cli-users={host}>
           {users.map((user) => (
             <Button
               key={user}
