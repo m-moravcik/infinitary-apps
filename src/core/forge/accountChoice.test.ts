@@ -17,6 +17,8 @@ const REPO = {
 
 function setup(answers: Record<string, string[] | Error>) {
   let clock = 1_000;
+  const timers: { at: number; run: () => void }[] = [];
+  const changes: string[] = [];
   const choice = createAccountChoice({
     signIns: { accountsOn: () => ACCOUNTS },
     repos: () => [REPO as never],
@@ -26,8 +28,19 @@ function setup(answers: Record<string, string[] | Error>) {
       return answer;
     },
     now: () => clock,
+    changed: () => changes.push("changed"),
+    after: (ms, run) => timers.push({ at: clock + ms, run }),
   });
-  return { choice, later: (ms: number) => (clock += ms) };
+  return {
+    choice,
+    changes,
+    timers,
+    later: (ms: number) => (clock += ms),
+    /** Runs the timers that are due, as the clock would. */
+    tick: () => {
+      for (const due of timers.splice(0).filter((t) => t.at <= clock)) due.run();
+    },
+  };
 }
 
 describe("the account an organization's repository uses", () => {
@@ -139,6 +152,17 @@ describe("the account an organization's repository uses", () => {
     });
     expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
     expect(choice.routes("github.com").get("acme/app")).toBe("200");
+  });
+
+  // The review's finding on expiry (#585): the API, the Git routes and Settings stop using an answer together.
+  it("tells the routes and Settings when an answer lapses, without waiting for a refresh", async () => {
+    const { choice, changes, later, tick } = setup({ "100": [], "200": ["acme"] });
+    await choice.refresh();
+    expect(changes).toEqual(["changed"]);
+    later(ORGANIZATIONS_KEPT_MS + 1);
+    tick();
+    expect(changes).toEqual(["changed", "changed"]);
+    expect(choice.routes("github.com").get("acme/app")).toBe(".");
   });
 
   it("publishes the default for routes once the answers it used have lapsed", async () => {

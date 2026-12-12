@@ -61,6 +61,8 @@ export function createAccountChoice(options: {
   /** An account's organizations changed what some repository uses. */
   changed?: () => void;
   now?: () => number;
+  /** Runs `run` once after `ms`; a timer that never keeps the app alive by default. */
+  after?: (ms: number, run: () => void) => void;
 }): AccountChoice {
   // Keyed by host and the account's id (the host's number for the person), so
   // an account that now holds another sign-in never inherits the earlier answer.
@@ -68,6 +70,29 @@ export function createAccountChoice(options: {
   let running: Promise<void> | undefined;
   const now = () => options.now?.() ?? Date.now();
   const key = (host: string, id: string) => `${host}#${id}`;
+  let expiryAt = 0;
+
+  /**
+   * An answer past its life stops counting for every consumer at once: the routes and Settings
+   * hear of it through `changed`, at the moment the API stops using it, not at the next refresh.
+   */
+  const expire = (): void => {
+    let dropped = false;
+    for (const [id, read] of kept)
+      if (now() - read.at >= ORGANIZATIONS_KEPT_MS) {
+        kept.delete(id);
+        dropped = true;
+      }
+    if (dropped) options.changed?.();
+    const next = Math.min(...[...kept.values()].map((read) => read.at + ORGANIZATIONS_KEPT_MS));
+    if (kept.size === 0 || next === expiryAt) return;
+    expiryAt = next;
+    const run = () => {
+      if (expiryAt === next) expire();
+    };
+    if (options.after) options.after(Math.max(0, next - now()), run);
+    else setTimeout(run, Math.max(0, next - now())).unref();
+  };
 
   /**
    * Organization membership counts only as a whole: every account of the
@@ -118,13 +143,6 @@ export function createAccountChoice(options: {
           ? [only]
           : [...new Set(options.repos().flatMap((r) => r.host?.name ?? []))];
         let changed = false;
-        // An answer past its life stops counting for every consumer at once: the routes and
-        // Settings hear of it here, with the API that already ignores it.
-        for (const [id, read] of kept)
-          if (now() - read.at >= ORGANIZATIONS_KEPT_MS) {
-            kept.delete(id);
-            changed = true;
-          }
         for (const host of hosts) {
           const accounts = options.signIns.accountsOn(host);
           if (accounts.length < 2) continue;
@@ -150,6 +168,7 @@ export function createAccountChoice(options: {
           }
         }
         if (changed) options.changed?.();
+        expire();
       })().finally(() => {
         running = undefined;
       });

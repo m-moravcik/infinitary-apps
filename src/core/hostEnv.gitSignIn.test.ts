@@ -352,6 +352,25 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     }
     expect([...new Set(writers)]).toEqual(["alice", "pexelo-sk"]);
     expect(existsSync(join(home, "acme-tool", "change"))).toBe(true);
+    // A clone made for the account that found the repository carries it in its own environment, with
+    // no route naming the address, and never as the default; a number nobody holds is refused.
+    store.setRoutes(name, new Map());
+    const cloneAs = (account: string, path: string, into: string) =>
+      new Promise<number>((resolve) => {
+        const child = execFile(
+          "git",
+          ["clone", "--quiet", url(path), join(home, into)],
+          { cwd: home, env: { ...env, INFINITARY_GIT_ACCOUNT: account }, timeout: 30_000 },
+          (error) => resolve(error ? ((error as { code?: number }).code ?? 1) : 0),
+        );
+        child.stdin?.end();
+      });
+    expect(await run(home, "clone", "--quiet", url("acme/tool"), join(home, "unrouted"))).not.toBe(
+      0,
+    );
+    expect(await cloneAs("200", "acme/tool", "found-by-pexelo")).toBe(0);
+    expect(await cloneAs("100", "alice/notes", "found-by-alice")).toBe(0);
+    expect(await cloneAs("300", "acme/tool", "found-by-nobody")).not.toBe(0);
     // Another repository the pexelo-sk account does not own is refused, not retried as the default.
     expect(
       await run(home, "clone", "--quiet", url("other/thing"), join(home, "other-thing")),
