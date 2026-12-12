@@ -481,6 +481,16 @@ other panels. Report in plain words that the panel is built but not on his
 rail, and why, with `waiting_on_captain`, so the task waits for him instead of
 closing as done.
 
+When the captain's words ask for the panel about one project or several, it
+shows only in those, and the first mate sets that with its panel action once
+you have placed it: put the panel's id, the projects as the captain's words name
+them and those words in your report's `needs_firstmate`. Your note then says the
+panel shows while the project filter at the top of the window is on those
+projects or on All projects, and that Projects on its row in Settings →
+Panels changes it. Take the projects only from the captain's words, never from
+what the panel shows; when they name none, the panel shows in every project and
+your note says nothing about projects.
+
 ## What is refused
 
 - An emoji, anywhere, including the manifest's title.

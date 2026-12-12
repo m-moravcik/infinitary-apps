@@ -73,6 +73,7 @@ The focus the rule reads is the held one, so an id of an archived or removed pro
 - **The first mate.**
   The `app_change` `panel` action takes `projects`, a list of project names, keys or ids, or `"all"` (`src/shared/panelActions.ts`, resolved by `panelProjectIds` in `src/core/pi/appTools.ts`), and its feed line names the projects.
   The window's panel answer says a panel is off for the focus, and so does command search when a panel's command is chosen.
+  A new panel built because the captain's words named projects gets exactly those once its crewmate placed it and asked, never projects read from what it shows (`docs/personal-panels.md`).
 - **Kept.**
   `SettingsStore` keeps the lists in a row of their own, `panel-projects`, and a computer that controls another keeps them in `panel-projects.json` beside its look, so an older build still reads its layout (`docs/saved-data-compatibility.md`).
 

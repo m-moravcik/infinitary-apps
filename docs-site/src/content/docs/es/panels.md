@@ -7,7 +7,7 @@ source:
   "#arrange-your-panels":
     "03bec221a1bf3117"
   "#show-a-panel-only-in-some-projects":
-    "9232ce97cfe6b647"
+    "64037fac2732e70e"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -85,6 +85,7 @@ Mientras la ventana está centrada en otro proyecto, el panel deja su barra y su
 Elige uno de sus proyectos o **Todos los proyectos** para que el panel vuelva al mismo sitio.
 Cada panel empieza en **Todos los proyectos**, que lo muestra con cualquier filtro.
 También puedes pedírselo a tu primer oficial, por ejemplo «muestra Tareas solo en mi proyecto web».
+Un panel nuevo que pides sobre algunos de tus proyectos empieza solo en ellos, y su nota dice cómo cambiarlo.
 
 ## Quitar un panel {#remove-a-panel}
 

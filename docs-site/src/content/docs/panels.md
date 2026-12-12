@@ -66,6 +66,7 @@ While the window is focused on another project, the panel leaves its rail and it
 Pick one of its projects or **All projects** to bring the panel back to the same place.
 Every panel starts on **All projects**, which shows it under every filter.
 You can also ask your first mate, such as "show Tasks only in my website project".
+A new panel you ask for about some of your projects starts in just those, and its note says how to change that.
 
 ## Remove a panel
 

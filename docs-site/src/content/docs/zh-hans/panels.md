@@ -7,7 +7,7 @@ source:
   "#arrange-your-panels":
     "03bec221a1bf3117"
   "#show-a-panel-only-in-some-projects":
-    "9232ce97cfe6b647"
+    "64037fac2732e70e"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -85,6 +85,7 @@ Infinitary 自带这些面板。
 选择它的某个项目或“**所有项目**”，面板就会回到原来的位置。
 每个面板一开始都是“**所有项目**”，在任何筛选下都会显示。
 你也可以直接告诉大副，比如“任务面板只在我的网站项目里显示”。
+你为某些项目要的新面板，一开始就只在这些项目里显示，它的说明会告诉你怎么改。
 
 ## 移除面板 {#remove-a-panel}
 

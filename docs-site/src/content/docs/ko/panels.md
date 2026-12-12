@@ -7,7 +7,7 @@ source:
   "#arrange-your-panels":
     "03bec221a1bf3117"
   "#show-a-panel-only-in-some-projects":
-    "9232ce97cfe6b647"
+    "64037fac2732e70e"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -85,6 +85,7 @@ Infinitary에는 다음 패널이 있어요.
 패널의 프로젝트 중 하나나 **모든 프로젝트**를 고르면 패널이 같은 자리로 돌아와요.
 모든 패널은 **모든 프로젝트**로 시작해서 어떤 필터에서도 보여요.
 일등 항해사에게 "작업은 내 웹사이트 프로젝트에서만 보여 줘"처럼 부탁할 수도 있어요.
+특정 프로젝트에 관해 부탁한 새 패널은 처음부터 그 프로젝트에서만 보이고, 바꾸는 방법은 그 노트에 적혀 있어요.
 
 ## 패널 제거하기 {#remove-a-panel}
 

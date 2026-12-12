@@ -7,7 +7,7 @@ source:
   "#arrange-your-panels":
     "03bec221a1bf3117"
   "#show-a-panel-only-in-some-projects":
-    "9232ce97cfe6b647"
+    "64037fac2732e70e"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -85,6 +85,7 @@ Tant que la fenêtre est centrée sur un autre projet, le panneau quitte sa colo
 Choisissez l’un de ses projets ou **Tous les projets** pour ramener le panneau à la même place.
 Chaque panneau commence sur **Tous les projets**, qui l’affiche avec n’importe quel filtre.
 Vous pouvez aussi le demander à votre second, par exemple « affiche Tâches seulement dans mon projet de site web ».
+Un nouveau panneau demandé pour certains de vos projets commence dans ceux-là seulement, et sa note dit comment changer cela.
 
 ## Retirer un panneau {#remove-a-panel}
 

@@ -104,7 +104,7 @@ export const panelLines = {
         { message: "above or below already names the rail and position; leave those out" },
       ),
     // i18n-exempt: served to the first mate, a model, never shown
-    line: "Move, hide or show one panel by its surface id when asked. rail and position move it to that slot's middle; above or below put it just above or below another panel; pick is a full rail's More pick, which moves it to its slot's edge and keeps its header on screen. projects is the projects it shows in, each by id, key or name, or \"all\" for every project (the default): while the window is focused on another project it leaves its rail. reset alone puts every panel back where it asks to be, as Settings → Panels' Reset to defaults; shown, hidden, collapsed and projects stay. Removal stays in personalize.",
+    line: "Move, hide or show one panel by its surface id when asked. rail and position move it to that slot's middle; above or below put it just above or below another panel; pick is a full rail's More pick, which moves it to its slot's edge and keeps its header on screen. projects is the projects it shows in, each by id, key or name, or \"all\" for every project (the default): while the window is focused on another project it leaves its rail. A new panel's build asks you for the projects the captain's words named once it is placed: set exactly those, never ones read from what the panel shows. reset alone puts every panel back where it asks to be, as Settings → Panels' Reset to defaults; shown, hidden, collapsed and projects stay. Removal stays in personalize.",
     // actionRequest resolves the surface, the panel it goes next to and
     // every surface before adapting (INF-2344: one saved arrangement).
     toRequest: (v, c) => {

@@ -7,7 +7,7 @@ source:
   "#arrange-your-panels":
     "03bec221a1bf3117"
   "#show-a-panel-only-in-some-projects":
-    "9232ce97cfe6b647"
+    "64037fac2732e70e"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -85,6 +85,7 @@ Solange das Fenster auf ein anderes Projekt ausgerichtet ist, verlässt das Pane
 Wähle eines seiner Projekte oder **Alle Projekte**, und das Panel ist wieder an derselben Stelle.
 Jedes Panel beginnt mit **Alle Projekte**, also unter jedem Filter.
 Du kannst auch deinen ersten Offizier bitten, etwa „zeig Aufgaben nur in meinem Website-Projekt“.
+Ein neues Panel, das du für einige deiner Projekte anforderst, beginnt nur in diesen, und seine Notiz sagt, wie du das änderst.
 
 ## Ein Panel entfernen {#remove-a-panel}
 
