@@ -11,6 +11,23 @@ import { chooseAccount, type ForgeSignIns } from "./signIns";
  * from the host once per account and kept, so the answer is synchronous
  * for the git helper's routes and for commit identity.
  */
+type ChoiceRepo = Pick<RepoView, "origin" | "host" | "forgeAccount"> & {
+  contribution?: { upstream: { origin: string }; fork: { origin: string } | null };
+};
+
+/** Every address a repository answers to: its origin and, when it contributes through a fork, the upstream and the fork. */
+function addressesOf(repo: ChoiceRepo): { owner: string; name: string }[] {
+  const origins = [
+    repo.origin,
+    repo.contribution?.upstream.origin,
+    repo.contribution?.fork?.origin,
+  ];
+  return origins.flatMap((origin) => {
+    const at = forgeOf(origin);
+    return at.owner && at.name ? [{ owner: at.owner, name: at.name }] : [];
+  });
+}
+
 export type AccountChoice = {
   /** The account id serving `owner/name` on `host`; undefined is the default. */
   accountFor: (
@@ -20,33 +37,32 @@ export type AccountChoice = {
     /** The repository's own pick when the caller holds the repository; absent looks it up by address. */
     pick?: string | null,
   ) => string | undefined;
-  /** The repository's account, for a repository the registry holds. */
-  accountOfRepo: (repo: Pick<RepoView, "origin" | "host" | "forgeAccount">) => string | undefined;
   /** Reads each account's organizations again, where a host has several; resolves once each has answered. */
   refresh: (host?: string) => Promise<void>;
   /** The repositories on a host as the git helper's routes file keeps them: `owner/name` in lower case to the account (`.` the default). */
   routes: (host: string) => Map<string, string>;
 };
 
-/** How long an account's organizations are trusted before a read asks again. */
+/** How long an account's organizations are trusted; past it the default serves until a read answers. */
 export const ORGANIZATIONS_KEPT_MS = 15 * 60_000;
+/** An answer is read again at half its life, and the home asks every third of it, so a kept answer never lapses unread. */
+export const ORGANIZATIONS_REFRESH_MS = ORGANIZATIONS_KEPT_MS / 3;
 
 export function createAccountChoice(options: {
   signIns: Pick<ForgeSignIns, "accountsOn">;
-  repos: () => readonly Pick<RepoView, "origin" | "host" | "forgeAccount">[];
+  repos: () => readonly ChoiceRepo[];
   /** The organizations an account belongs to, by login; throws where the host cannot say. */
   organizations: (host: string, account: string | undefined) => Promise<readonly string[]>;
   /** An account's organizations changed what some repository uses. */
   changed?: () => void;
   now?: () => number;
 }): AccountChoice {
-  // Keyed by host, account and the login the host verified for it, so an
-  // account that now holds another sign-in never inherits the earlier answer.
+  // Keyed by host and the account's id (the host's number for the person), so
+  // an account that now holds another sign-in never inherits the earlier answer.
   const kept = new Map<string, { logins: readonly string[]; at: number }>();
   let running: Promise<void> | undefined;
   const now = () => options.now?.() ?? Date.now();
-  const key = (host: string, account: string | undefined, login: string | null) =>
-    `${host}#${account ?? ""}#${login?.toLowerCase() ?? ""}`;
+  const key = (host: string, id: string) => `${host}#${id}`;
 
   /**
    * Organization membership counts only as a whole: every account of the
@@ -56,44 +72,36 @@ export function createAccountChoice(options: {
    */
   const organizationsOf = (host: string): ReadonlyMap<string, readonly string[]> => {
     const map = new Map<string, readonly string[]>();
-    for (const { account, login } of options.signIns.accountsOn(host)) {
-      const id = account ?? login?.toLowerCase();
-      const read = kept.get(key(host, account, login));
+    for (const { id } of options.signIns.accountsOn(host)) {
+      const read = id ? kept.get(key(host, id)) : undefined;
       if (!id || !read || now() - read.at >= ORGANIZATIONS_KEPT_MS) return new Map();
       map.set(id, read.logins);
     }
     return map;
   };
 
-  const pickOf = (host: string, owner: string | undefined, name: string | undefined) => {
-    if (!owner || !name) return null;
+  /** The first registered repository answering to an address; every path asks here, so they never disagree. */
+  const repoAt = (host: string, owner: string | undefined, name: string | undefined) => {
+    if (!owner || !name) return undefined;
     const who = `${owner}/${name}`.toLowerCase();
-    return (
-      options.repos().find((repo) => {
-        if (repo.host?.name !== host) return false;
-        const at = forgeOf(repo.origin);
-        return at.owner && at.name && `${at.owner}/${at.name}`.toLowerCase() === who;
-      })?.forgeAccount ?? null
-    );
+    return options
+      .repos()
+      .find(
+        (repo) =>
+          repo.host?.name === host &&
+          addressesOf(repo).some((at) => `${at.owner}/${at.name}`.toLowerCase() === who),
+      );
   };
 
   const accountFor: AccountChoice["accountFor"] = (host, owner, name, pick) => {
     const accounts = options.signIns.accountsOn(host);
     if (accounts.length < 2) return undefined;
-    const chosen = pick === undefined ? pickOf(host, owner, name) : pick;
+    const chosen = pick === undefined ? (repoAt(host, owner, name)?.forgeAccount ?? null) : pick;
     return chooseAccount(accounts, owner, chosen, organizationsOf(host));
   };
 
   return {
     accountFor,
-    accountOfRepo: (repo) => {
-      const at = forgeOf(repo.origin);
-      const host = repo.host?.name;
-      if (!host) return undefined;
-      const accounts = options.signIns.accountsOn(host);
-      if (accounts.length < 2) return undefined;
-      return chooseAccount(accounts, at.owner, repo.forgeAccount ?? null, organizationsOf(host));
-    },
     refresh: (only) => {
       // One read at a time: callers that ask while one runs share it.
       running ??= (async () => {
@@ -104,10 +112,11 @@ export function createAccountChoice(options: {
         for (const host of hosts) {
           const accounts = options.signIns.accountsOn(host);
           if (accounts.length < 2) continue;
-          for (const { account, login } of accounts) {
-            const id = key(host, account, login);
+          for (const { account, id: who } of accounts) {
+            if (!who) continue;
+            const id = key(host, who);
             const earlier = kept.get(id);
-            if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS) continue;
+            if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS / 2) continue;
             try {
               const logins = (await options.organizations(host, account)).map((name) =>
                 name.toLowerCase(),
@@ -130,12 +139,12 @@ export function createAccountChoice(options: {
       const routes = new Map<string, string>();
       for (const repo of options.repos()) {
         if (repo.host?.name !== host) continue;
-        const at = forgeOf(repo.origin);
-        if (!at.owner || !at.name || at.owner.includes("/")) continue;
-        routes.set(
-          `${at.owner}/${at.name}`.toLowerCase(),
-          accountFor(host, at.owner, at.name, repo.forgeAccount ?? null) ?? ".",
-        );
+        for (const at of addressesOf(repo)) {
+          if (at.owner.includes("/")) continue;
+          const key = `${at.owner}/${at.name}`.toLowerCase();
+          // The first repository holding an address wins, as `repoAt` has it.
+          if (!routes.has(key)) routes.set(key, accountFor(host, at.owner, at.name) ?? ".");
+        }
       }
       return routes;
     },

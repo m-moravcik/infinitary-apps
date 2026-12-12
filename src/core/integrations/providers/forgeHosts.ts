@@ -40,30 +40,40 @@ export function forgeHostIntegration(
     facts.publicHostIsServerRow && host === facts.publicHost
       ? INTEGRATION_KIND_NAMES[kind]
       : serverHostName(host, SERVER_VIEWS[facts.kind]);
-  const binding = (id: string) => {
-    const row = hosts().find((host) => forgeIntegrationId(kind, host.host) === id);
-    if (!row) throw new Error("This host is no longer signed in.");
+  const bindingOn = (host: string) => {
+    const id = forgeIntegrationId(kind, host);
     return githubIntegration(
-      { signIns: options.signIns, gateway: options.gateway(row.host) },
+      { signIns: options.signIns, gateway: options.gateway(host) },
       {
-        host: row.host,
-        name: rowName(row.host),
+        host,
+        name: rowName(host),
         label: INTEGRATION_KIND_NAMES[kind],
         id,
         kind: facts.kind,
       },
     );
   };
+  // A host's own id names its default account; each other account has an id of its own.
+  const binding = (connectionId: string) => {
+    for (const row of hosts()) {
+      const found = bindingOn(row.host);
+      if (found.connections().some((connection) => connection.id === connectionId)) return found;
+    }
+    throw new Error("This host is no longer signed in.");
+  };
   return {
     kind,
     many: true,
     connections: () =>
-      hosts().flatMap((row) => {
-        const id = forgeIntegrationId(kind, row.host);
-        return binding(id)
+      hosts().flatMap((row) =>
+        bindingOn(row.host)
           .connections()
-          .map((connection) => ({ ...connection, host: row.host, name: rowName(row.host) }));
-      }),
+          .map((connection) => ({
+            ...connection,
+            host: row.host,
+            name: connection.name ?? rowName(row.host),
+          })),
+      ),
     // From the store's own listing, never a view: no sign-in file is read to
     // tell whether one is here. A server's kind is inside its file, so any
     // host this kind could list counts, and a folder that cannot be listed too.

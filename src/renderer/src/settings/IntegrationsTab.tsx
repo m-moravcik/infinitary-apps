@@ -602,12 +602,19 @@ export function IntegrationsTab() {
         )}
         {connected.map((integration) => {
           const client = integration.kind === "google" ? googleState : undefined;
-          const forge =
+          const onHost =
             integration.host || integration.kind === "github"
-              ? forges.signIns.find(
+              ? forges.signIns.filter(
                   (row) => row.host === (integration.host ?? INTEGRATIONS_SIGN_IN_HOST),
                 )
-              : undefined;
+              : [];
+          // A host's account beyond its default is its own connection, found by who it signs in as.
+          const forge =
+            onHost.find(
+              (row) =>
+                !!integration.account &&
+                row.login?.toLowerCase() === integration.account.toLowerCase(),
+            ) ?? onHost[0];
           return (
             <div key={integration.id}>
               <IntegrationRow
@@ -664,14 +671,18 @@ export function IntegrationsTab() {
                   connection={forge}
                 />
               )}
-              {forge?.host === INTEGRATIONS_SIGN_IN_HOST && (
-                <ForgeAccounts
-                  host={forge.host}
-                  accounts={forges.signIns.filter((row) => row.host === forge.host)}
-                  githubCli={forges.githubCli === true}
-                  addable
-                />
-              )}
+              {forge &&
+                !forge.account &&
+                (forge.server?.kind === "github" ||
+                  forge.server?.kind === "gitlab" ||
+                  forge.host === INTEGRATIONS_SIGN_IN_HOST) && (
+                  <ForgeAccounts
+                    host={forge.host}
+                    accounts={onHost}
+                    githubCli={forges.githubCli === true && forge.server?.kind !== "gitlab"}
+                    addable={forge.host === INTEGRATIONS_SIGN_IN_HOST}
+                  />
+                )}
               {integration.held && (
                 <p className="fm-integrations-renamed" data-integration-held={integration.id}>
                   {m.integrationsMcpHeldDetail()}

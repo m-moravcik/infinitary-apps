@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { SignInKind } from "@shared/forgeKinds";
 import type { ForgeSignInState } from "@shared/forges";
 import { INTEGRATION_KIND_NAMES, INTEGRATIONS_SIGN_IN_HOST } from "@shared/integrations";
@@ -19,38 +20,62 @@ import { GITHUB_RUN_EVENTS, lookForRuns, type MovedRepositories } from "./github
 
 const GITHUB_ID = "github";
 
+/**
+ * The id of a host's account beyond its default, as its own connection: made
+ * from the account's id on the host, so it stays when the account's login or
+ * its place in the host's order changes. The default keeps the host's own id,
+ * so a grant kept for it stays.
+ */
+export function accountConnectionId(kind: SignInKind, id: string, accountId: string): string {
+  return `${kind}-a-${createHash("sha256").update(`${id}/${accountId}`).digest("hex").slice(0, 16)}`;
+}
+
 /** The gateway's calls through the github.com sign-in, whoever asks. */
 export type GithubIntegrationGateway = {
   /** A task's read or write, through the github.com sign-in whatever its project is. */
-  read: (taskId: string, input: GithubReadInput, through: "account") => Promise<string>;
-  write: (taskId: string, input: GithubWriteInput, through: "account") => Promise<string>;
+  read: (
+    taskId: string,
+    input: GithubReadInput,
+    through: "account",
+    account?: string,
+  ) => Promise<string>;
+  write: (
+    taskId: string,
+    input: GithubWriteInput,
+    through: "account",
+    account?: string,
+  ) => Promise<string>;
   /** The first mate's read: it has no task, so its calls count as the seat's own. */
-  readAsSeat: (input: GithubReadInput) => Promise<string>;
+  readAsSeat: (input: GithubReadInput, account?: string) => Promise<string>;
   /**
    * The first mate's change, once the integration's approval let it run
    * (INF-1108): its calls count as the seat's own, under the same guards.
    */
-  writeAsSeat: (input: GithubWriteInput) => Promise<string>;
+  writeAsSeat: (input: GithubWriteInput, account?: string) => Promise<string>;
   /**
    * A panel's read and change (docs/integrations.md, "Panels"): a panel is
    * no task and no seat, so its calls spend no allowance. Without them a
    * panel's call is refused.
    */
-  readAsPanel?: (panel: string, input: GithubReadInput) => Promise<string>;
-  writeAsPanel?: (panel: string, input: GithubWriteInput) => Promise<string>;
+  readAsPanel?: (panel: string, input: GithubReadInput, account?: string) => Promise<string>;
+  writeAsPanel?: (panel: string, input: GithubWriteInput, account?: string) => Promise<string>;
   /**
    * An Automation rule's look at GitHub's events (`readForLook`), which
    * throws when it cannot read; without it the binding tells no events.
    */
-  readForLook?: (input: GithubReadInput) => Promise<string>;
+  readForLook?: (input: GithubReadInput, account?: string) => Promise<string>;
 };
 
 export type GithubIntegrationOptions = {
   signIns: {
-    stateOf: (host: string) => ForgeSignInState | undefined;
-    loginOf: (host: string) => string | null;
-    checkNow: (host: string) => Promise<void>;
-    signOut: (host: string) => void;
+    stateOf: (host: string, account?: string) => ForgeSignInState | undefined;
+    loginOf: (host: string, account?: string) => string | null;
+    checkNow: (host: string, account?: string) => Promise<void>;
+    signOut: (host: string, account?: string) => void;
+    /** The accounts signed in on the host, the default first: each one's folder, login and id there. */
+    accountsOn?: (
+      host: string,
+    ) => { account: string | undefined; login: string | null; id: string | null }[];
     /** Whether the host's sign-in file is here, without reading its token. */
     present?: (host: string) => boolean;
   };
@@ -170,39 +195,73 @@ export function githubIntegration(
       : [];
   const readForLook = api?.runEvents ? options.gateway.readForLook : undefined;
   const moved: MovedRepositories = new Map();
+  // Each account beyond the host's default is its own connection (docs/forge.md, "Several accounts on one host").
+  const extras = () =>
+    (options.signIns.accountsOn?.(host) ?? []).flatMap((entry) =>
+      entry.account !== undefined && entry.id
+        ? [
+            {
+              connectionId: accountConnectionId(kind, id, entry.id),
+              account: entry.account,
+              accountId: entry.id,
+              login: entry.login,
+            },
+          ]
+        : [],
+    );
+  /** The folder and id of the account a connection id names; the default is neither. */
+  const accountOf = (connectionId: string) => {
+    if (connectionId === id) return {};
+    const found = extras().find((entry) => entry.connectionId === connectionId);
+    if (!found) throw new Error("This account is no longer signed in.");
+    return { account: found.account, accountId: found.accountId };
+  };
   return {
     kind: "github",
     identity: { id, name },
     connections: () => {
-      const health = options.signIns.stateOf(host);
-      if (health === undefined) return [];
+      const row = (connectionId: string, account: string | undefined, label?: string) => {
+        const health = options.signIns.stateOf(host, account);
+        if (health === undefined) return [];
+        return [
+          {
+            id: connectionId,
+            account: options.signIns.loginOf(host, account),
+            health,
+            ...(label ? { name: label } : {}),
+            actions,
+            ...(readForLook ? { events: [...GITHUB_RUN_EVENTS, ...GITHUB_RELEASE_EVENTS] } : {}),
+          },
+        ];
+      };
       return [
-        {
-          id,
-          account: options.signIns.loginOf(host),
-          health,
-          actions,
-          ...(readForLook ? { events: [...GITHUB_RUN_EVENTS, ...GITHUB_RELEASE_EVENTS] } : {}),
-        },
+        ...row(id, undefined),
+        ...extras().flatMap(({ connectionId, account, login }) =>
+          row(connectionId, account, login ? `${name} (${login})` : undefined),
+        ),
       ];
     },
     ...(readForLook
       ? {
           look: (
-            _id: string,
+            connectionId: string,
             event: string,
             cursor: string | null,
             filter?: Record<string, string>,
-          ) =>
-            event === RELEASE_PUBLISHED
-              ? lookForReleases(readForLook, cursor, filter, (options.now ?? Date.now)(), moved)
-              : lookForRuns(readForLook, event, cursor, filter, (options.now ?? Date.now)(), moved),
+          ) => {
+            const { accountId } = accountOf(connectionId);
+            const read = (input: GithubReadInput) => readForLook(input, accountId);
+            return event === RELEASE_PUBLISHED
+              ? lookForReleases(read, cursor, filter, (options.now ?? Date.now)(), moved)
+              : lookForRuns(read, event, cursor, filter, (options.now ?? Date.now)(), moved);
+          },
         }
       : {}),
     ...(options.signIns.present ? { saved: () => options.signIns.present?.(host) ?? false } : {}),
-    check: () => options.signIns.checkNow(host),
-    remove: () => options.signIns.signOut(host),
-    call: async (_id, action, input, caller) => {
+    check: (connectionId) => options.signIns.checkNow(host, accountOf(connectionId).account),
+    remove: async (connectionId) => options.signIns.signOut(host, accountOf(connectionId).account),
+    call: async (connectionId, action, input, caller) => {
+      const { accountId } = accountOf(connectionId);
       if (!api) throw new Error(`${label} offers no actions yet.`);
       if (caller.kind === "panel") {
         const { readAsPanel, writeAsPanel } = options.gateway;
@@ -210,8 +269,8 @@ export function githubIntegration(
         return {
           text:
             action === "read"
-              ? await readAsPanel(caller.panel.key, input as GithubReadInput)
-              : await writeAsPanel(caller.panel.key, input as GithubWriteInput),
+              ? await readAsPanel(caller.panel.key, input as GithubReadInput, accountId)
+              : await writeAsPanel(caller.panel.key, input as GithubWriteInput, accountId),
         };
       }
       if (action === "read") {
@@ -219,15 +278,20 @@ export function githubIntegration(
         return {
           text:
             caller.kind === "task"
-              ? await options.gateway.read(caller.taskId, read, "account")
-              : await options.gateway.readAsSeat(read),
+              ? await options.gateway.read(caller.taskId, read, "account", accountId)
+              : await options.gateway.readAsSeat(read, accountId),
         };
       }
       return {
         text:
           caller.kind === "task"
-            ? await options.gateway.write(caller.taskId, input as GithubWriteInput, "account")
-            : await options.gateway.writeAsSeat(input as GithubWriteInput),
+            ? await options.gateway.write(
+                caller.taskId,
+                input as GithubWriteInput,
+                "account",
+                accountId,
+              )
+            : await options.gateway.writeAsSeat(input as GithubWriteInput, accountId),
       };
     },
   };

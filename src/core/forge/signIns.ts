@@ -97,6 +97,7 @@ import { GITHUB_CLI_KEPT_MS, type GitHubCli, type GitHubCliToken } from "./githu
 
 import {
   ACCOUNTS_DIR,
+  accountIdOf,
   commitIdentityRevision,
   type ForgeSignInRecord,
   ForgeSignInStore,
@@ -107,6 +108,7 @@ import {
   RENEW_LEAD_MS,
   ROUTES_FILE,
   SIGN_IN_FILE,
+  sameAccount,
 } from "./signInStore";
 
 export {
@@ -127,6 +129,8 @@ export type ForgeWhoAmI =
   | {
       state: "ok";
       login: string;
+      /** The host's own number for the person, which a rename keeps; absent where the host gives none. */
+      id?: string;
       status?: number;
       scopes?: string[];
       /** The user name git gives this sign-in, where the host names one per person (Bitbucket Data Center). */
@@ -227,6 +231,8 @@ export type ForgeSignInEnding = "signed-in" | "expired" | "denied" | "cancelled"
 type Flight = {
   /** The sign-in adds an account beside the host's others, never replaces the default. */
   add?: boolean;
+  /** The sign-in is this account's again: another person's is refused, not kept beside it. */
+  again?: string;
   flow: ForgeSignInFlow;
   abort: AbortController;
   onEnd?: ((ending: ForgeSignInEnding) => void) | undefined;
@@ -259,6 +265,8 @@ export type ForgeSignInsOptions = {
   onSignedIn?: (known: KnownForgeHost) => void;
   /** How many of the person's projects live on a host, for the row's words. */
   projectsOn: (host: string) => number;
+  /** The login each project's host sees for it, by project id, where its host has several accounts. */
+  repoAccounts?: () => Record<string, string>;
   /** The whole view, after every change. */
   push: (view: ForgesView) => void;
   onHealthChange?: (change: ForgeHealthChange) => void;
@@ -296,6 +304,8 @@ export class ForgeSignIns {
     | undefined;
 
   constructor(private readonly options: ForgeSignInsOptions) {
+    // A swap of the default and another account a stop interrupted is finished before anything reads a sign-in.
+    options.store.recoverAll();
     for (const host of this.signedInHosts()) {
       for (const account of [undefined, ...options.store.accounts(host)]) {
         const record = options.store.read(host, account);
@@ -355,6 +365,9 @@ export class ForgeSignIns {
               identityRevision: commitIdentityRevision(record),
             }
           : {}),
+        ...(record && record !== "unreadable" && accountIdOf(record)
+          ? { id: accountIdOf(record) as string }
+          : {}),
         projects: account ? 0 : this.options.projectsOn(host),
         since: record && record !== "unreadable" ? record.createdAt : 0,
         ...(record && record !== "unreadable" && record.applicationId
@@ -364,8 +377,10 @@ export class ForgeSignIns {
         ...(record && record !== "unreadable" && record.way ? { way: record.way } : {}),
       };
     });
+    const repoAccounts = this.options.repoAccounts?.() ?? {};
     return {
       signIns,
+      ...(Object.keys(repoAccounts).length ? { repoAccounts } : {}),
       hosts: [
         ...this.options.providers.map((provider) => ({
           host: provider.host,
@@ -460,13 +475,23 @@ export class ForgeSignIns {
    * first, each by its login (the default's login may be null until the
    * host has answered once). A host with none gives none.
    */
-  accountsOn(host: string): { account: string | undefined; login: string | null }[] {
+  accountsOn(
+    host: string,
+  ): { account: string | undefined; login: string | null; id: string | null }[] {
     if (!this.isSignedIn(host)) return [];
     const accounts = [undefined, ...this.options.store.accounts(host)];
-    return accounts.map((account) => ({
-      account,
-      login: this.loginOf(host, account) ?? this.loginFromFile(host, account),
-    }));
+    return accounts.map((account) => {
+      const record = this.options.store.read(host, account);
+      const login = this.loginOf(host, account) ?? this.loginFromFile(host, account);
+      return {
+        account,
+        login,
+        id:
+          record && record !== "unreadable"
+            ? (record.userId ?? login?.toLowerCase() ?? null)
+            : (login?.toLowerCase() ?? null),
+      };
+    });
   }
 
   private loginFromFile(host: string, account?: string): string | null {
@@ -549,7 +574,7 @@ export class ForgeSignIns {
    */
   async signIn(
     host: string,
-    options: { onEnd?: (ending: ForgeSignInEnding) => void; add?: boolean } = {},
+    options: { onEnd?: (ending: ForgeSignInEnding) => void; add?: boolean; again?: string } = {},
   ): Promise<ForgeSignInFlow> {
     const provider = this.provider(host);
     if (!provider) throw new Error(`${host} offers no sign-in`);
@@ -588,6 +613,7 @@ export class ForgeSignIns {
       abort,
       onEnd: options.onEnd,
       ...(options.add ? { add: true } : {}),
+      ...(options.again ? { again: options.again } : {}),
     };
     this.flight = flight;
     this.pushView();
@@ -661,6 +687,7 @@ export class ForgeSignIns {
       token: key,
       scopes: reading.scopes ?? [],
       login: reading.login,
+      ...(reading.id ? { userId: reading.id } : {}),
       createdAt: this.now(),
       kind: server.kind,
       gitUser: reading.gitUser ?? server.gitUser,
@@ -727,6 +754,7 @@ export class ForgeSignIns {
       token: "",
       scopes: reading.scopes ?? [],
       login: reading.login,
+      ...(reading.id ? { userId: reading.id } : {}),
       createdAt: this.now(),
       ...(offered || !server ? {} : { kind: server.kind, gitUser: server.gitUser }),
       way: "cli",
@@ -762,16 +790,29 @@ export class ForgeSignIns {
     host: string,
     add: boolean,
     record: ForgeSignInRecord,
+    again?: string,
   ): { account: string | undefined; before: ForgeSignInState | "none" } | undefined {
-    const login = record.login?.toLowerCase();
+    if (again !== undefined) {
+      const target = this.options.store.read(host, again);
+      if (target === undefined || (target !== "unreadable" && !sameAccount(target, record)))
+        return undefined;
+      const before = this.health.get(slot(host, again))?.state ?? "none";
+      this.options.store.replace(host, record, again);
+      return { account: again, before };
+    }
     const current = this.options.store.read(host);
     let account: string | undefined;
     if (current !== undefined && current !== "unreadable") {
-      if (login && current.login?.toLowerCase() === login) account = undefined;
-      else if (login && this.options.store.accounts(host).includes(login)) account = login;
+      const other = this.options.store.accounts(host).find((id) => {
+        const kept = this.options.store.read(host, id);
+        return kept && kept !== "unreadable" && sameAccount(kept, record);
+      });
+      if (sameAccount(current, record)) account = undefined;
+      else if (other) account = other;
       else if (add) {
-        if (!login || !isAccountId(login)) return undefined;
-        account = login;
+        const id = accountIdOf(record);
+        if (!id || !isAccountId(id)) return undefined;
+        account = id;
       }
     }
     const before = this.health.get(slot(host, account))?.state ?? "none";
@@ -841,7 +882,10 @@ export class ForgeSignIns {
   > {
     switch (order.kind) {
       case "add-code":
-        return this.signIn(order.host, { add: true });
+        return this.signIn(order.host, {
+          add: true,
+          ...(order.account ? { again: order.account } : {}),
+        });
       case "add-key":
         return this.signInWithKey({ ...order.input, addAccount: true });
       case "add-cli":
@@ -873,7 +917,7 @@ export class ForgeSignIns {
   makeDefault(host: string, account: string): void {
     if (!this.isSignedIn(host, account)) throw new Error(`No account ${account} on ${host}.`);
     const old = this.options.store.read(host);
-    const oldId = old && old !== "unreadable" ? old.login?.toLowerCase() : undefined;
+    const oldId = old && old !== "unreadable" ? accountIdOf(old) : undefined;
     this.options.store.makeDefault(host, account);
     const incoming = this.health.get(slot(host, account));
     const outgoing = this.health.get(slot(host));
@@ -931,8 +975,9 @@ export class ForgeSignIns {
     record: ForgeSignInRecord,
     login: string | null,
     account?: string,
+    userId?: string,
   ): void {
-    const next = { ...record, login };
+    const next = { ...record, login, ...(userId ? { userId } : {}) };
     if (record.login !== null && login !== record.login)
       this.options.store.replace(host, next, account);
     else this.options.store.write(host, next, account);
@@ -980,8 +1025,8 @@ export class ForgeSignIns {
       const login = before?.login ?? latest.login;
       if (reading.state === "ok") {
         next = { state: "ok", login: reading.login };
-        if (reading.login !== latest.login) {
-          this.identify(host, latest, reading.login, account);
+        if (reading.login !== latest.login || (reading.id && reading.id !== latest.userId)) {
+          this.identify(host, latest, reading.login, account, reading.id);
         }
       } else if (reading.state === "rejected" && renewal?.outcome !== "unavailable") {
         next = { state: "needs_reauth", login };
@@ -1035,7 +1080,8 @@ export class ForgeSignIns {
       return undefined;
     const answer = `through GitHub CLI, ${answerOf(reading)}`;
     if (reading.state === "ok") {
-      if (reading.login !== now.login) this.identify(host, now, reading.login, account);
+      if (reading.login !== now.login || (reading.id && reading.id !== now.userId))
+        this.identify(host, now, reading.login, account, reading.id);
       return { next: { state: "ok", login: reading.login }, answer };
     }
     this.cliTokens.delete(slot(host, account));
@@ -1134,15 +1180,21 @@ export class ForgeSignIns {
     this.flight = undefined;
     const server = provider.server ? this.serverFor(provider.server.kind) : undefined;
     const lifetime = lifetimeOf(result, issuedAt);
-    const kept = this.keep(provider.host, flight.add === true, {
-      token: result.token,
-      scopes: result.scopes,
-      login: reading.state === "ok" ? reading.login : null,
-      createdAt: this.now(),
-      ...lifetime,
-      ...(server ? { kind: server.kind, gitUser: server.gitUser } : {}),
-      ...(provider.applicationId ? { applicationId: provider.applicationId } : {}),
-    });
+    const kept = this.keep(
+      provider.host,
+      flight.add === true,
+      {
+        token: result.token,
+        scopes: result.scopes,
+        login: reading.state === "ok" ? reading.login : null,
+        ...(reading.state === "ok" && reading.id ? { userId: reading.id } : {}),
+        createdAt: this.now(),
+        ...lifetime,
+        ...(server ? { kind: server.kind, gitUser: server.gitUser } : {}),
+        ...(provider.applicationId ? { applicationId: provider.applicationId } : {}),
+      },
+      flight.again,
+    );
     if (!kept) {
       this.ended = { host: provider.host, end: "failed" };
       // i18n-exempt: a health log line, read by developers
@@ -1390,24 +1442,21 @@ function labelOf(host: string, account?: string): string {
  * else the default (`undefined`). One account or none is always the default.
  */
 export function chooseAccount(
-  accounts: readonly { account: string | undefined; login: string | null }[],
+  accounts: readonly { account: string | undefined; login: string | null; id?: string | null }[],
   owner: string | undefined,
   pick: string | null | undefined,
   organizations: ReadonlyMap<string, readonly string[]> = new Map(),
 ): string | undefined {
   if (accounts.length < 2) return undefined;
-  const named = pick?.toLowerCase();
-  const wanted = named
-    ? accounts.find((entry) => (entry.account ?? entry.login?.toLowerCase()) === named)
-    : undefined;
+  const idOf = (entry: (typeof accounts)[number]) => entry.id ?? entry.login?.toLowerCase();
+  // A pick names the host's own number for the person, which a renamed login keeps.
+  const wanted = pick ? accounts.find((entry) => idOf(entry) === pick.toLowerCase()) : undefined;
   if (wanted) return wanted.account;
   const who = owner?.toLowerCase();
   if (!who) return undefined;
   const own = accounts.find((entry) => entry.login?.toLowerCase() === who);
   if (own) return own.account;
-  const members = accounts.filter((entry) =>
-    organizations.get(entry.account ?? entry.login?.toLowerCase() ?? "")?.includes(who),
-  );
+  const members = accounts.filter((entry) => organizations.get(idOf(entry) ?? "")?.includes(who));
   return members.length === 1 ? members[0]?.account : undefined;
 }
 

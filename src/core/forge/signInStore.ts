@@ -10,7 +10,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import type { ForgeKind } from "@shared/forge";
 import { type CommitIdentity, commitIdentitySchema, isForgeHostName } from "@shared/forges";
 import { isGitHubCliPath } from "./githubCli";
@@ -41,6 +41,8 @@ export type ForgeSignInRecord = {
   way?: "cli";
   /** GitHub CLI's path on this computer, which the git helper runs too. */
   program?: string;
+  /** The host's own number for the person who signed in: an account's id, which a renamed login keeps. */
+  userId?: string;
   /** GitHub CLI's account for this sign-in, by login, when it was named or added; absent asks GitHub CLI's active one. */
   cliUser?: string;
 };
@@ -65,7 +67,26 @@ export function commitIdentityRevision(record: ForgeSignInRecord): string {
     .digest("hex");
 }
 
-/** An account's id on a host: its lower-case login, which names its folder and never a path. */
+/**
+ * An account's id on a host: the host's own number for the person, else the
+ * lower-case login where a host gives none. It is what a repository's pick
+ * names, and it names the account's folder, never a path.
+ */
+export function accountIdOf(
+  record: Pick<ForgeSignInRecord, "userId" | "login">,
+): string | undefined {
+  return record.userId ?? record.login?.toLowerCase();
+}
+
+/** Whether two sign-ins are one person: by the host's number where both have it, else by login. */
+export function sameAccount(
+  a: Pick<ForgeSignInRecord, "userId" | "login">,
+  b: Pick<ForgeSignInRecord, "userId" | "login">,
+): boolean {
+  if (a.userId && b.userId) return a.userId === b.userId;
+  return !!a.login && a.login.toLowerCase() === b.login?.toLowerCase();
+}
+
 const ACCOUNT_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/;
 
 export function isAccountId(account: string): boolean {
@@ -77,6 +98,10 @@ export const ACCOUNTS_DIR = "accounts";
 /** One `owner/name<TAB>account` line per repository on a host that uses an account other than the default; `.` is the default. */
 export const ROUTES_FILE = "routes";
 const COMMIT_IDENTITY_FILE = "commit-identity.json";
+/** A swap of the default and another account is written here before the first file moves, and removed after the last. */
+const SWAP_JOURNAL = "swap.journal";
+/** Where a swap holds the files that are between two folders. */
+const SWAP_HOLDING = "accounts.swap";
 
 /**
  * A host’s private directory owns both its sign-in and optional attribution.
@@ -118,70 +143,146 @@ export class ForgeSignInStore {
    * where either cannot be told apart.
    */
   makeDefault(host: string, account: string): void {
+    this.recover(host);
     const incoming = this.read(host, account);
     const outgoing = this.read(host);
     if (!incoming || incoming === "unreadable")
       throw new Error(`No account ${account} on ${host}.`);
     if (outgoing && outgoing !== "unreadable") {
-      if (!outgoing.login || !isAccountId(outgoing.login.toLowerCase()))
-        throw new Error(`The default account on ${host} has no login to keep it under.`);
+      const kept = accountIdOf(outgoing);
+      if (!kept || !isAccountId(kept))
+        throw new Error(`The default account on ${host} has no id to keep it under.`);
     }
     const hostDir = this.dirFor(host);
     const there = this.dirFor(host, account);
-    const holding = join(hostDir, `${ACCOUNTS_DIR}.swap-${process.pid}`);
-    mkdirSync(holding, { recursive: true, mode: 0o700 });
-    const files = [SIGN_IN_FILE, COMMIT_IDENTITY_FILE];
-    // Each rename is journaled, so a failure partway puts every file back:
-    // the pair of sign-ins and their identities is never left half swapped.
-    const done: [string, string][] = [];
-    const move = (from: string, to: string) => {
-      for (const name of files) {
-        if (!existsSync(join(from, name))) continue;
-        renameSync(join(from, name), join(to, name));
-        done.push([join(to, name), join(from, name)]);
-      }
-    };
-    try {
-      move(there, holding);
-      if (outgoing && outgoing !== "unreadable") {
-        const kept = this.dirFor(host, (outgoing.login as string).toLowerCase());
-        mkdirSync(kept, { recursive: true, mode: 0o700 });
-        move(hostDir, kept);
-      }
-      move(holding, hostDir);
-    } catch (caught) {
-      for (const [now, was] of done.reverse()) {
-        try {
-          renameSync(now, was);
-        } catch {
-          // The file is where the earlier step left it; the next start reads it as an account.
-        }
-      }
-      rmSync(holding, { recursive: true, force: true });
-      throw caught;
-    }
-    rmSync(holding, { recursive: true, force: true });
-    if (!outgoing || outgoing === "unreadable") rmSync(there, { recursive: true, force: true });
-    else if (!this.present(host, account)) rmSync(there, { recursive: true, force: true });
+    const holding = join(hostDir, SWAP_HOLDING);
+    const incomingFiles = this.filesIn(there);
+    const steps: [string, string][] = incomingFiles.map((name) => [
+      join(there, name),
+      join(holding, name),
+    ]);
+    // An unreadable default has no login to keep it under: it waits in the holding folder and is dropped at the end.
+    const outgoingTo =
+      outgoing && outgoing !== "unreadable"
+        ? this.dirFor(host, accountIdOf(outgoing) as string)
+        : join(holding, "unreadable");
+    for (const name of this.filesIn(hostDir))
+      steps.push([join(hostDir, name), join(outgoingTo, name)]);
+    for (const name of incomingFiles) steps.push([join(holding, name), join(hostDir, name)]);
+    this.swap(host, steps, [holding, join(holding, "unreadable")], [there]);
   }
 
   /**
    * Replace the default with another account, whose files take its place;
    * the old default's files are dropped only once the replacement is in
-   * (a sign-out of the default). The identity moves first: it names the
-   * sign-in it belongs to, so one left behind reads as none.
+   * (a sign-out of the default). The sign-in and its commit identity move
+   * as one recoverable swap, so a stop partway never leaves one without the other.
    */
   promote(host: string, account: string): void {
+    this.recover(host);
     const incoming = this.read(host, account);
     if (!incoming || incoming === "unreadable")
       throw new Error(`No readable account ${account} on ${host}.`);
     const hostDir = this.dirFor(host);
     const there = this.dirFor(host, account);
-    rmSync(join(hostDir, COMMIT_IDENTITY_FILE), { force: true });
-    if (existsSync(join(there, COMMIT_IDENTITY_FILE)))
-      renameSync(join(there, COMMIT_IDENTITY_FILE), join(hostDir, COMMIT_IDENTITY_FILE));
-    renameSync(join(there, SIGN_IN_FILE), join(hostDir, SIGN_IN_FILE));
-    rmSync(there, { recursive: true, force: true });
+    const holding = join(hostDir, SWAP_HOLDING);
+    const steps: [string, string][] = [
+      ...this.filesIn(hostDir).map((name): [string, string] => [
+        join(hostDir, name),
+        join(holding, name),
+      ]),
+      ...this.filesIn(there).map((name): [string, string] => [
+        join(there, name),
+        join(hostDir, name),
+      ]),
+    ];
+    this.swap(host, steps, [holding], [there]);
+  }
+
+  /** The sign-in and identity files a folder holds now. */
+  private filesIn(dir: string): string[] {
+    return [SIGN_IN_FILE, COMMIT_IDENTITY_FILE].filter((name) => existsSync(join(dir, name)));
+  }
+
+  /**
+   * Run file moves under a journal on disk. A live failure moves what moved
+   * back; a stop partway leaves the journal, which `recover` finishes at
+   * the next start, so the pair of sign-ins and their identities is never
+   * left half swapped or deleted.
+   */
+  private swap(host: string, steps: [string, string][], drop: string[], cleanup: string[]): void {
+    const hostDir = this.dirFor(host);
+    mkdirSync(hostDir, { recursive: true, mode: 0o700 });
+    mkdirSync(join(hostDir, SWAP_HOLDING), { recursive: true, mode: 0o700 });
+    const journal = join(hostDir, SWAP_JOURNAL);
+    const temp = `${journal}.${process.pid}.tmp`;
+    writeFileSync(temp, JSON.stringify({ steps, drop, cleanup }), { mode: 0o600 });
+    renameSync(temp, journal);
+    const done: [string, string][] = [];
+    try {
+      for (const [from, to] of steps) {
+        if (!existsSync(from)) continue;
+        mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+        renameSync(from, to);
+        done.push([to, from]);
+      }
+    } catch (caught) {
+      try {
+        for (const [now, was] of done.reverse()) renameSync(now, was);
+        rmSync(journal, { force: true });
+        rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });
+      } catch {
+        // Something could not move back: the journal stays, and the next start finishes the swap.
+      }
+      throw caught;
+    }
+    this.finishSwap(hostDir, drop, cleanup);
+    rmSync(journal, { force: true });
+  }
+
+  private finishSwap(hostDir: string, drop: string[], cleanup: string[]): void {
+    for (const dir of drop) rmSync(dir, { recursive: true, force: true });
+    for (const dir of cleanup)
+      if (dir !== hostDir && !existsSync(join(dir, SIGN_IN_FILE)))
+        rmSync(dir, { recursive: true, force: true });
+  }
+
+  /** Finishes a swap a stop interrupted, where it left a journal; every move it lists that has not happened is made now. */
+  recover(host: string): void {
+    const hostDir = this.dirFor(host);
+    const journal = join(hostDir, SWAP_JOURNAL);
+    if (!existsSync(journal)) return;
+    let plan: { steps?: unknown; drop?: unknown; cleanup?: unknown };
+    try {
+      plan = JSON.parse(readFileSync(journal, "utf8"));
+    } catch {
+      return;
+    }
+    const pairs = (Array.isArray(plan.steps) ? plan.steps : []).filter(
+      (pair): pair is [string, string] =>
+        Array.isArray(pair) && pair.length === 2 && pair.every((p) => typeof p === "string"),
+    );
+    const inside = (path: string) => path.startsWith(`${hostDir}${sep}`);
+    const strings = (list: unknown) =>
+      (Array.isArray(list) ? list : []).filter(
+        (p): p is string => typeof p === "string" && inside(p),
+      );
+    // A journal naming a path outside the host's folder is not ours: it is left alone.
+    if (!pairs.every(([from, to]) => inside(from) && inside(to))) return;
+    for (const [from, to] of pairs) {
+      if (!existsSync(from)) continue;
+      // A target already holding a file means the move happened some other way: never overwrite it.
+      if (existsSync(to)) return;
+      mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+      renameSync(from, to);
+    }
+    this.finishSwap(hostDir, strings(plan.drop), strings(plan.cleanup));
+    rmSync(journal, { force: true });
+  }
+
+  /** Finishes every interrupted swap on every host; called when the sign-ins open. */
+  recoverAll(): void {
+    for (const host of this.hosts()) this.recover(host);
   }
 
   /** The repositories a host's non-default accounts serve, `owner/name` in lower case to the account (`.` the default). */
@@ -250,6 +351,7 @@ export class ForgeSignInStore {
           ? parsed.scopes.filter((s) => typeof s === "string")
           : [],
         login: typeof parsed.login === "string" ? parsed.login : null,
+        ...(typeof parsed.userId === "string" && parsed.userId ? { userId: parsed.userId } : {}),
         createdAt: typeof parsed.createdAt === "number" ? parsed.createdAt : 0,
         ...(typeof parsed.refreshToken === "string" && parsed.refreshToken
           ? { refreshToken: parsed.refreshToken }
@@ -321,8 +423,7 @@ export class ForgeSignInStore {
 
   replace(host: string, record: ForgeSignInRecord, account?: string): void {
     const previous = this.read(host, account);
-    const sameAccount =
-      previous && previous !== "unreadable" && record.login && previous.login === record.login;
+    const sameOwner = previous && previous !== "unreadable" && sameAccount(previous, record);
     // A new sign-in invalidates outstanding editor and health reads, even when
     // its verified account still owns the identity. Both changes publish atomically.
     const { attributionGeneration: _oldOwner, ...fresh } = record;
@@ -331,7 +432,7 @@ export class ForgeSignInStore {
       {
         ...fresh,
         generation: randomUUID(),
-        ...(sameAccount ? { attributionGeneration: attributionGeneration(previous) } : {}),
+        ...(sameOwner ? { attributionGeneration: attributionGeneration(previous) } : {}),
       },
       account,
     );

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { FmEvent } from "@shared/events";
-import { GITHUB_COM, kindOfHost } from "@shared/forge";
+import { forgeOf, GITHUB_COM, kindOfHost } from "@shared/forge";
 import { type ChangeRequestKind, changeRequestHostAt, changeRequestKind } from "@shared/forgeKinds";
 import {
   type ForgeChangeRow,
@@ -18,8 +18,8 @@ import type { AppPaths } from "../paths";
 import type { TrackingStore } from "../releaseTracking";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
-import { createAccountChoice } from "./accountChoice";
-import type { Forge, ForgeLocation } from "./forge";
+import { createAccountChoice, ORGANIZATIONS_REFRESH_MS } from "./accountChoice";
+import { type Forge, ForgeError, type ForgeLocation } from "./forge";
 import { githubCliFor } from "./githubCli";
 import { forgeHealthNoteLine } from "./healthNote";
 import {
@@ -62,7 +62,7 @@ export type HomeForges = {
   /** Each project's forge, by its host's kind; a kind with none here is a plain Git host. */
   forgeFor: ReturnType<typeof createForgeResolver>;
   /** A host's own GitHub or GitLab, with no project: what the gateway reads and writes as the account. */
-  accountForge: (host?: string) => Forge;
+  accountForge: (host?: string, account?: string) => Forge;
   /**
    * What the first mate's own tools ask of where projects live (PR 1.2):
    * locate_project's listing, and the refusal a clone gets from a host
@@ -112,12 +112,14 @@ export function startHomeForges(options: {
   // tagged: an unchanged answer is a 304 that spends no allowance (INF-2149).
   const githubReads = conditionalGets();
   let onForgeHealth: (change: ForgeHealthChange) => void = () => {};
-  let onForgeRenewed: (forgeHost: string) => void = () => {};
+  let onForgeRenewed: (forgeHost: string, account?: string) => void = () => {};
   let integrationsChanged: () => void = () => {};
   // A sign-in, sign-out or default change: the routes follow and the memberships are asked again.
   let onAccountsChanged: () => void = () => {};
   const projectsOnForge = (forgeHost: string) =>
     repos.list().filter((repo) => repo.host?.name === forgeHost).length;
+  // Settings names the login each project's host sees, from the same choice the requests use.
+  let repoAccountLogins: () => Record<string, string> = () => ({});
   const forgeSignIns = new ForgeSignIns({
     store: new ForgeSignInStore(paths.forgesDir),
     providers: forgeSignInProviders({ ...forgeEndpoints, githubFetch: githubReads }),
@@ -133,18 +135,15 @@ export function startHomeForges(options: {
     // A host now known: its projects stamped plain Git hosts are its kind's.
     onSignedIn: (known) => repos.stampKnownHosts([known]),
     projectsOn: (forgeHost) => projectsOnForge(forgeHost),
+    repoAccounts: () => repoAccountLogins(),
     push: (view) => {
       options.push(view);
       integrationsChanged();
       onAccountsChanged();
     },
-    // Another account's health is its own row's in Settings: it raises no card for the host and wakes no other account's work.
-    onHealthChange: (change) => {
-      if (!change.account) onForgeHealth(change);
-    },
-    onRenewed: (forgeHost, account) => {
-      if (!account) onForgeRenewed(forgeHost);
-    },
+    // An account's health is its own: its card, its hold and the work it wakes name it.
+    onHealthChange: (change) => onForgeHealth(change),
+    onRenewed: (forgeHost, account) => onForgeRenewed(forgeHost, account),
     // A GitHub host may sign in through the person's own GitHub CLI instead (docs/forge.md).
     cli: githubCliFor(forgeEndpoints),
     log: (message) => console.info(message),
@@ -161,7 +160,8 @@ export function startHomeForges(options: {
       if (changeRequestKind(kindOfHost(forgeHost, forgeSignIns.knownHosts())) !== "github")
         return [];
       const token = await forgeSignIns.token(forgeHost, account);
-      if (!token) return [];
+      // No token says nothing about membership: unknown, never an empty list.
+      if (!token) throw new Error("organizations: no sign-in token");
       // Every page: an incomplete list would name a membership the account lacks.
       const logins: string[] = [];
       for (let page = 1; ; page++) {
@@ -183,6 +183,24 @@ export function startHomeForges(options: {
     },
   });
   forgeSignIns.setAccountChoice(accountChoice.accountFor);
+  repoAccountLogins = () =>
+    Object.fromEntries(
+      repos.list().flatMap((repo) => {
+        const at = forgeOf(repo.origin);
+        const forgeHost = repo.host?.name;
+        if (!forgeHost) return [];
+        const accounts = forgeSignIns.accountsOn(forgeHost);
+        if (accounts.length < 2) return [];
+        const account = accountChoice.accountFor(
+          forgeHost,
+          at.owner,
+          at.name,
+          repo.forgeAccount ?? null,
+        );
+        const login = accounts.find((row) => row.account === account)?.login;
+        return login ? [[repo.id, login]] : [];
+      }),
+    );
   // The routes file the git helper answers by, made from the repositories as
   // they are now; written on the events that change one (a repository added,
   // removed or given an account, an account signed in or out, an
@@ -204,15 +222,32 @@ export function startHomeForges(options: {
    */
   const accountSigning = (location: ForgeLocation, forgeHost: string) => {
     let used: string | undefined;
+    let bound: string | undefined;
     const now = () =>
       accountChoice.accountFor(forgeHost, location.owner, location.name, location.account ?? null);
+    // The login the host verified for an account: what a held write is approved under.
+    const identity = (account: string | undefined) =>
+      forgeSignIns
+        .accountsOn(forgeHost)
+        .find((row) => row.account === account)
+        ?.login?.toLowerCase() ?? ".";
     return {
       token: () => {
         used = now();
+        if (bound !== undefined && identity(used) !== bound)
+          throw new ForgeError(
+            "refused",
+            // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
+            "the account that signs it changed since it was asked, so it was not sent",
+            true,
+          );
         return forgeSignIns.token(forgeHost, used);
       },
       rejected: () => forgeSignIns.rejected(forgeHost, used),
-      actor: () => now() ?? ".",
+      actor: () => identity(now()),
+      bindActor: (actor: string) => {
+        bound = actor;
+      },
     };
   };
   const githubForge = (location: ForgeLocation) => {
@@ -225,7 +260,7 @@ export function startHomeForges(options: {
       apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
       onSignInRejected: signing.rejected,
     });
-    return Object.assign(forge, { actor: signing.actor });
+    return Object.assign(forge, { actor: signing.actor, bindActor: signing.bindActor });
   };
   const gitlabForge = (location: ForgeLocation) => {
     const forgeHost = location.host ?? "gitlab.com";
@@ -236,7 +271,7 @@ export function startHomeForges(options: {
       apiBaseUrl: gitlabApiBaseFor(forgeHost, forgeEndpoints),
       onSignInRejected: signing.rejected,
     });
-    return Object.assign(forge, { actor: signing.actor });
+    return Object.assign(forge, { actor: signing.actor, bindActor: signing.bindActor });
   };
   const bitbucketForge = (location: ForgeLocation): Forge => {
     const forgeHost = location.host ?? "bitbucket.org";
@@ -272,51 +307,103 @@ export function startHomeForges(options: {
     : resolve;
   const forgeOnHost = (
     forgeHost: string,
+    /** An account's id on the host; absent reads as the host's default. */
+    account?: string,
   ):
     | (Pick<Forge, "listProjects" | "listProjectsPaged" | "findProject"> & {
         nestedNamespace?: boolean;
       })
     | undefined => {
     const kind = kindOfHost(forgeHost, forgeSignIns.knownHosts());
-    return forgeBindings[kind]?.({ kind, host: forgeHost, dir: "" });
+    return forgeBindings[kind]?.({
+      kind,
+      host: forgeHost,
+      dir: "",
+      ...(account ? { account } : {}),
+    });
+  };
+  /** A host's signed-in accounts that can be asked, each by its own id; one row (the default's) where it has one. */
+  const askable = (forgeHost: string) => {
+    const accounts = forgeSignIns.accountsOn(forgeHost);
+    return accounts.length > 1
+      ? accounts.flatMap((entry) => (entry.id ? [{ id: entry.id, login: entry.login }] : []))
+      : [{ id: undefined, login: forgeSignIns.loginOf(forgeHost) }];
   };
   const projectsListed = async (forgeHost: string): Promise<ForgeProjectListing> => {
-    const forge = forgeSignIns.view().hosts.some((entry) => entry.host === forgeHost)
-      ? forgeOnHost(forgeHost)
-      : undefined;
-    if (!forge)
+    const known = forgeSignIns.view().hosts.some((entry) => entry.host === forgeHost);
+    const askers = askable(forgeHost);
+    const forges = known
+      ? askers.flatMap((asker) => {
+          const forge = forgeOnHost(forgeHost, asker.id);
+          return forge ? [{ forge, login: asker.login }] : [];
+        })
+      : [];
+    if (forges.length === 0)
       throw new Error(
         "This app does not know that project host yet. Ask your first mate to add it.",
       );
-    return forge.listProjectsPaged
-      ? forge.listProjectsPaged()
-      : { projects: await forge.listProjects(), complete: true };
+    const settled = await Promise.allSettled(
+      forges.map(({ forge }) =>
+        forge.listProjectsPaged
+          ? forge.listProjectsPaged()
+          : forge.listProjects().then((projects) => ({ projects, complete: true })),
+      ),
+    );
+    const failed = settled.find((result) => result.status === "rejected");
+    const listed = settled.flatMap((result, index) =>
+      result.status === "fulfilled" ? [{ ...result.value, login: forges[index]?.login }] : [],
+    );
+    // Every account failed: the first failure is the answer.
+    if (listed.length === 0 && failed?.status === "rejected") throw failed.reason;
+    const seen = new Set<string>();
+    const projects: ForgeProject[] = [];
+    for (const entry of listed)
+      for (const project of entry.projects) {
+        const key = project.fullName.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        projects.push({
+          ...project,
+          ...(forges.length > 1 && entry.login ? { account: entry.login } : {}),
+        });
+      }
+    return { projects, complete: !failed && listed.every((entry) => entry.complete) };
   };
   const access: HomeForges["access"] = {
     remoteProjects: (name: string, foundLocally: boolean) =>
       remoteProjectsText({
         name,
         foundLocally,
-        hosts: forgeSignIns.view().hosts.flatMap((entry) => {
-          const forge = forgeOnHost(entry.host);
-          if (!forge) return [];
-          return [
-            {
-              host: entry.host,
-              name: entry.name,
-              signedIn: forgeSignIns.isSignedIn(entry.host),
-              login: forgeSignIns.loginOf(entry.host),
-              list: async () =>
-                forge.listProjectsPaged
-                  ? forge.listProjectsPaged()
-                  : { projects: await forge.listProjects(), complete: true },
-              ...(forge.findProject ? { find: forge.findProject.bind(forge) } : {}),
-              ...(forge.nestedNamespace ? { nestedNamespace: true } : {}),
-            },
-          ];
-        }),
+        // Each signed-in account is read in its own right and named, so a private
+        // project only a second account sees is found, with the account that found it.
+        hosts: forgeSignIns.view().hosts.flatMap((entry) =>
+          askable(entry.host).flatMap((asker) => {
+            const forge = forgeOnHost(entry.host, asker.id);
+            if (!forge) return [];
+            return [
+              {
+                host: entry.host,
+                name: entry.name,
+                signedIn: forgeSignIns.isSignedIn(entry.host),
+                login: asker.login,
+                list: async () =>
+                  forge.listProjectsPaged
+                    ? forge.listProjectsPaged()
+                    : { projects: await forge.listProjects(), complete: true },
+                ...(forge.findProject ? { find: forge.findProject.bind(forge) } : {}),
+                ...(forge.nestedNamespace ? { nestedNamespace: true } : {}),
+              },
+            ];
+          }),
+        ),
       }),
-    signInOn: (forgeHost: string) => forgeSignIns.signInOn(forgeHost),
+    signInOn: (forgeHost: string, repo) => {
+      const at = repo?.origin ? forgeOf(repo.origin) : undefined;
+      const account = repo
+        ? accountChoice.accountFor(forgeHost, at?.owner, at?.name, repo.forgeAccount ?? null)
+        : undefined;
+      return forgeSignIns.signInOn(forgeHost, account);
+    },
   };
   // The `forge.changes` panel read: every host with a sign-in, read with it
   // - github.com, each GitHub Enterprise host, gitlab.com, each GitLab
@@ -380,8 +467,16 @@ export function startHomeForges(options: {
         reachable = false;
       }
     }
-    rows.sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
-    return { signedIn: true, reachable, changes: rows };
+    // A change both accounts of a host can see is one row.
+    const seen = new Set<string>();
+    const unique = rows.filter((row) => {
+      const key = `${row.host}\n${row.project.toLowerCase()}\n${row.number}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    unique.sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+    return { signedIn: true, reachable, changes: unique };
   };
   // Git that never prompts, and answers GitHub only with that sign-in:
   // every child the core starts carries the app's helper (hostEnv.ts). The
@@ -401,14 +496,19 @@ export function startHomeForges(options: {
   return {
     signIns: forgeSignIns,
     forgeFor,
-    accountForge: (forgeHost = GITHUB_COM) => {
+    accountForge: (forgeHost = GITHUB_COM, account) => {
       const kind =
         changeRequestHostAt(forgeHost)?.kind ??
         changeRequestKind(
           forgeSignIns.knownHosts().find((entry) => entry.host === forgeHost)?.kind,
         ) ??
         "github";
-      return kindForges[kind]({ kind, host: forgeHost, dir: "" });
+      return kindForges[kind]({
+        kind,
+        host: forgeHost,
+        dir: "",
+        ...(account ? { account } : {}),
+      });
     },
     access,
     changes,
@@ -431,11 +531,25 @@ export function startHomeForges(options: {
         },
         now: Date.now,
       });
-      const waitingChangesOn = (forgeHost: string): number => {
+      /** Whether the account (`undefined`: the default) is the one that serves a repository of the host. */
+      const servedBy = (
+        repo: { origin: string | null; forgeAccount?: string | undefined },
+        forgeHost: string,
+        account: string | undefined,
+      ) => {
+        if (forgeSignIns.accountsOn(forgeHost).length < 2) return account === undefined;
+        if (!repo.origin) return account === undefined;
+        const at = forgeOf(repo.origin);
+        return (
+          accountChoice.accountFor(forgeHost, at.owner, at.name, repo.forgeAccount ?? null) ===
+          account
+        );
+      };
+      const waitingChangesOn = (forgeHost: string, account?: string): number => {
         const onHost = new Set(
           repos
             .list()
-            .filter((repo) => repo.host?.name === forgeHost)
+            .filter((repo) => repo.host?.name === forgeHost && servedBy(repo, forgeHost, account))
             .map((repo) => repo.id),
         );
         return tasks
@@ -448,9 +562,23 @@ export function startHomeForges(options: {
               (task.delivery?.changeLabel !== undefined || task.delivery?.prNumber !== undefined),
           ).length;
       };
-      const onSignInReady = (forgeHost: string, forgeName?: string) => {
-        supervisor.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(forgeHost));
-        void supervisor.resumeForgeSignInTasks(forgeHost);
+      const cardIdOf = (forgeHost: string, account?: string) =>
+        forgeSignInCardId(forgeHost, account ? `account-${account}` : undefined);
+      const onSignInReady = (forgeHost: string, forgeName?: string, account?: string) => {
+        supervisor.cards.hostCards.clearAuthDecisionCard(cardIdOf(forgeHost, account));
+        const many = forgeSignIns.accountsOn(forgeHost).length > 1;
+        // Where a host has several accounts, only the work this account serves goes again.
+        void supervisor.resumeForgeSignInTasks(
+          forgeHost,
+          many
+            ? (record) => {
+                const repo = record.repoId ? repos.get(record.repoId) : undefined;
+                return !!repo && servedBy(repo, forgeHost, account);
+              }
+            : undefined,
+        );
+        // A card's own open-effect sign-in and the project setups belong to the host's default.
+        if (account) return;
         void (async () => {
           const resumedSetups = (await resumeProjectSetups?.(forgeHost)) ?? 0;
           supervisor.finishCardForgeSignIn(forgeHost, forgeName, {
@@ -465,20 +593,24 @@ export function startHomeForges(options: {
       // cannot be reached, when a project lives there, or when a sign-in
       // succeeds. Nothing at all while nothing is signed in.
       onForgeHealth = (change) => {
-        const cardId = forgeSignInCardId(change.host);
+        const cardId = cardIdOf(change.host, change.account);
+        // An account beyond the default is named on its own card, by who it signs in as.
+        const login = change.account ? forgeSignIns.loginOf(change.host, change.account) : null;
+        const place = login ? `${change.name} (${login})` : change.name;
         if (change.to === "needs_reauth") {
           supervisor.cards.hostCards.addForgeSignInCard(
             cardId,
             change.host,
-            change.name,
-            waitingChangesOn(change.host),
-            { cli: forgeSignIns.wayOf(change.host) === "cli" },
+            place,
+            waitingChangesOn(change.host, change.account),
+            { cli: forgeSignIns.wayOf(change.host, change.account) === "cli" },
           );
         } else if (change.to === "ok") {
-          onSignInReady(change.host, change.name);
+          onSignInReady(change.host, change.name, change.account);
         } else if (change.to === "none") {
           supervisor.cards.hostCards.clearAuthDecisionCard(cardId);
         }
+        if (change.account) return;
         if (change.host === GITHUB_COM && change.to === "ok") void starRead.read();
         const note = forgeHealthNoteLine(change, projectsOnForge(change.host));
         if (note) broadcastEvent({ type: "firstmate_note", ...note });
@@ -486,8 +618,8 @@ export function startHomeForges(options: {
       // A short-lived sign-in renewed itself (health stays ok, so no change
       // above fires): a card a git refusal raised for the ended one comes
       // down, and the work it held goes again.
-      onForgeRenewed = (forgeHost) => {
-        onSignInReady(forgeHost, forgeSignIns.nameOf(forgeHost));
+      onForgeRenewed = (forgeHost, account) => {
+        onSignInReady(forgeHost, forgeSignIns.nameOf(forgeHost), account);
       };
       // The first read of every sign-in, at boot, below the UI - after the
       // health log dates this start and the sign-in on file.
@@ -495,6 +627,9 @@ export function startHomeForges(options: {
       void forgeSignIns.checkHealth();
       publishRoutes();
       void accountChoice.refresh();
+      // Organization answers are read again before they lapse, and the routes
+      // the git helper keeps follow the same answers the API uses.
+      setInterval(() => onAccountsChanged(), ORGANIZATIONS_REFRESH_MS).unref();
     },
   };
 }

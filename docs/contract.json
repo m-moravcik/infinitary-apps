@@ -52743,6 +52743,9 @@
                     "unknown"
                   ]
                 },
+                "id": {
+                  "type": "string"
+                },
                 "commitIdentity": {
                   "anyOf": [
                     {
@@ -52980,6 +52983,15 @@
           },
           "githubCli": {
             "type": "boolean"
+          },
+          "repoAccounts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -53039,6 +53051,9 @@
             },
             "private": {
               "type": "boolean"
+            },
+            "account": {
+              "type": "string"
             }
           },
           "required": [
@@ -53103,6 +53118,9 @@
                 },
                 "private": {
                   "type": "boolean"
+                },
+                "account": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -53483,6 +53501,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 253
+                  },
+                  "account": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -53738,6 +53761,9 @@
                         "unknown"
                       ]
                     },
+                    "id": {
+                      "type": "string"
+                    },
                     "commitIdentity": {
                       "anyOf": [
                         {
@@ -53975,6 +54001,15 @@
               },
               "githubCli": {
                 "type": "boolean"
+              },
+              "repoAccounts": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
               }
             },
             "required": [
@@ -54206,6 +54241,9 @@
                     "unknown"
                   ]
                 },
+                "id": {
+                  "type": "string"
+                },
                 "commitIdentity": {
                   "anyOf": [
                     {
@@ -54443,6 +54481,15 @@
           },
           "githubCli": {
             "type": "boolean"
+          },
+          "repoAccounts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -54551,6 +54598,9 @@
                     "unknown"
                   ]
                 },
+                "id": {
+                  "type": "string"
+                },
                 "commitIdentity": {
                   "anyOf": [
                     {
@@ -54788,6 +54838,15 @@
           },
           "githubCli": {
             "type": "boolean"
+          },
+          "repoAccounts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -54862,6 +54921,9 @@
                     "unknown"
                   ]
                 },
+                "id": {
+                  "type": "string"
+                },
                 "commitIdentity": {
                   "anyOf": [
                     {
@@ -55099,6 +55161,15 @@
           },
           "githubCli": {
             "type": "boolean"
+          },
+          "repoAccounts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -170665,6 +170736,9 @@
                     "unknown"
                   ]
                 },
+                "id": {
+                  "type": "string"
+                },
                 "commitIdentity": {
                   "anyOf": [
                     {
@@ -170902,6 +170976,15 @@
           },
           "githubCli": {
             "type": "boolean"
+          },
+          "repoAccounts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [

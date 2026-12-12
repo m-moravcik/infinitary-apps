@@ -1528,10 +1528,15 @@ export class CrewSupervisor {
   }
 
   /** Resume work paused by a typed askpass/auth refusal once that host's sign-in is ready. */
-  async resumeForgeSignInTasks(host: string): Promise<void> {
+  async resumeForgeSignInTasks(
+    host: string,
+    /** Resumes only the tasks it holds true for: a host's account that is ready again wakes only the work it serves. */
+    only?: (record: { id: string; repoId: string | null }) => boolean,
+  ): Promise<void> {
     const ref = `forge-sign-in:${host}`;
     for (const record of this.options.tasks.listOpen()) {
       if (record.kind !== "work" || record.gate?.ref !== ref) continue;
+      if (only && !only(record)) continue;
       this.options.tasks.placement.setGate(
         record.id,
         null,

@@ -2,6 +2,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { settingFrom } from "@shared/envSettings";
 import { SERVER_INTEGRATION_KINDS } from "@shared/forgeKinds";
+import { INTEGRATIONS_SIGN_IN_HOST } from "@shared/integrations";
 import type { CoreEventSink } from "../events";
 import type { ForgeSignIns } from "../forge";
 import type { HostCapabilities } from "../host";
@@ -153,13 +154,26 @@ export function startHomeIntegrations(options: {
       githubIntegration({
         signIns: forgeSignIns,
         gateway: {
-          read: (taskId, input, through) => githubGateway.read(taskId, input, through),
-          write: (taskId, input, through) => githubGateway.write(taskId, input, through, true),
-          readAsSeat: (input) => githubGateway.readAsSeat(input),
-          writeAsSeat: (input) => githubGateway.writeAsSeat(input),
-          readAsPanel: (panel, input) => githubGateway.readAsPanel(panel, input),
-          writeAsPanel: (panel, input) => githubGateway.writeAsPanel(panel, input),
-          readForLook: (input) => githubGateway.readForLook(input),
+          read: (taskId, input, through, account) =>
+            githubGateway.read(
+              taskId,
+              input,
+              account ? { host: INTEGRATIONS_SIGN_IN_HOST, account } : through,
+            ),
+          write: (taskId, input, through, account) =>
+            githubGateway.write(
+              taskId,
+              input,
+              account ? { host: INTEGRATIONS_SIGN_IN_HOST, account } : through,
+              true,
+            ),
+          readAsSeat: (input, account) => githubGateway.readAsSeat(input, undefined, account),
+          writeAsSeat: (input, account) => githubGateway.writeAsSeat(input, undefined, account),
+          readAsPanel: (panel, input, account) =>
+            githubGateway.readAsPanel(panel, input, undefined, account),
+          writeAsPanel: (panel, input, account) =>
+            githubGateway.writeAsPanel(panel, input, undefined, account),
+          readForLook: (input, account) => githubGateway.readForLook(input, undefined, account),
         },
         now,
       }),
@@ -167,13 +181,25 @@ export function startHomeIntegrations(options: {
         forgeHostIntegration(kind, {
           signIns: forgeSignIns,
           gateway: (forgeHost) => ({
-            read: (taskId, input) => githubGateway.read(taskId, input, { host: forgeHost }),
-            write: (taskId, input) => githubGateway.write(taskId, input, { host: forgeHost }, true),
-            readAsSeat: (input) => githubGateway.readAsSeat(input, forgeHost),
-            writeAsSeat: (input) => githubGateway.writeAsSeat(input, forgeHost),
-            readAsPanel: (panel, input) => githubGateway.readAsPanel(panel, input, forgeHost),
-            writeAsPanel: (panel, input) => githubGateway.writeAsPanel(panel, input, forgeHost),
-            readForLook: (input) => githubGateway.readForLook(input, forgeHost),
+            read: (taskId, input, _through, account) =>
+              githubGateway.read(taskId, input, {
+                host: forgeHost,
+                ...(account ? { account } : {}),
+              }),
+            write: (taskId, input, _through, account) =>
+              githubGateway.write(
+                taskId,
+                input,
+                { host: forgeHost, ...(account ? { account } : {}) },
+                true,
+              ),
+            readAsSeat: (input, account) => githubGateway.readAsSeat(input, forgeHost, account),
+            writeAsSeat: (input, account) => githubGateway.writeAsSeat(input, forgeHost, account),
+            readAsPanel: (panel, input, account) =>
+              githubGateway.readAsPanel(panel, input, forgeHost, account),
+            writeAsPanel: (panel, input, account) =>
+              githubGateway.writeAsPanel(panel, input, forgeHost, account),
+            readForLook: (input, account) => githubGateway.readForLook(input, forgeHost, account),
           }),
         }),
       ),

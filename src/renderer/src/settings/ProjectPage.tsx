@@ -1201,10 +1201,15 @@ function ForgeAccountField({
   onPatch: (changes: RepoPolicyPatch) => void;
 }) {
   const [rows, setRows] = useState<ForgeSignInView[]>([]);
+  const [served, setServed] = useState<Record<string, string>>({});
   useEffect(() => {
     let live = true;
-    void window.infinitary.forges.list().then((view) => live && setRows(view.signIns));
-    const off = window.infinitary.forges.onChange((view) => setRows(view.signIns));
+    const take = (view: { signIns: ForgeSignInView[]; repoAccounts?: Record<string, string> }) => {
+      setRows(view.signIns);
+      setServed(view.repoAccounts ?? {});
+    };
+    void window.infinitary.forges.list().then((view) => live && take(view));
+    const off = window.infinitary.forges.onChange(take);
     return () => {
       live = false;
       off();
@@ -1213,9 +1218,8 @@ function ForgeAccountField({
   const origin = forgeOf(repo.origin);
   const accounts = origin.host ? rows.filter((row) => row.host === origin.host) : [];
   if (accounts.length < 2) return null;
-  const idOf = (row: ForgeSignInView) => row.account ?? (row.login ?? "").toLowerCase();
-  const owner = origin.owner?.split("/")[0]?.toLowerCase();
-  const automatic = accounts.find((row) => idOf(row) === owner) ?? accounts[0];
+  // A pick names the account's own id on its host; a row not yet identified cannot be picked.
+  const pickable = accounts.filter((row) => row.id);
   const name = m.settingsProjectsForgeAccount({ host: origin.host ?? "" });
   return (
     <PolicyRow
@@ -1232,12 +1236,13 @@ function ForgeAccountField({
         >
           <option value="">
             {m.settingsProjectsForgeAccountAutomatic({
-              login: automatic?.login ?? automatic?.account ?? "",
+              // The app's own choice for this project (owner, organization, else the default), never re-derived here.
+              login: served[repo.id] ?? "",
             })}
           </option>
-          {accounts.map((row) => (
-            <option key={idOf(row)} value={idOf(row)}>
-              {row.login ?? idOf(row)}
+          {pickable.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.login ?? row.id}
             </option>
           ))}
         </select>

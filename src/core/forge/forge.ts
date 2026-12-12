@@ -410,8 +410,10 @@ export function isTransientForgeFailure(caught: unknown): boolean {
 export type TeamQueueLeftovers = { files: string[]; rule?: string };
 
 export interface Forge {
-  /** The account that signs this forge's requests, as it is now: an account id, `.` for the host's default; absent where the host has one sign-in. */
+  /** The login the host verified for the account that signs this forge's requests, as it is now (`.` when none is verified); absent on a host kind with one sign-in. */
   readonly actor?: () => string;
+  /** From now on this forge signs a request only as that account; one that resolves another fails before anything is sent. */
+  readonly bindActor?: (actor: string) => void;
   readonly kind: ForgeKind;
   readonly host: string | null;
   /** The person's word for where the project lives ("GitHub", a host's address), or null. */

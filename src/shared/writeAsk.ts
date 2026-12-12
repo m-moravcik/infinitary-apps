@@ -30,6 +30,8 @@ export type ForgeWriteAsk = {
    * for the default): the click sends it only as that account.
    */
   actor?: string;
+  /** An integration connection's account on the host (its id there), when it named one: the click sends it through that account. */
+  account?: string;
   /**
    * It addresses the task's own repository where the project lives, as the
    * host's route reads its path, not merely through its sign-in: only such a

@@ -96,6 +96,8 @@ type Target = {
   api: ForgeApi;
   forge: Forge;
   via: ForgeWriteAsk["via"];
+  /** The account an integration connection names (its id on the host); absent is the host's default. */
+  pick?: string;
   /** Asked through the GitHub integration (docs/integrations.md), whatever the task's project is. */
   integration?: true;
 };
@@ -198,7 +200,7 @@ export class GithubGatewayService {
       repos: RepoRegistry;
       forgeFor: (repo: ForgeRepo | undefined, fallbackDir?: string) => Forge;
       /** The github.com sign-in's forge, for a task whose project has no API, or none at all. */
-      accountForge?: (host?: string) => Forge;
+      accountForge?: (host?: string, account?: string) => Forge;
       /** The crewmate's check reading (`check_change` with no declaration). */
       readChecks: (taskId: string) => Promise<string>;
       now: () => number;
@@ -245,7 +247,7 @@ export class GithubGatewayService {
   private readerRead(
     taskId: string,
     input: GithubReadInput,
-    through?: "account" | { host: string },
+    through?: "account" | { host: string; account?: string },
     propagate: boolean | "transient" = false,
   ): Promise<string> {
     return this.answerWith(
@@ -277,7 +279,10 @@ export class GithubGatewayService {
    * Where a reader's call goes: its own project, never the captain's own
    * sign-in, so a reader with no project is refused before any is chosen.
    */
-  private readerTarget(taskId: string, through?: "account" | { host: string }): Target {
+  private readerTarget(
+    taskId: string,
+    through?: "account" | { host: string; account?: string },
+  ): Target {
     if (!this.options.tasks.get(taskId)?.repoId)
       throw new ForgeError("refused", READER_NO_PROJECT_REFUSAL);
     return this.targetOf(taskId, through);
@@ -326,7 +331,7 @@ export class GithubGatewayService {
   read(
     taskId: string,
     input: GithubReadInput,
-    through?: "account" | { host: string },
+    through?: "account" | { host: string; account?: string },
   ): Promise<string> {
     if (this.isReader(taskId)) return this.readerRead(taskId, input, through);
     return this.answer(taskId, ({ api }) => this.readOn(taskId, api, input), through);
@@ -348,9 +353,9 @@ export class GithubGatewayService {
    * integration, docs/integrations.md): it has no task, so its calls count
    * against the seat's own allowance, under the same shape checks and caps.
    */
-  readAsSeat(input: GithubReadInput, host?: string): Promise<string> {
+  readAsSeat(input: GithubReadInput, host?: string, account?: string): Promise<string> {
     return this.answerWith(
-      () => this.accountTarget(host),
+      () => this.accountTarget(host, account),
       ({ api }) => this.readOn(SEAT_CALLS, api, input),
     );
   }
@@ -361,9 +366,9 @@ export class GithubGatewayService {
    * checks and answer cap, that throws when it cannot read, so the rule
    * keeps its place and waits.
    */
-  readForLook(input: GithubReadInput, host?: string): Promise<string> {
+  readForLook(input: GithubReadInput, host?: string, account?: string): Promise<string> {
     return this.answerWith(
-      () => this.accountTarget(host),
+      () => this.accountTarget(host, account),
       ({ api }) => this.readOn(LOOK_CALLS, api, input),
       true,
     );
@@ -378,26 +383,41 @@ export class GithubGatewayService {
    * default-branch moves keep the merge card, and an outcome lost after the
    * request left is unknown, never sent again.
    */
-  writeAsSeat(input: GithubWriteInput, host?: string): Promise<string> {
-    return this.writeAs(SEAT_CALLS, input, host);
+  writeAsSeat(input: GithubWriteInput, host?: string, account?: string): Promise<string> {
+    return this.writeAs(SEAT_CALLS, input, host, account);
   }
 
   /** A panel's read through the github.com sign-in: it spends no allowance (`PANEL_CALLS`). */
-  readAsPanel(panel: string, input: GithubReadInput, host?: string): Promise<string> {
+  readAsPanel(
+    panel: string,
+    input: GithubReadInput,
+    host?: string,
+    account?: string,
+  ): Promise<string> {
     return this.answerWith(
-      () => this.accountTarget(host),
+      () => this.accountTarget(host, account),
       ({ api }) => this.readOn(`${PANEL_CALLS}${panel}`, api, input),
     );
   }
 
   /** A panel's change, once its action's rule, a kept place or a click let it run, under the seat's own guards. */
-  writeAsPanel(panel: string, input: GithubWriteInput, host?: string): Promise<string> {
-    return this.writeAs(`${PANEL_CALLS}${panel}`, input, host);
+  writeAsPanel(
+    panel: string,
+    input: GithubWriteInput,
+    host?: string,
+    account?: string,
+  ): Promise<string> {
+    return this.writeAs(`${PANEL_CALLS}${panel}`, input, host, account);
   }
 
-  private writeAs(calls: string, input: GithubWriteInput, host?: string): Promise<string> {
+  private writeAs(
+    calls: string,
+    input: GithubWriteInput,
+    host?: string,
+    account?: string,
+  ): Promise<string> {
     return this.answerWith(
-      () => this.accountTarget(host),
+      () => this.accountTarget(host, account),
       async ({ api, forge }) => {
         if (input.file !== undefined)
           throw new ForgeError("refused", "A release file goes only through a task's own write.");
@@ -531,7 +551,7 @@ export class GithubGatewayService {
   write(
     taskId: string,
     input: GithubWriteInput,
-    through?: "account" | { host: string },
+    through?: "account" | { host: string; account?: string },
     integrationAllowed = false,
   ): Promise<string> {
     const reader = this.isReader(taskId);
@@ -795,7 +815,8 @@ export class GithubGatewayService {
       // A write asked through the github.com sign-in goes through it, as
       // asked - the GitHub integration's included, whatever the task's
       // project became (docs/integrations.md).
-      target = ask.via === "account" ? this.accountTarget(ask.host) : this.targetOf(taskId);
+      target =
+        ask.via === "account" ? this.accountTarget(ask.host, ask.account) : this.targetOf(taskId);
       if (
         target.via !== ask.via ||
         target.forge.kind !== ask.kind ||
@@ -807,13 +828,18 @@ export class GithubGatewayService {
         });
       }
       // An approval for one account does not authorize another: a repository
-      // pick, a promoted default or a refreshed membership may have changed it.
-      if (ask.actor !== undefined && ask.actor !== (target.forge.actor?.() ?? ".")) {
-        return done({
-          kind: "refused",
-          // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
-          why: "the account that signs it changed since it was asked, so it was not sent",
-        });
+      // pick, a promoted default or a refreshed membership may have changed
+      // it, and an ask kept before accounts were named has no identity to
+      // hold it to. The forge then signs this send only as that account.
+      if (target.forge.actor) {
+        if (ask.actor === undefined || ask.actor !== target.forge.actor()) {
+          return done({
+            kind: "refused",
+            // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
+            why: "the account that signs it changed since it was asked, so it was not sent",
+          });
+        }
+        target.forge.bindActor?.(ask.actor);
       }
       if (ask.file !== undefined) {
         if (this.options.tasks.get(taskId)?.deviceId) {
@@ -1091,6 +1117,7 @@ export class GithubGatewayService {
       host: target.forge.host ?? GITHUB_HOST,
       place: target.api.place,
       via: target.via,
+      ...(target.pick ? { account: target.pick } : {}),
       ...(target.forge.actor ? { actor: target.forge.actor() } : {}),
       ...(route.own && target.via === "project" ? { own: true as const } : {}),
       method: route.method as ForgeWriteAsk["method"],
@@ -1165,13 +1192,18 @@ export class GithubGatewayService {
    * lives where the app has no JSON API - kept on this computer, or on a
    * plain Git host (FI3-1571 pieces 3 and 4).
    */
-  private targetOf(taskId: string, through?: "account" | { host: string }): Target {
+  private targetOf(
+    taskId: string,
+    through?: "account" | { host: string; account?: string },
+  ): Target {
     const task = this.options.tasks.get(taskId);
     if (!task) throw new ForgeError("not-found", "The task is no longer available.");
     // The GitHub integration reaches GitHub itself, whatever the task's project is.
     if (through)
       return {
-        ...this.accountTarget(through === "account" ? undefined : through.host),
+        ...(through === "account"
+          ? this.accountTarget()
+          : this.accountTarget(through.host, through.account)),
         integration: true,
       };
     const repo = task.repoId ? this.options.repos.get(task.repoId) : undefined;
@@ -1185,9 +1217,10 @@ export class GithubGatewayService {
     throw new ForgeError("unsupported", "This project's host has no JSON API the app can reach.");
   }
 
-  private accountTarget(host?: string): Target {
-    const account = this.options.accountForge?.(host);
-    if (account?.api) return { api: account.api, forge: account, via: "account" };
+  private accountTarget(host?: string, pick?: string): Target {
+    const account = this.options.accountForge?.(host, pick);
+    if (account?.api)
+      return { api: account.api, forge: account, via: "account", ...(pick ? { pick } : {}) };
     throw new ForgeError("unsupported", "The app has no GitHub connection to call.");
   }
 
@@ -1563,7 +1596,7 @@ export class GithubGatewayService {
   private answer(
     taskId: string,
     run: (target: Target) => Promise<string>,
-    through?: "account" | { host: string },
+    through?: "account" | { host: string; account?: string },
     propagate: boolean | "transient" = false,
   ): Promise<string> {
     return this.answerWith(() => this.targetOf(taskId, through), run, propagate);

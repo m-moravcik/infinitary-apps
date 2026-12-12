@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ForgesView } from "@shared/forges";
 import { describe, expect, it } from "vitest";
@@ -143,7 +143,9 @@ describe("several accounts on one host", () => {
   it("reads a host's older single-file layout as its default account", async () => {
     const { store, signIns } = setup();
     store.write("github.com", { token: "tok_alice", scopes: [], login: "alice", createdAt: 5 });
-    expect(signIns.accountsOn("github.com")).toEqual([{ account: undefined, login: "alice" }]);
+    expect(signIns.accountsOn("github.com")).toEqual([
+      { account: undefined, login: "alice", id: "alice" },
+    ]);
     expect(readFileSync(join(store.dirFor("github.com"), "sign-in.json"), "utf8")).toContain(
       "tok_alice",
     );
@@ -263,5 +265,136 @@ describe("signing out the default", () => {
     expect(signIns.loginOf("github.com")).toBe("Bob");
     expect(store.read("github.com")).toMatchObject({ login: "Bob" });
     expect(existsSync(join(root, "github.com", "accounts", "bob"))).toBe(false);
+  });
+});
+
+/**
+ * The captain's pick "Use stable IDs and keep saved overrides" (#585): an
+ * account is the host's number for the person, so a renamed login keeps its
+ * folder and every pick of it.
+ */
+describe("accounts by the host's own number", () => {
+  const IDS: Record<string, { login: string; id: string }> = {
+    tok_alice: { login: "alice", id: "100" },
+    tok_bob: { login: "Bob", id: "200" },
+    tok_bob_renamed: { login: "bobby", id: "200" },
+    tok_mallory: { login: "mallory", id: "300" },
+  };
+  function withIds() {
+    const root = join(scratchDir("infinitary-account-ids-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const browser = { token: "tok_alice" };
+    const provider: ForgeSignInProvider = {
+      host: "github.com",
+      name: "GitHub",
+      start: async () => CODE,
+      wait: async () => ({ outcome: "signed-in", token: browser.token, scopes: [] }),
+      whoAmI: async (token) => {
+        const who = IDS[token];
+        return who ? { state: "ok", login: who.login, id: who.id } : { state: "rejected" };
+      },
+    };
+    const signIns = new ForgeSignIns({
+      store,
+      providers: [provider],
+      projectsOn: () => 0,
+      push: () => undefined,
+      now: () => 1_000,
+    });
+    const signInAs = (token: string, options: { add?: boolean; again?: string }) => {
+      browser.token = token;
+      return new Promise<string>((resolve) => {
+        void signIns.signIn("github.com", { ...options, onEnd: resolve });
+      });
+    };
+    return { root, store, signIns, signInAs, browser };
+  }
+
+  it("keeps an account under the host's number and offers that number as its id", async () => {
+    const { store, signIns, signInAs } = withIds();
+    await signInAs("tok_alice", {});
+    await signInAs("tok_bob", { add: true });
+    expect(store.accounts("github.com")).toEqual(["200"]);
+    expect(signIns.accountsOn("github.com")).toEqual([
+      { account: undefined, login: "alice", id: "100" },
+      { account: "200", login: "Bob", id: "200" },
+    ]);
+    expect(signIns.view().signIns.map((row) => row.id)).toEqual(["100", "200"]);
+  });
+
+  it("renews a renamed account in its own folder instead of adding a third", async () => {
+    const { store, signIns, signInAs } = withIds();
+    await signInAs("tok_alice", {});
+    await signInAs("tok_bob", { add: true });
+    await signInAs("tok_bob_renamed", { add: true });
+    expect(store.accounts("github.com")).toEqual(["200"]);
+    expect(store.read("github.com", "200")).toMatchObject({ login: "bobby", userId: "200" });
+    expect(chooseAccount(signIns.accountsOn("github.com"), "acme", "200")).toBe("200");
+  });
+
+  it("signing an account in again refuses another person's sign-in and keeps the account's", async () => {
+    const { store, signInAs } = withIds();
+    await signInAs("tok_alice", {});
+    await signInAs("tok_bob", { add: true });
+    expect(await signInAs("tok_mallory", { add: true, again: "200" })).toBe("failed");
+    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob" });
+    expect(store.accounts("github.com")).toEqual(["200"]);
+    expect(await signInAs("tok_bob_renamed", { add: true, again: "200" })).toBe("signed-in");
+    expect(store.read("github.com", "200")).toMatchObject({ token: "tok_bob_renamed" });
+  });
+});
+
+describe("a swap a stop interrupted", () => {
+  // INA-3's plan, the review's finding: the pair of sign-ins and their commit
+  // identities survives a stop partway through making an account the default.
+  it("is finished at the next start, both sign-ins and both identities intact", () => {
+    const root = join(scratchDir("infinitary-swap-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const record = (token: string, login: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId: login === "alice" ? "100" : "200",
+      createdAt: 1,
+    });
+    store.write("github.com", record("tok_alice", "alice"));
+    store.write("github.com", record("tok_bob", "bob"), "200");
+    for (const [account, who] of [
+      [undefined, "alice"],
+      ["200", "bob"],
+    ] as const) {
+      const dir = store.dirFor("github.com", account);
+      writeFileSync(join(dir, "commit-identity.json"), JSON.stringify({ who }));
+    }
+    const host = store.dirFor("github.com");
+    const holding = join(host, "accounts.swap");
+    const there = store.dirFor("github.com", "200");
+    const kept = store.dirFor("github.com", "100");
+    mkdirSync(holding, { recursive: true });
+    const names = ["sign-in.json", "commit-identity.json"];
+    const steps = [
+      ...names.map((n) => [join(there, n), join(holding, n)]),
+      ...names.map((n) => [join(host, n), join(kept, n)]),
+      ...names.map((n) => [join(holding, n), join(host, n)]),
+    ];
+    writeFileSync(
+      join(host, "swap.journal"),
+      JSON.stringify({ steps, drop: [holding], cleanup: [there] }),
+    );
+    // The stop came after the incoming account's files were set aside.
+    for (const n of names) renameSync(join(there, n), join(holding, n));
+
+    new ForgeSignInStore(root).recoverAll();
+
+    expect(store.read("github.com")).toMatchObject({ token: "tok_bob" });
+    expect(store.read("github.com", "100")).toMatchObject({ token: "tok_alice" });
+    expect(JSON.parse(readFileSync(join(host, "commit-identity.json"), "utf8"))).toEqual({
+      who: "bob",
+    });
+    expect(JSON.parse(readFileSync(join(kept, "commit-identity.json"), "utf8"))).toEqual({
+      who: "alice",
+    });
+    expect(existsSync(join(host, "swap.journal"))).toBe(false);
+    expect(existsSync(holding)).toBe(false);
   });
 });

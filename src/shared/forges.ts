@@ -77,11 +77,13 @@ export const forgeSignInViewSchema = z
     host: z.string().min(1).max(253),
     /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
     name: z.string().min(1).max(64),
-    /** Another account on the host, by its id (its lower-case login); absent for the host's default account. */
+    /** Another account on the host, by its folder name; absent for the host's default account. */
     account: z.string().min(1).max(100).optional(),
     /** Who the host says the person is; null until it has answered once. */
     login: z.string().max(100).nullable(),
     state: forgeSignInStateSchema,
+    /** The account's id on its host: the host's own number for the person, which a pick names and a renamed login keeps. */
+    id: z.string().optional(),
     commitIdentity: connectionIdentityViewSchema.optional(),
     identityRevision: z.string().length(64).optional(),
     /** How many of the person's projects live on this host. */
@@ -168,6 +170,8 @@ export const forgesViewSchema = z
     ended: forgeSignInEndSchema.nullable(),
     /** GitHub CLI is installed on this computer, so a GitHub host can sign in through it. */
     githubCli: z.boolean().optional(),
+    /** The login each project's host sees for it, by project id, where its host has several accounts. */
+    repoAccounts: z.record(z.string(), z.string()).optional(),
   })
   .strict();
 export type ForgesView = z.infer<typeof forgesViewSchema>;
@@ -178,6 +182,8 @@ export const forgeProjectSchema = z.object({
   url: z.string().nullable(),
   updatedAt: z.string().nullable(),
   private: z.boolean(),
+  /** The login that listed it, when its host has several accounts signed in. */
+  account: z.string().optional(),
 });
 export type ForgeProject = z.infer<typeof forgeProjectSchema>;
 
@@ -328,10 +334,17 @@ export type ForgeCliSignInResult = z.infer<typeof forgeCliSignInResultSchema>;
  * (docs/forge.md, "Several accounts on one host"): adding another beside the
  * default through the same flows as the first, choosing the default, signing
  * one out, and keeping an account's commit identity. An account is named by
- * its id, its lower-case login; the order's key never comes back.
+ * its folder on the host; the order's key never comes back.
  */
 export const forgeAccountOrderSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("add-code"), host: z.string().min(1).max(253) }).strict(),
+  z
+    .object({
+      kind: z.literal("add-code"),
+      host: z.string().min(1).max(253),
+      /** Signs this account in again: another person's sign-in is refused, not kept beside it. */
+      account: z.string().min(1).max(100).optional(),
+    })
+    .strict(),
   z.object({ kind: z.literal("add-key"), input: forgeKeySignInSchema }).strict(),
   z
     .object({

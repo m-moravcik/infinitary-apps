@@ -2,6 +2,7 @@ import { FORGE_SECTION_WORDS, type ForgeSignInView } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import { useState } from "react";
 import { Badge, Button } from "../design";
+import { KeyAside } from "./ForgeSection";
 import { CommitIdentity } from "./CommitIdentity";
 import { forgeRowView } from "./ForgeSection";
 
@@ -20,12 +21,14 @@ export function ForgeAccounts({
   /** Every row of the host, the default first. */
   accounts: ForgeSignInView[];
   githubCli: boolean;
-  /** The host signs in with a code (github.com); other hosts add an account with a key. */
+  /** The host signs in with a code (github.com); other hosts add an account with a key made there. */
   addable: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [users, setUsers] = useState<string[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [keying, setKeying] = useState(false);
+  const server = accounts[0]?.server;
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setProblem(null);
@@ -61,7 +64,13 @@ export function ForgeAccounts({
                   variant="secondary"
                   disabled={busy}
                   onClick={() =>
-                    void run(() => window.infinitary.forges.account({ kind: "add-code", host }))
+                    void run(() =>
+                      window.infinitary.forges.account({
+                        kind: "add-code",
+                        host,
+                        ...(row.account ? { account: row.account } : {}),
+                      }),
+                    )
                   }
                 >
                   {m.settingsIntegrationsSignInAgain()}
@@ -128,12 +137,31 @@ export function ForgeAccounts({
             {m.settingsIntegrationsAddAccount()}
           </Button>
         )}
+        {!addable && server && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy || keying}
+            onClick={() => setKeying(true)}
+          >
+            {m.settingsIntegrationsAddAccount()}
+          </Button>
+        )}
         {githubCli && (
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => void addWithCli()}>
             {m.settingsIntegrationsAddAccount()} {m.settingsIntegrationsThroughCli()}
           </Button>
         )}
       </div>
+      {keying && server && (
+        <KeyAside
+          form={{ host, server }}
+          githubCli={false}
+          addAccount
+          onDone={() => setKeying(false)}
+          onCancel={() => setKeying(false)}
+        />
+      )}
       {problem && (
         <p role="alert" data-forge-account-problem="">
           {problem}

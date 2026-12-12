@@ -5,9 +5,10 @@ import { createAccountChoice, ORGANIZATIONS_KEPT_MS } from "./accountChoice";
  * INA-3's approved plan (#585), the review's finding: an organization picks
  * an account only on a complete, fresh answer from every account of the host.
  */
+// An account's id is the host's number for the person, which a renamed login keeps.
 const ACCOUNTS = [
-  { account: undefined, login: "alice" },
-  { account: "bob", login: "bob" },
+  { account: undefined, login: "alice", id: "100" },
+  { account: "200", login: "bob", id: "200" },
 ];
 const REPO = {
   origin: "git@github.com:acme/app.git",
@@ -20,7 +21,7 @@ function setup(answers: Record<string, string[] | Error>) {
     signIns: { accountsOn: () => ACCOUNTS },
     repos: () => [REPO as never],
     organizations: async (_host, account) => {
-      const answer = answers[account ?? "alice"];
+      const answer = answers[account ?? "100"];
       if (answer instanceof Error || answer === undefined) throw new Error("no answer");
       return answer;
     },
@@ -31,20 +32,20 @@ function setup(answers: Record<string, string[] | Error>) {
 
 describe("the account an organization's repository uses", () => {
   it("uses the one account in the organization once every account has answered", async () => {
-    const { choice } = setup({ alice: [], bob: ["Acme"] });
+    const { choice } = setup({ "100": [], "200": ["Acme"] });
     expect(choice.accountFor("github.com", "acme", "app")).toBeUndefined();
     await choice.refresh();
-    expect(choice.accountFor("github.com", "acme", "app")).toBe("bob");
+    expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
   });
 
   it("serves the default when one account's answer is missing", async () => {
-    const { choice } = setup({ alice: new Error("down"), bob: ["acme"] });
+    const { choice } = setup({ "100": new Error("down"), "200": ["acme"] });
     await choice.refresh();
     expect(choice.accountFor("github.com", "acme", "app")).toBeUndefined();
   });
 
   it("serves the default once the answers are stale and cannot be asked again", async () => {
-    const answers: Record<string, string[] | Error> = { alice: [], bob: ["acme"] };
+    const answers: Record<string, string[] | Error> = { "100": [], "200": ["acme"] };
     const { choice, later } = setup(answers);
     await choice.refresh();
     later(ORGANIZATIONS_KEPT_MS + 1);
@@ -52,8 +53,61 @@ describe("the account an organization's repository uses", () => {
   });
 
   it("keeps a deliberate default pick even where an account belongs to the organization", async () => {
-    const { choice } = setup({ alice: [], bob: ["acme"] });
+    const { choice } = setup({ "100": [], "200": ["acme"] });
     await choice.refresh();
-    expect(choice.accountFor("github.com", "acme", "app", "alice")).toBeUndefined();
+    expect(choice.accountFor("github.com", "acme", "app", "100")).toBeUndefined();
+  });
+
+  it("names an account by the host's number, so a renamed login keeps the pick", () => {
+    const renamed = [
+      ACCOUNTS[0] as (typeof ACCOUNTS)[number],
+      { account: "200", login: "bobby", id: "200" },
+    ];
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => renamed },
+      repos: () => [{ ...REPO, forgeAccount: "200" } as never],
+      organizations: async () => [],
+    });
+    expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
+  });
+
+  it("serves a repository's delivery fork the way its origin is served", () => {
+    const withFork = {
+      ...REPO,
+      forgeAccount: "200",
+      contribution: {
+        upstream: { origin: "https://github.com/acme/app.git" },
+        fork: { origin: "https://github.com/alice/app.git" },
+      },
+    };
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => [withFork as never],
+      organizations: async () => [],
+    });
+    // The fork's owner is the default account's login, yet the repository's pick holds.
+    expect(choice.accountFor("github.com", "alice", "app")).toBe("200");
+    expect(choice.routes("github.com").get("alice/app")).toBe("200");
+    expect(choice.routes("github.com").get("acme/app")).toBe("200");
+  });
+
+  it("gives an address held by two repositories the first one's pick, in every path", () => {
+    const first = { ...REPO, forgeAccount: "200" };
+    const second = { ...REPO, forgeAccount: "100" };
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => [first as never, second as never],
+      organizations: async () => [],
+    });
+    expect(choice.accountFor("github.com", "acme", "app")).toBe("200");
+    expect(choice.routes("github.com").get("acme/app")).toBe("200");
+  });
+
+  it("publishes the default for routes once the answers it used have lapsed", async () => {
+    const { choice, later } = setup({ "100": [], "200": ["acme"] });
+    await choice.refresh();
+    expect(choice.routes("github.com").get("acme/app")).toBe("200");
+    later(ORGANIZATIONS_KEPT_MS + 1);
+    expect(choice.routes("github.com").get("acme/app")).toBe(".");
   });
 });

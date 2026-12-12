@@ -514,6 +514,15 @@ export function AddProject({
                                   {m.settingsAddProjectPrivate()}
                                 </span>
                               )}
+                              {project.account && (
+                                <span
+                                  style={{ color: "var(--fg-3)", fontFamily: "var(--font-ui)" }}
+                                  data-project-account=""
+                                >
+                                  {" "}
+                                  {project.account}
+                                </span>
+                              )}
                             </span>
                             {added ? (
                               <span style={{ color: "var(--fg-3)" }}>

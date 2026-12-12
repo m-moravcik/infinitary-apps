@@ -161,6 +161,8 @@ export type FirstmateAgentOptions = {
      */
     signInOn: (
       host: string,
+      /** The project it is for, so a host with several accounts names the one that serves it. */
+      repo?: { origin: string | null; forgeAccount?: string | undefined },
     ) => { name: string; login: string | null; state: ForgeSignInState } | null | undefined;
   };
   /**

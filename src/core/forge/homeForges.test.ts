@@ -190,4 +190,77 @@ describe("two GitHub Enterprise accounts at the home", () => {
     );
     expect(await forges.signIns.token("code.example.test")).toBe("ghp_first_disposable_key");
   });
+
+  // The review's findings (#585): the production forge of a registered
+  // repository follows its saved pick through the real requests, and a write
+  // asked under one default is never signed by its replacement.
+  it("signs a registered repository's requests as its saved pick, and a bound send never changes account", async () => {
+    const logins: Record<string, { login: string; id: number }> = {
+      ghp_first_disposable_key: { login: "michal", id: 1 },
+      ghp_second_disposable_key: { login: "pexelo-sk", id: 2 },
+    };
+    const signedAs: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input, init) => {
+        const token = new Headers(init?.headers)
+          .get("Authorization")
+          ?.replace(/^(Bearer|token) /, "");
+        const who = token ? logins[token] : undefined;
+        if (!who) return Response.json({ message: "Bad credentials" }, { status: 401 });
+        if (String(input).endsWith("/user"))
+          return Response.json(who, { headers: { "x-oauth-scopes": "repo" } });
+        // Organization reads of the account chooser also arrive; the repository's own path is what is asserted.
+        if (String(input).includes("/repos/")) signedAs.push(who.login);
+        return Response.json({ default_branch: "main" });
+      }),
+    );
+    const ctx = setup(fakeCrewmate());
+    const forges = startHomeForges({
+      host: {
+        app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+      } as unknown as Pick<HostCapabilities, "app">,
+      paths: ctx.paths,
+      repos: ctx.repos,
+      namingRule: () => null,
+      push: () => {},
+    });
+    for (const [key, addAccount] of [
+      ["ghp_first_disposable_key", undefined],
+      ["ghp_second_disposable_key", true],
+    ] as const)
+      await forges.signIns.signInWithKey({
+        kind: "github",
+        address: "code.example.test",
+        key,
+        ...(addAccount ? { addAccount } : {}),
+      });
+    const { repo } = await ctx.repos.setup({ kind: "init", name: "app" });
+    ctx.repos.configure(repo.id, {
+      origin: "https://code.example.test/octo-org/app.git",
+      forgeAccount: "2",
+    });
+    const registered = ctx.repos.get(repo.id);
+    if (!registered) throw new Error("repository missing");
+
+    // The registry reads an address it has not been told about as plain Git, so the test names the host's kind as a sign-in would.
+    const onHost = (view: typeof registered) => ({
+      ...view,
+      host: { kind: "github" as const, name: "code.example.test" },
+    });
+    const forge = forges.forgeFor(onHost(registered), ctx.paths.fleetDir);
+    expect(forge.actor?.()).toBe("pexelo-sk");
+    await forge.api?.call("GET", "/repos/octo-org/app");
+    expect(signedAs).toEqual(["pexelo-sk"]);
+
+    // A write approved as pexelo-sk is sent only as that identity: once the
+    // default is another account's, the bound send refuses before anything leaves.
+    forge.bindActor?.("pexelo-sk");
+    ctx.repos.configure(repo.id, { forgeAccount: "1" });
+    const after = forges.forgeFor(onHost(ctx.repos.get(repo.id) ?? registered), ctx.paths.fleetDir);
+    expect(after.actor?.()).toBe("michal");
+    after.bindActor?.("pexelo-sk");
+    await expect(after.api?.call("GET", "/repos/octo-org/app")).rejects.toThrow(/changed/);
+    expect(signedAs).toEqual(["pexelo-sk"]);
+  });
 });

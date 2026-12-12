@@ -293,8 +293,11 @@ export function KeyAside({
   onCancel,
   onBrowser,
   computer,
+  addAccount,
 }: {
   form: KeyForm;
+  /** The key is another account beside the host's default, never a replacement for it. */
+  addAccount?: boolean;
   /** GitHub CLI is where the key is kept and the server is GitHub Enterprise: offer its sign-in. */
   githubCli: boolean;
   onDone: () => void;
@@ -332,7 +335,11 @@ export function KeyAside({
       const input = { kind: form.server.kind, address, key };
       const result = await (computer
         ? computer.signIn(input)
-        : window.infinitary.forges.signInWithKey(input));
+        : addAccount
+          ? (window.infinitary.forges.account({ kind: "add-key", input }) as Promise<
+              Awaited<ReturnType<typeof window.infinitary.forges.signInWithKey>>
+            >)
+          : window.infinitary.forges.signInWithKey(input));
       setKey("");
       if (result.ok) onDone();
       else setProblem(forgeKeyProblemText(result.problem, result.host, form.server));
