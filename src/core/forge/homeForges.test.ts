@@ -189,9 +189,7 @@ describe("two GitHub Enterprise accounts at the home", () => {
 
     expect(forges.signIns.accountFor("code.example.test", "pexelo-sk", "app")).toBe("2");
     expect(forges.signIns.accountFor("code.example.test", "octo-org", "app")).toBeUndefined();
-    expect(await forges.signIns.token("code.example.test", "2")).toBe(
-      "ghp_second_disposable_key",
-    );
+    expect(await forges.signIns.token("code.example.test", "2")).toBe("ghp_second_disposable_key");
     expect(await forges.signIns.token("code.example.test")).toBe("ghp_first_disposable_key");
   });
 
