@@ -370,7 +370,7 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
     unread.includes("account") &&
     ["inf:forges:projects", "inf:forges:projects-listed"].includes(channel)
   ) {
-    const strip = (project: unknown) => without(project, ["account"]);
+    const strip = (project: unknown) => without(project, ["account", "accountId"]);
     if (Array.isArray(value)) return value.map(strip);
     if ("projects" in value && Array.isArray(value.projects))
       return { ...value, projects: value.projects.map(strip) };

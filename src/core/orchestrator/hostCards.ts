@@ -669,6 +669,8 @@ export function forgeSignInCard(
   options: {
     reauth?: boolean;
     cli?: boolean;
+    /** The card is for an account beyond the host's default: its sign-in is made in Integrations, on that account's own row. */
+    account?: boolean;
     there?: { deviceId: string; project: string; place: PlaceWords };
   } = {},
 ): HostCard {
@@ -695,6 +697,21 @@ export function forgeSignInCard(
     });
   }
   const reauth = options.reauth ?? true;
+  if (options.account && reauth)
+    return hostCard({
+      id,
+      title: forgeSignInTitle(name, true),
+      meta: name,
+      body: `<p>${forgeRefusedText(name)} Open Integrations to sign that account in again; the other accounts keep working.</p><p>${LOCAL_PROJECTS_UNAFFECTED}</p>`,
+      actions: [
+        {
+          id: "sign-in",
+          label: INTEGRATIONS_WORDS.open,
+          variant: "primary",
+          effect: { kind: "open", target: "settings", section: "integrations" },
+        },
+      ],
+    });
   // A sign-in through GitHub CLI is signed in again in GitHub CLI itself, never here.
   const cli = reauth && options.cli === true;
   const waiting =

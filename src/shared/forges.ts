@@ -170,7 +170,7 @@ export const forgesViewSchema = z
     ended: forgeSignInEndSchema.nullable(),
     /** GitHub CLI is installed on this computer, so a GitHub host can sign in through it. */
     githubCli: z.boolean().optional(),
-    /** The login each project's host sees for it, by project id, where its host has several accounts. */
+    /** The login Automatic would choose for each repository, by repository id, where its host has several accounts; a repository's own pick is not counted. */
     repoAccounts: z.record(z.string(), z.string()).optional(),
   })
   .strict();
@@ -184,6 +184,8 @@ export const forgeProjectSchema = z.object({
   private: z.boolean(),
   /** The login that listed it, when its host has several accounts signed in. */
   account: z.string().optional(),
+  /** The host's number for that account: what a clone of it is made as and the project keeps as its pick. */
+  accountId: z.string().optional(),
 });
 export type ForgeProject = z.infer<typeof forgeProjectSchema>;
 
@@ -205,6 +207,9 @@ export type ForgeProjectListing = z.infer<typeof forgeProjectListingSchema>;
  * typed it, and the key they made there. The core checks the key with the
  * host before it keeps it, and the key never comes back to the window.
  */
+/** The `account` of an order that names the host's default account, whoever holds it now. */
+export const DEFAULT_ACCOUNT = ".";
+
 export const forgeKeySignInSchema = z
   .object({
     kind: z.string().min(1).max(32),
@@ -345,7 +350,14 @@ export const forgeAccountOrderSchema = z.discriminatedUnion("kind", [
       account: z.string().min(1).max(100).optional(),
     })
     .strict(),
-  z.object({ kind: z.literal("add-key"), input: forgeKeySignInSchema }).strict(),
+  z
+    .object({
+      kind: z.literal("add-key"),
+      input: forgeKeySignInSchema,
+      /** The account whose key this is again (`DEFAULT_ACCOUNT` for the host's default); another person's key is refused. */
+      account: z.string().min(1).max(64).optional(),
+    })
+    .strict(),
   z
     .object({
       kind: z.literal("add-cli"),

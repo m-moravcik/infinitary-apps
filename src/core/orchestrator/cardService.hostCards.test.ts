@@ -17,6 +17,7 @@ import {
   FIRSTMATE_FAILURE_CARD_ID,
   FIRSTMATE_FAILURE_TITLE,
   FIRSTMATE_SIGN_IN_CARD_ID,
+  forgeSignInCard,
   HOST_CARD_PRIORITY,
   moveLabel,
   PROVIDER_SIGN_IN_TITLE,
@@ -279,6 +280,22 @@ describe("host cards", () => {
     cards.hostCards.addForgeSignInCard("card-forge-0", "github.com", "GitHub", 5);
     expect(cards.get("card-forge-0")?.body).not.toContain("5 pull requests");
     cards.dispose();
+  });
+
+  it("sends an account of several on a host to its own row, never to a sign-in that could replace another person", () => {
+    const card = forgeSignInCard(
+      "card-forge-github.com-account-2",
+      "github.com",
+      "GitHub (bob)",
+      1,
+      {
+        account: true,
+      },
+    );
+    expect(card.actions.map((action) => action.effect)).toEqual([
+      { kind: "open", target: "settings", section: "integrations" },
+    ]);
+    expect(card.body).toContain("the other accounts keep working");
   });
 
   it("asks a computer that runs work to sign in where its project lives, once under its id", () => {

@@ -156,10 +156,11 @@ export function startHomeForges(options: {
   const accountChoice = createAccountChoice({
     signIns: forgeSignIns,
     repos: () => repos.list(),
-    organizations: async (forgeHost, account) => {
+    pending: () => repos.pendingClones(),
+    organizations: async (forgeHost, account, expect) => {
       if (changeRequestKind(kindOfHost(forgeHost, forgeSignIns.knownHosts())) !== "github")
         return [];
-      const token = await forgeSignIns.token(forgeHost, account);
+      const token = await forgeSignIns.token(forgeHost, account, expect);
       // No token says nothing about membership: unknown, never an empty list.
       if (!token) throw new Error("organizations: no sign-in token");
       // Every page: an incomplete list would name a membership the account lacks.
@@ -180,6 +181,8 @@ export function startHomeForges(options: {
     changed: () => {
       publishRoutes();
       integrationsChanged();
+      // Settings reads the same effective choice (Automatic's account), so it hears the change too.
+      options.push(forgeSignIns.view());
     },
   });
   forgeSignIns.setAccountChoice(accountChoice.accountFor);
@@ -191,12 +194,8 @@ export function startHomeForges(options: {
         if (!forgeHost) return [];
         const accounts = forgeSignIns.accountsOn(forgeHost);
         if (accounts.length < 2) return [];
-        const account = accountChoice.accountFor(
-          forgeHost,
-          at.owner,
-          at.name,
-          repo.forgeAccount ?? null,
-        );
+        // What Automatic would choose, whatever the repository's own pick is: Settings shows it beside the pick.
+        const account = accountChoice.accountFor(forgeHost, at.owner, at.name, null);
         const login = accounts.find((row) => row.account === account)?.login;
         return login ? [[repo.id, login]] : [];
       }),
@@ -337,7 +336,7 @@ export function startHomeForges(options: {
     const forges = known
       ? askers.flatMap((asker) => {
           const forge = forgeOnHost(forgeHost, asker.id);
-          return forge ? [{ forge, login: asker.login }] : [];
+          return forge ? [{ forge, login: asker.login, id: asker.id }] : [];
         })
       : [];
     if (forges.length === 0)
@@ -353,7 +352,9 @@ export function startHomeForges(options: {
     );
     const failed = settled.find((result) => result.status === "rejected");
     const listed = settled.flatMap((result, index) =>
-      result.status === "fulfilled" ? [{ ...result.value, login: forges[index]?.login }] : [],
+      result.status === "fulfilled"
+        ? [{ ...result.value, login: forges[index]?.login, id: forges[index]?.id }]
+        : [],
     );
     // Every account failed: the first failure is the answer.
     if (listed.length === 0 && failed?.status === "rejected") throw failed.reason;
@@ -367,6 +368,7 @@ export function startHomeForges(options: {
         projects.push({
           ...project,
           ...(forges.length > 1 && entry.login ? { account: entry.login } : {}),
+          ...(forges.length > 1 && entry.id ? { accountId: entry.id } : {}),
         });
       }
     return { projects, complete: !failed && listed.every((entry) => entry.complete) };
@@ -603,7 +605,9 @@ export function startHomeForges(options: {
       onForgeHealth = (change) => {
         const cardId = cardIdOf(change.host, change.account);
         // An account beyond the default is named on its own card, by who it signs in as.
-        const login = change.account ? forgeSignIns.loginOf(change.host, change.account) : null;
+        const several = forgeSignIns.accountsOn(change.host).length > 1;
+        const login =
+          change.account || several ? forgeSignIns.loginOf(change.host, change.account) : null;
         const place = login ? `${change.name} (${login})` : change.name;
         if (change.to === "needs_reauth") {
           supervisor.cards.hostCards.addForgeSignInCard(
@@ -611,7 +615,11 @@ export function startHomeForges(options: {
             change.host,
             place,
             waitingChangesOn(change.host, change.account),
-            { cli: forgeSignIns.wayOf(change.host, change.account) === "cli" },
+            {
+              cli: forgeSignIns.wayOf(change.host, change.account) === "cli",
+              // Where a host has several accounts, signing in again is done on the account's own row, so it can never replace another person's.
+              ...(several ? { account: true } : {}),
+            },
           );
         } else if (change.to === "ok") {
           onSignInReady(change.host, change.name, change.account);

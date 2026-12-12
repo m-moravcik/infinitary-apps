@@ -48,6 +48,11 @@ export const repoSetupSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("clone"),
     origin: z.string().trim().min(1),
     name: z.string().optional(),
+    /**
+     * The id of the signed-in account that found the repository (a listing's
+     * `account`): the clone is made as it and the project keeps it as its pick.
+     */
+    account: z.string().trim().min(1).max(100).optional(),
     key: projectKeyChoiceSchema.optional(),
     project: projectJoinSchema.optional(),
   }),

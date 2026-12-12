@@ -12,8 +12,8 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { startGitHubStub } from "./githubStub";
 import { type LaunchedApp, launchApp } from "./launch";
 import { heroShot } from "./pictures";
-import { openProject } from "./projects";
 import { seedProject } from "./projectSeed";
+import { openProject } from "./projects";
 
 const FIRST = { key: "ghp_first_disposable_key", login: "michal", id: 1 };
 const SECOND = { key: "ghp_second_disposable_key", login: "acme-bot", id: 2 };

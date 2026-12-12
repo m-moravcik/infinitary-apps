@@ -181,6 +181,8 @@ export type IntegrationConnection = {
   host?: string;
   /** Who it is signed in as; null until it has answered once, or where nothing signs in. */
   account: string | null;
+  /** The account's stable number, when its kind has one: what keeps the connection across a renamed login. */
+  identity?: string;
   health: ForgeSignInState;
   /** Its name until the person renames it; the kind's name without one. */
   name?: string;

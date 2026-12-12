@@ -1582,7 +1582,7 @@
   "settingsProjectsFolderUseDefault": "Use default",
   "settingsProjectsForgeAccount": "{host} account",
   "settingsProjectsForgeAccountAutomatic": "Automatic ({login})",
-  "settingsProjectsForgeAccountDescription": "Which signed-in account this repository uses for pull requests, checks and git. Automatic picks the account named like the repository's owner, else the default account.",
+  "settingsProjectsForgeAccountDescription": "Which signed-in account this repository uses for pull requests, checks and git over HTTPS (SSH keeps its own keys). Automatic picks the account named like the repository's owner, else the one account that belongs to the owning organization, else the default account.",
   "settingsProjectsGroupNameDescription": "Your project keeps its key {key} and its history. Each repository keeps its own name.",
   "settingsProjectsIntro": "Add a project here or ask your first mate, and open one to change how it works. A row says only what is set differently from a new project, which is offered as pull requests where it lives, waits for your word before merging, takes Default rigor and runs on a computer chosen automatically.",
   "settingsProjectsLabel": "Projects",

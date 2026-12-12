@@ -51,8 +51,15 @@ export const ORGANIZATIONS_REFRESH_MS = ORGANIZATIONS_KEPT_MS / 3;
 export function createAccountChoice(options: {
   signIns: Pick<ForgeSignIns, "accountsOn">;
   repos: () => readonly ChoiceRepo[];
+  /** Clones in flight, each made as the account that found it, before any repository carries the address. */
+  pending?: () => readonly { origin: string; account: string }[];
   /** The organizations an account belongs to, by login; throws where the host cannot say. */
-  organizations: (host: string, account: string | undefined) => Promise<readonly string[]>;
+  organizations: (
+    host: string,
+    account: string | undefined,
+    /** The account's id on the host: the read is made as that person or not at all. */
+    expect: string,
+  ) => Promise<readonly string[]>;
   /** An account's organizations changed what some repository uses. */
   changed?: () => void;
   now?: () => number;
@@ -122,7 +129,7 @@ export function createAccountChoice(options: {
             const earlier = kept.get(id);
             if (earlier && now() - earlier.at < ORGANIZATIONS_KEPT_MS / 2) continue;
             try {
-              const logins = (await options.organizations(host, account)).map((name) =>
+              const logins = (await options.organizations(host, account, who)).map((name) =>
                 name.toLowerCase(),
               );
               // The slot may hold another person by now (the default was swapped meanwhile):
@@ -153,6 +160,21 @@ export function createAccountChoice(options: {
           // The first repository holding an address wins, as `repoAt` has it.
           if (!routes.has(key)) routes.set(key, accountFor(host, at.owner, at.name) ?? ".");
         }
+      }
+      for (const { origin, account } of options.pending?.() ?? []) {
+        const at = forgeOf(origin);
+        if (at.host !== host || !at.owner || !at.name || at.owner.includes("/")) continue;
+        const key = `${at.owner}/${at.name}`.toLowerCase();
+        if (!routes.has(key))
+          routes.set(
+            key,
+            chooseAccount(
+              options.signIns.accountsOn(host),
+              at.owner,
+              account,
+              organizationsOf(host),
+            ) ?? ".",
+          );
       }
       return routes;
     },

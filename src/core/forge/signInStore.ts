@@ -243,19 +243,24 @@ export class ForgeSignInStore {
       renameSync(temp, journal);
     };
     write(0);
-    const moved: [string, string][] = [];
+    const moved: [string, string, number][] = [];
     try {
       steps.forEach(([from, to], index) => {
         if (existsSync(from)) {
           mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
           renameSync(from, to);
-          moved.push([to, from]);
+          moved.push([to, from, index]);
         }
         write(index + 1);
       });
     } catch (caught) {
       try {
-        for (const [now, was] of moved.reverse()) renameSync(now, was);
+        // Each undone move lowers the count with it, so a stop during the undo
+        // leaves a journal whose forward finish starts exactly where the disk is.
+        for (const [now, was, index] of moved.reverse()) {
+          renameSync(now, was);
+          write(index);
+        }
         rmSync(journal, { force: true });
         rmSync(join(hostDir, SWAP_HOLDING), { recursive: true, force: true });
       } catch {
@@ -299,12 +304,29 @@ export class ForgeSignInStore {
     // Only the step after the last one counted can be half done; an earlier one is never replayed,
     // whatever its source holds now (a promoted file may sit where an earlier step took one from).
     const done = typeof plan.done === "number" && plan.done >= 0 ? Math.floor(plan.done) : 0;
-    for (const [from, to] of pairs.slice(done)) {
-      if (!existsSync(from)) continue;
-      // A target already holding a file means the move happened some other way: never overwrite it.
-      if (existsSync(to)) return;
-      mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
-      renameSync(from, to);
+    const record = (count: number) => {
+      const temp = `${journal}.${process.pid}.tmp`;
+      writeFileSync(
+        temp,
+        JSON.stringify({
+          steps: pairs,
+          drop: strings(plan.drop),
+          cleanup: strings(plan.cleanup),
+          done: count,
+        }),
+        { mode: 0o600 },
+      );
+      renameSync(temp, journal);
+    };
+    // The count moves with each step the finish makes, so a second stop never replays one either.
+    for (const [offset, [from, to]] of pairs.slice(done).entries()) {
+      if (existsSync(from)) {
+        // A target already holding a file means the move happened some other way: never overwrite it.
+        if (existsSync(to)) return;
+        mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+        renameSync(from, to);
+      }
+      record(done + offset + 1);
     }
     this.finishSwap(hostDir, strings(plan.drop), strings(plan.cleanup));
     rmSync(journal, { force: true });
@@ -466,6 +488,8 @@ export class ForgeSignInStore {
         ...fresh,
         generation: randomUUID(),
         ...(sameOwner ? { attributionGeneration: attributionGeneration(previous) } : {}),
+        // The same person's renewal stays the connection it was, so its grants do not move.
+        ...(sameOwner && previous.connection ? { connection: previous.connection } : {}),
       },
       account,
     );

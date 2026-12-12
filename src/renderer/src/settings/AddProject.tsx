@@ -535,7 +535,11 @@ export function AddProject({
                                 disabled={!!busy}
                                 onClick={() =>
                                   void add(
-                                    { kind: "clone", origin: project.cloneUrl },
+                                    {
+                                      kind: "clone",
+                                      origin: project.cloneUrl,
+                                      ...(project.accountId ? { account: project.accountId } : {}),
+                                    },
                                     project.fullName,
                                   )
                                 }

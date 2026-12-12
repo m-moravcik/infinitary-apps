@@ -53,3 +53,21 @@ it("keeps the original grant off a replacement across recovery, as required for 
     }
   }
 });
+
+// The review's finding on per-account connections (#585): a renamed login is the same person, so
+// the connection and its reference stay; another person on the same id is another connection.
+it("keeps a connection's reference when its account's login is renamed, and not for another person", () => {
+  const store = new IntegrationSettingsStore(scratchDir("connection-identity-"));
+  const row = (account: string, identity: string) => ({
+    connection: { id: "github", account, identity, health: "ok" as const, actions: [] },
+    ref: "",
+  });
+  const first = row("alice", "100");
+  reconcileRows(store, [first]);
+  const renamed = row("alice-works", "100");
+  reconcileRows(store, [renamed]);
+  expect(renamed.ref).toBe(first.ref);
+  const other = row("alice-works", "200");
+  reconcileRows(store, [other]);
+  expect(other.ref).not.toBe(first.ref);
+});

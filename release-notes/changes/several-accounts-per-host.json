@@ -9,7 +9,7 @@
       "picture": {
         "dark": "several-accounts-per-host-dark.webp",
         "light": "several-accounts-per-host-light.webp",
-        "alt": "A project's page in Settings with the GitHub account chosen from a list of the two accounts signed in on the host"
+        "alt": "A project's page in Settings showing its GitHub account setting with the second account selected, and a line saying the pick applies to git over HTTPS"
       },
       "docsSite": [
         "projects"

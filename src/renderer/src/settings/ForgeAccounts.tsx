@@ -1,10 +1,9 @@
-import { FORGE_SECTION_WORDS, type ForgeSignInView } from "@shared/forges";
+import { DEFAULT_ACCOUNT, FORGE_SECTION_WORDS, type ForgeSignInView } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import { useState } from "react";
 import { Badge, Button } from "../design";
-import { KeyAside } from "./ForgeSection";
 import { CommitIdentity } from "./CommitIdentity";
-import { forgeRowView } from "./ForgeSection";
+import { forgeRowView, KeyAside } from "./ForgeSection";
 
 /**
  * The accounts on a host beside its first (default) one, as rows under the
@@ -28,6 +27,7 @@ export function ForgeAccounts({
   const [users, setUsers] = useState<string[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [keying, setKeying] = useState(false);
+  const [keyingAgain, setKeyingAgain] = useState<string | undefined>();
   const server = accounts[0]?.server;
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -64,13 +64,15 @@ export function ForgeAccounts({
                   variant="secondary"
                   disabled={busy}
                   onClick={() =>
-                    void run(() =>
-                      window.infinitary.forges.account({
-                        kind: "add-code",
-                        host,
-                        ...(row.account ? { account: row.account } : {}),
-                      }),
-                    )
+                    !addable && server && row.way !== "cli"
+                      ? setKeyingAgain(row.account ?? DEFAULT_ACCOUNT)
+                      : void run(() =>
+                          window.infinitary.forges.account({
+                            kind: "add-code",
+                            host,
+                            ...(row.account ? { account: row.account } : {}),
+                          }),
+                        )
                   }
                 >
                   {m.settingsIntegrationsSignInAgain()}
@@ -160,6 +162,15 @@ export function ForgeAccounts({
           addAccount
           onDone={() => setKeying(false)}
           onCancel={() => setKeying(false)}
+        />
+      )}
+      {keyingAgain !== undefined && server && (
+        <KeyAside
+          form={{ host, server }}
+          githubCli={false}
+          again={keyingAgain}
+          onDone={() => setKeyingAgain(undefined)}
+          onCancel={() => setKeyingAgain(undefined)}
         />
       )}
       {problem && (

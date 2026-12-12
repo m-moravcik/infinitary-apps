@@ -96,7 +96,12 @@ const repairsSchema = z.record(
  */
 const connectionsSchema = z.record(
   idSchema,
-  z.strictObject({ ref: z.string().min(1).max(64), account: z.string().max(320).nullable() }),
+  z.strictObject({
+    ref: z.string().min(1).max(64),
+    account: z.string().max(320).nullable(),
+    /** The person's stable number where the kind has one: a renamed login keeps the connection. */
+    identity: z.string().max(64).optional(),
+  }),
 );
 export type IntegrationConnectionRefs = z.infer<typeof connectionsSchema>;
 

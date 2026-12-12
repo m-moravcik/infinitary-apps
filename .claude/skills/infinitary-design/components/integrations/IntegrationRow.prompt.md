@@ -93,6 +93,11 @@ Projects keeps none of them.
 
 ### Several accounts on one host
 
-A host with a second account keeps one row; the other accounts sit in a quiet aside under it (`ForgeAccounts`), one line each: the login, a Default tag or Make default and Sign out buttons, and a commit name disclosure.
+Each account is its own connection and its own Integrations row, named by the host's number for the person, so a renamed login keeps its row and its yeses.
+The host's original connection stays with the person it was first made for, whichever account is the default now; making another account the default moves no connection and no yes.
+The other accounts also sit in a quiet aside under the host's row (`ForgeAccounts`), one line each: the login, its health, a Default tag or Make default and Sign out buttons, Sign in again where the account needs it, and a commit name disclosure.
+Sign in again names that account: another person's sign-in or key is refused, and the other accounts keep working.
 Add another account, and the same line through GitHub CLI where it is found, close the aside.
-A host with one account shows only the add line, and Settings -> Projects shows the "{host} account" select on a project's page only when its host has two or more accounts.
+A host with one account shows only the add line.
+Settings -> Projects shows the "{host} account" select on a project's page only when its host has two or more accounts: Automatic names the account the app would choose (the owner's, else the owning organization's, else the default), each account is picked by its number, and the line under it says the pick applies to HTTPS git while SSH keeps its own keys.
+Add project lists the repositories each account can see, names the account that found each, and clones as that account.

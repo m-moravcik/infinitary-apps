@@ -1610,7 +1610,7 @@
   "settingsProjectsFolderUseDefault": "Usar la predeterminada",
   "settingsProjectsForgeAccount": "Cuenta de {host}",
   "settingsProjectsForgeAccountAutomatic": "Automático ({login})",
-  "settingsProjectsForgeAccountDescription": "Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git. Automático elige la cuenta que se llama como el propietario del repositorio y, si no hay, la cuenta predeterminada.",
+  "settingsProjectsForgeAccountDescription": "Qué cuenta con sesión iniciada usa este repositorio para pull requests, comprobaciones y git por HTTPS (SSH conserva sus propias claves). Automático elige la cuenta que se llama como el propietario del repositorio, si no la única cuenta que pertenece a la organización propietaria y, si no hay, la cuenta predeterminada.",
   "settingsProjectsGroupNameDescription": "Tu proyecto mantiene su clave {key} y su historial. Cada repositorio mantiene su propio nombre.",
   "settingsProjectsIntro": "Agrega un proyecto aquí o pídeselo a tu primer oficial, y abre uno para cambiar cómo funciona. Una fila solo indica lo que difiere de un proyecto nuevo, que se ofrece como solicitudes de incorporación de cambios donde se aloja, espera tu palabra antes de fusionar, usa el cuidado Predeterminado y se ejecuta en una computadora elegida automáticamente.",
   "settingsProjectsLabel": "Proyectos",

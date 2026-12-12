@@ -656,7 +656,7 @@ export class RepoRegistry {
     const into = { key: spec.key, project: spec.project };
     const done =
       spec.kind === "clone"
-        ? await this.clone(spec.origin, spec.name, into)
+        ? await this.clone(spec.origin, spec.name, into, spec.account)
         : spec.kind === "init"
           ? await this.init(spec.name, into)
           : await this.adopt(spec.path, spec.name, into);
@@ -1363,7 +1363,38 @@ export class RepoRegistry {
     return { id: projectId, name, was: project.name };
   }
 
+  /**
+   * The account each clone in flight is made as, by origin: the git helper's
+   * routes read it, so a repository no registered address names yet is still
+   * fetched as the account that found it.
+   */
+  private readonly clonesAs = new Map<string, string>();
+
+  pendingClones(): { origin: string; account: string }[] {
+    return [...this.clonesAs].map(([origin, account]) => ({ origin, account }));
+  }
+
   private async clone(
+    originRaw: string,
+    name: string | undefined,
+    into: Into,
+    account?: string,
+  ): Promise<RepoSetupResult> {
+    if (account === undefined) return this.cloneAs(originRaw, name, into);
+    const origin = originRaw.trim();
+    this.clonesAs.set(origin, account);
+    this.reposChanged();
+    try {
+      const done = await this.cloneAs(originRaw, name, into);
+      // The pick is the project's own from here on, kept where a later default change never moves it.
+      if (done.created) this.configure(done.repo.id, { forgeAccount: account });
+      return done;
+    } finally {
+      this.clonesAs.delete(origin);
+    }
+  }
+
+  private async cloneAs(
     originRaw: string,
     name: string | undefined,
     into: Into,

@@ -6,8 +6,9 @@
  * task start, through the home's own sign-ins, cards and supervisor. Only
  * Bitbucket's API is a stand-in, answering as bitbucket.org does.
  */
+
 import type { HostCapabilities } from "@core/host";
-import { forgeSignInCardId } from "@shared/forges";
+import { DEFAULT_ACCOUNT, forgeSignInCardId } from "@shared/forges";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fakeCrewmate,
@@ -189,6 +190,54 @@ describe("two GitHub Enterprise accounts at the home", () => {
       "ghp_second_disposable_key",
     );
     expect(await forges.signIns.token("code.example.test")).toBe("ghp_first_disposable_key");
+  });
+
+  // Finding 8 of the review (#585): a key signed in again for one account of
+  // several renews that account only; another person's key is refused.
+  it("renews an account's key for the same person only, the default included", async () => {
+    const logins: Record<string, { login: string; id: number }> = {
+      ghp_first_disposable_key: { login: "michal", id: 1 },
+      ghp_first_renewed_key: { login: "michal", id: 1 },
+      ghp_second_disposable_key: { login: "pexelo-sk", id: 2 },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_input, init) => {
+        const token = new Headers(init?.headers)
+          .get("Authorization")
+          ?.replace(/^(Bearer|token) /, "");
+        const who = token ? logins[token] : undefined;
+        if (!who) return Response.json({ message: "Bad credentials" }, { status: 401 });
+        return Response.json(who, { headers: { "x-oauth-scopes": "repo" } });
+      }),
+    );
+    const ctx = setup(fakeCrewmate());
+    const forges = startHomeForges({
+      host: {
+        app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+      } as unknown as Pick<HostCapabilities, "app">,
+      paths: ctx.paths,
+      repos: ctx.repos,
+      namingRule: () => null,
+      push: () => {},
+    });
+    const address = "code.example.test";
+    const keyIn = (key: string, options: { addAccount?: boolean; again?: string } = {}) =>
+      forges.signIns.signInWithKey(
+        { kind: "github", address, key, ...(options.addAccount ? { addAccount: true } : {}) },
+        options.again ? { again: options.again } : {},
+      );
+    await keyIn("ghp_first_disposable_key");
+    await keyIn("ghp_second_disposable_key", { addAccount: true });
+
+    // The default's own person renews it; the second account's key never replaces it.
+    expect((await keyIn("ghp_first_renewed_key", { again: DEFAULT_ACCOUNT })).ok).toBe(true);
+    expect(await forges.signIns.token(address)).toBe("ghp_first_renewed_key");
+    expect((await keyIn("ghp_second_disposable_key", { again: DEFAULT_ACCOUNT })).ok).toBe(false);
+    expect(await forges.signIns.token(address)).toBe("ghp_first_renewed_key");
+    // The second account refuses the default's person and keeps its own key.
+    expect((await keyIn("ghp_first_renewed_key", { again: "2" })).ok).toBe(false);
+    expect(await forges.signIns.token(address, "2")).toBe("ghp_second_disposable_key");
   });
 
   // The review's findings (#585): the production forge of a registered

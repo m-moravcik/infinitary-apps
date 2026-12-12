@@ -148,4 +148,16 @@ describe("the account an organization's repository uses", () => {
     later(ORGANIZATIONS_KEPT_MS + 1);
     expect(choice.routes("github.com").get("acme/app")).toBe(".");
   });
+
+  // The review's finding 9 (#585): a repository found by one account is cloned as it before any project carries its address.
+  it("routes a clone in flight to the account that found it, even where the owner names another", () => {
+    const choice = createAccountChoice({
+      signIns: { accountsOn: () => ACCOUNTS },
+      repos: () => [],
+      pending: () => [{ origin: "https://github.com/alice/secret.git", account: "200" }],
+      organizations: async () => [],
+    });
+    expect(choice.routes("github.com").get("alice/secret")).toBe("200");
+    expect(choice.routes("gitlab.com").size).toBe(0);
+  });
 });

@@ -50,13 +50,30 @@ export function reconcileRows(store: IntegrationSettingsStore, rows: ConnectionR
   recoverCommands(store, refs, rows);
   let changed = false;
   for (const row of rows) {
-    const { id, account } = row.connection;
+    const { id, account, identity } = row.connection;
     const known = refs[id];
-    if (!known || (known.account !== null && account !== null && known.account !== account)) {
-      refs[id] = { ref: `c-${randomUUID()}`, account };
+    // A kind with a stable number follows the person by it, so a renamed login keeps the
+    // connection and its grants; one without compares the account it answers for.
+    const another =
+      known?.identity !== undefined && identity !== undefined
+        ? known.identity !== identity
+        : known !== undefined &&
+          known.account !== null &&
+          account !== null &&
+          known.account !== account;
+    if (!known || another) {
+      refs[id] = {
+        ref: `c-${randomUUID()}`,
+        account,
+        ...(identity !== undefined ? { identity } : {}),
+      };
       changed = true;
-    } else if (known.account === null && account !== null) {
-      refs[id] = { ...known, account };
+    } else if (
+      (known.account === null && account !== null) ||
+      (identity !== undefined && known.identity === undefined) ||
+      (identity !== undefined && known.account !== account)
+    ) {
+      refs[id] = { ...known, account, ...(identity !== undefined ? { identity } : {}) };
       changed = true;
     }
     row.ref = refs[id]?.ref ?? "";

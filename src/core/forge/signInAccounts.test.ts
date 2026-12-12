@@ -189,27 +189,27 @@ describe("several accounts on one host", () => {
 
 describe("which account serves a repository", () => {
   const accounts = [
-    { account: undefined, login: "m-moravcik" },
-    { account: "pexelo-sk", login: "pexelo-sk" },
-    { account: "aventic-sk", login: "aventic-sk" },
+    { account: undefined, login: "m-moravcik", id: "1" },
+    { account: "2", login: "pexelo-sk", id: "2" },
+    { account: "3", login: "aventic-sk", id: "3" },
   ];
-  const orgs = new Map([["m-moravcik", ["monivio"]]]);
+  const orgs = new Map([["1", ["monivio"]]]);
 
   it("uses the account whose login is the repository's owner, whatever the case", () => {
-    expect(chooseAccount(accounts, "Pexelo-SK", null)).toBe("pexelo-sk");
+    expect(chooseAccount(accounts, "Pexelo-SK", null)).toBe("2");
     expect(chooseAccount(accounts, "m-moravcik", null)).toBeUndefined();
   });
 
   it("uses the one account that belongs to the owning organization", () => {
     expect(chooseAccount(accounts, "monivio", null, orgs)).toBeUndefined();
-    const other = new Map([["aventic-sk", ["acme"]]]);
-    expect(chooseAccount(accounts, "acme", null, other)).toBe("aventic-sk");
+    const other = new Map([["3", ["acme"]]]);
+    expect(chooseAccount(accounts, "acme", null, other)).toBe("3");
   });
 
   it("lets the repository's own pick win, and falls back to the default for an unknown owner", () => {
-    expect(chooseAccount(accounts, "pexelo-sk", "aventic-sk")).toBe("aventic-sk");
+    expect(chooseAccount(accounts, "pexelo-sk", "3")).toBe("3");
     expect(chooseAccount(accounts, "someone-else", null)).toBeUndefined();
-    expect(chooseAccount(accounts, "pexelo-sk", "signed-out-account")).toBe("pexelo-sk");
+    expect(chooseAccount(accounts, "pexelo-sk", "signed-out-account")).toBe("2");
   });
 
   it("is always the default with one account or none", () => {
@@ -266,6 +266,52 @@ describe("GitHub CLI accounts on one host", () => {
     const got = await signIns.token("github.com");
     expect(got).toBe("tok-bob");
     expect(asked).toEqual(["bob"]);
+  });
+
+  // The review's finding on CLI credentials (#585): GitHub CLI's answer is the account's only when the host says so.
+  it("gives no token when GitHub CLI answers with another person's credential", async () => {
+    const root = join(scratchDir("infinitary-accounts-cli-mismatch-"), "forges");
+    const people: Record<string, { login: string; id: string }> = {
+      "tok-alice": { login: "alice", id: "100" },
+      "tok-bob": { login: "bob", id: "200" },
+    };
+    let active = "tok-alice";
+    let clock = 1_000;
+    const signIns = new ForgeSignIns({
+      store: new ForgeSignInStore(root),
+      providers: [
+        {
+          host: "github.com",
+          name: "GitHub",
+          start: async () => CODE,
+          wait: async () => ({ outcome: "denied" }),
+          whoAmI: async (token) => {
+            const who = people[token];
+            return who ? { state: "ok", ...who } : { state: "rejected" };
+          },
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => clock,
+      cli: {
+        find: () => "/opt/gh",
+        token: async (_program, _host, user) => ({
+          token: user === "bob" && active === "tok-bob" ? "tok-bob" : active,
+        }),
+      },
+    });
+    await signIns.signInWithCli("github.com", { user: "alice" });
+    active = "tok-bob";
+    await signIns.signInWithCli("github.com", { add: true, user: "bob" });
+    active = "tok-alice";
+    // Past the minute a CLI answer is kept for.
+    clock += 120_000;
+    // GitHub CLI's active user is alice, whoever was asked for.
+    expect(await signIns.token("github.com", "200")).toBeUndefined();
+    active = "tok-bob";
+    clock += 120_000;
+    expect(await signIns.token("github.com", "200")).toBe("tok-bob");
   });
 
   it("answers the default for a repository when the chooser says default, whoever owns it", () => {
@@ -453,5 +499,71 @@ describe("a swap a stop interrupted", () => {
 
     expect(store.read("github.com")).toMatchObject({ token: "tok_bob" });
     expect(existsSync(join(host, "swap.journal"))).toBe(false);
+  });
+
+  it("counts each step a recovery makes, so a second stop never replays one the first finished", () => {
+    const root = join(scratchDir("infinitary-swap-recover-twice-"), "forges");
+    const store = new ForgeSignInStore(root);
+    store.write("github.com", {
+      token: "tok_alice",
+      scopes: [],
+      login: "alice",
+      userId: "100",
+      createdAt: 1,
+    });
+    store.write(
+      "github.com",
+      { token: "tok_bob", scopes: [], login: "bob", userId: "200", createdAt: 1 },
+      "200",
+    );
+    const host = store.dirFor("github.com");
+    const holding = join(host, "accounts.swap");
+    const there = store.dirFor("github.com", "200");
+    mkdirSync(holding, { recursive: true });
+    const steps = [
+      [join(host, "sign-in.json"), join(holding, "sign-in.json")],
+      [join(there, "sign-in.json"), join(host, "sign-in.json")],
+      [join(holding, "sign-in.json"), join(there, "taken.json")],
+    ];
+    writeFileSync(join(there, "taken.json"), "{}");
+    // The stop came before any move was counted; the last step finds its target taken and the recovery stops there.
+    writeFileSync(
+      join(host, "swap.journal"),
+      JSON.stringify({ steps, drop: [holding], cleanup: [], done: 0 }),
+    );
+    new ForgeSignInStore(root).recoverAll();
+    // Steps 0 and 1 ran in that recovery and its count is on disk.
+    expect(JSON.parse(readFileSync(join(host, "swap.journal"), "utf8")).done).toBe(2);
+    expect(store.read("github.com")).toMatchObject({ token: "tok_bob" });
+    expect(existsSync(join(holding, "sign-in.json"))).toBe(true);
+  });
+
+  it("keeps a connection stamp across the same person's new sign-in, and a login is no durable pick", () => {
+    const root = join(scratchDir("infinitary-stamp-keep-"), "forges");
+    const store = new ForgeSignInStore(root);
+    const record = (token: string, login: string) => ({
+      token,
+      scopes: [],
+      login,
+      userId: "200",
+      createdAt: 1,
+    });
+    store.write("github.com", { ...record("tok_alice", "alice"), userId: "100" });
+    store.write(
+      "github.com",
+      { ...record("tok_bob", "bob"), connection: "account" as const },
+      "200",
+    );
+    store.replace("github.com", record("tok_bob_renewed", "bob"), "200");
+    expect(store.read("github.com", "200")).toMatchObject({
+      token: "tok_bob_renewed",
+      connection: "account",
+    });
+    const accounts = [
+      { account: undefined, login: "alice", id: "100" },
+      { account: "200", login: "bob", id: "200" },
+    ];
+    expect(chooseAccount(accounts, "alice", "200")).toBe("200");
+    expect(chooseAccount(accounts, "carol", "bob")).toBeUndefined();
   });
 });

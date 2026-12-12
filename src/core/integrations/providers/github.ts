@@ -222,13 +222,19 @@ export function githubIntegration(
     kind: "github",
     identity: { id, name },
     connections: () => {
-      const row = (connectionId: string, account: string | undefined, label?: string) => {
+      const row = (
+        connectionId: string,
+        account: string | undefined,
+        label?: string,
+        accountId?: string | null,
+      ) => {
         const health = options.signIns.stateOf(host, account);
         if (health === undefined) return [];
         return [
           {
             id: connectionId,
             account: options.signIns.loginOf(host, account),
+            ...(accountId ? { identity: accountId } : {}),
             health,
             ...(label ? { name: label } : {}),
             actions,
@@ -239,8 +245,13 @@ export function githubIntegration(
       const listed = entries();
       // Nobody listed (a host the accounts read does not know): the one sign-in is the original connection.
       if (listed.length === 0) return row(id, undefined);
-      return listed.flatMap(({ connectionId, account, login }) =>
-        row(connectionId, account, connectionId !== id && login ? `${name} (${login})` : undefined),
+      return listed.flatMap(({ connectionId, account, login, id: accountId }) =>
+        row(
+          connectionId,
+          account,
+          connectionId !== id && login ? `${name} (${login})` : undefined,
+          accountId,
+        ),
       );
     },
     ...(readForLook

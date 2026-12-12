@@ -8,6 +8,7 @@ import {
 } from "@shared/forge";
 import {
   type CommitIdentity,
+  DEFAULT_ACCOUNT,
   type ForgeAccountOrder,
   type ForgeBrowserSignIn,
   type ForgeCliSignInResult,
@@ -660,7 +661,10 @@ export class ForgeSignIns {
    * of server does, the answer says which and nothing is written. The key
    * is never logged, and never handed back.
    */
-  async signInWithKey(input: ForgeKeySignIn): Promise<ForgeKeySignInResult> {
+  async signInWithKey(
+    input: ForgeKeySignIn,
+    options: { again?: string } = {},
+  ): Promise<ForgeKeySignInResult> {
     const host = hostOfAddress(input.address);
     if (!host || !isForgeHostName(host)) return { ok: false, problem: "address", host: null };
     if (this.options.providers.some((provider) => provider.host === host)) {
@@ -692,15 +696,20 @@ export class ForgeSignIns {
     }
     this.onServers.set(host, provider);
     if (this.flight?.flow.host === host || this.starting?.host === host) this.cancel();
-    const kept = this.keep(host, input.addAccount === true, {
-      token: key,
-      scopes: reading.scopes ?? [],
-      login: reading.login,
-      ...(reading.id ? { userId: reading.id } : {}),
-      createdAt: this.now(),
-      kind: server.kind,
-      gitUser: reading.gitUser ?? server.gitUser,
-    });
+    const kept = this.keep(
+      host,
+      input.addAccount === true,
+      {
+        token: key,
+        scopes: reading.scopes ?? [],
+        login: reading.login,
+        ...(reading.id ? { userId: reading.id } : {}),
+        createdAt: this.now(),
+        kind: server.kind,
+        gitUser: reading.gitUser ?? server.gitUser,
+      },
+      options.again,
+    );
     if (!kept) return { ok: false, problem: "address", host };
     const { account, before } = kept;
     this.health.set(slot(host, account), { state: "ok", login: reading.login });
@@ -802,12 +811,14 @@ export class ForgeSignIns {
     again?: string,
   ): { account: string | undefined; before: ForgeSignInState | "none" } | undefined {
     if (again !== undefined) {
-      const target = this.options.store.read(host, again);
+      // `.` is the host's default account, whichever person holds it now.
+      const place = again === DEFAULT_ACCOUNT ? undefined : again;
+      const target = this.options.store.read(host, place);
       if (target === undefined || (target !== "unreadable" && !sameAccount(target, record)))
         return undefined;
-      const before = this.health.get(slot(host, again))?.state ?? "none";
-      this.options.store.replace(host, record, again);
-      return { account: again, before };
+      const before = this.health.get(slot(host, place))?.state ?? "none";
+      this.options.store.replace(host, record, place);
+      return { account: place, before };
     }
     const current = this.options.store.read(host);
     let account: string | undefined;
@@ -896,7 +907,10 @@ export class ForgeSignIns {
           ...(order.account ? { again: order.account } : {}),
         });
       case "add-key":
-        return this.signInWithKey({ ...order.input, addAccount: true });
+        return this.signInWithKey(
+          { ...order.input, addAccount: true },
+          order.account ? { again: order.account } : {},
+        );
       case "add-cli":
         return this.signInWithCli(order.host, {
           add: true,
@@ -1139,6 +1153,25 @@ export class ForgeSignIns {
           })
     )
       .catch((caught): GitHubCliToken => ({ problem: "failed", reason: messageOf(caught) }))
+      .then(async (answer): Promise<GitHubCliToken> => {
+        // With several accounts on the host, GitHub CLI's answer is the account's only when the
+        // host says so: its active user may be another person's, which no request may carry.
+        const provider = this.provider(host);
+        if (
+          "token" in answer &&
+          record.userId &&
+          provider &&
+          this.options.store.accounts(host).length > 0
+        ) {
+          const who = await whoAmI(provider, answer.token);
+          if (who.state === "ok" && who.id && who.id !== record.userId)
+            return {
+              problem: "failed",
+              reason: "GitHub CLI answered for another account than this one",
+            };
+        }
+        return answer;
+      })
       .then((answer) => {
         // Signed out, or signed in another way, while it answered: keep nothing.
         const current = this.usable(host, account);
@@ -1462,15 +1495,15 @@ export function chooseAccount(
   organizations: ReadonlyMap<string, readonly string[]> = new Map(),
 ): string | undefined {
   if (accounts.length < 2) return undefined;
-  const idOf = (entry: (typeof accounts)[number]) => entry.id ?? entry.login?.toLowerCase();
-  // A pick names the host's own number for the person, which a renamed login keeps.
-  const wanted = pick ? accounts.find((entry) => idOf(entry) === pick.toLowerCase()) : undefined;
+  // A pick names the host's own number for the person, which a renamed login keeps; a login
+  // is never a durable pick, and an account whose number is not verified yet cannot be one.
+  const wanted = pick ? accounts.find((entry) => entry.id === pick) : undefined;
   if (wanted) return wanted.account;
   const who = owner?.toLowerCase();
   if (!who) return undefined;
   const own = accounts.find((entry) => entry.login?.toLowerCase() === who);
   if (own) return own.account;
-  const members = accounts.filter((entry) => organizations.get(idOf(entry) ?? "")?.includes(who));
+  const members = accounts.filter((entry) => organizations.get(entry.id ?? "")?.includes(who));
   return members.length === 1 ? members[0]?.account : undefined;
 }
 

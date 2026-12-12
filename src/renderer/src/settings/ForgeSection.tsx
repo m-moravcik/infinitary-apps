@@ -294,8 +294,11 @@ export function KeyAside({
   onBrowser,
   computer,
   addAccount,
+  again,
 }: {
   form: KeyForm;
+  /** The account whose key this renews (`.` for the default); implies `addAccount`'s order and refuses another person's key. */
+  again?: string;
   /** The key is another account beside the host's default, never a replacement for it. */
   addAccount?: boolean;
   /** GitHub CLI is where the key is kept and the server is GitHub Enterprise: offer its sign-in. */
@@ -335,10 +338,12 @@ export function KeyAside({
       const input = { kind: form.server.kind, address, key };
       const result = await (computer
         ? computer.signIn(input)
-        : addAccount
-          ? (window.infinitary.forges.account({ kind: "add-key", input }) as Promise<
-              Awaited<ReturnType<typeof window.infinitary.forges.signInWithKey>>
-            >)
+        : addAccount || again !== undefined
+          ? (window.infinitary.forges.account({
+              kind: "add-key",
+              input,
+              ...(again !== undefined ? { account: again } : {}),
+            }) as Promise<Awaited<ReturnType<typeof window.infinitary.forges.signInWithKey>>>)
           : window.infinitary.forges.signInWithKey(input));
       setKey("");
       if (result.ok) onDone();
