@@ -29,6 +29,7 @@ import {
   preparePolicyOnlyRoute,
 } from "../../../tests/helpers/policyOnlyRouting";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { ForgeSignInStore } from "../forge";
 import { captureLoginPath, configureGitSignIn } from "../hostEnv";
 import { AutomaticPlacement } from "../placed/automaticPlacement";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
@@ -71,6 +72,8 @@ let server: Server | undefined;
 let nativeDeadlines: (() => void) | undefined;
 /** The account each of this computer's own project-access reads ran as. */
 const readAs: (ForgeAccountRef | undefined)[] = [];
+/** The token each request to the stand-in host carried: who git said it was. */
+const credentials: string[] = [];
 
 beforeAll(async () => {
   const dir = scratchDir("infinitary-signin-wait-tls-");
@@ -103,6 +106,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
   readAs.length = 0;
+  credentials.length = 0;
   nativeDeadlines?.();
   nativeDeadlines = undefined;
   configureGitSignIn(undefined);
@@ -117,7 +121,14 @@ afterEach(async () => {
  */
 async function signInHost(firstAnswerMs = 0): Promise<number> {
   let asked = 0;
-  server = createServer(tls, (_req, res) => {
+  server = createServer(tls, (req, res) => {
+    const auth = req.headers.authorization;
+    if (auth)
+      credentials.push(
+        Buffer.from(auth.replace(/^Basic /, ""), "base64")
+          .toString("utf8")
+          .split(":")[1] ?? "",
+      );
     const refuse = () => {
       res.writeHead(401, { "WWW-Authenticate": 'Basic realm="GitHub"' });
       res.end();
@@ -225,7 +236,15 @@ async function commission(
     clock = unitLoadClock(),
     firstAnswerMs = 0,
     account,
-  }: { clock?: LoadClock; firstAnswerMs?: number; account?: ForgeAccountRef } = {},
+    duringFirstRead,
+  }: {
+    clock?: LoadClock;
+    firstAnswerMs?: number;
+    /** The account the project's copy runs as, read each time the selection is asked. */
+    account?: () => ForgeAccountRef;
+    /** Runs while this computer's first read is in flight, after it took its account. */
+    duringFirstRead?: () => void;
+  } = {},
 ) {
   nativeDeadlines = requestDeadlinesOnLoadClock(clock);
   const port = await signInHost(firstAnswerMs);
@@ -237,10 +256,28 @@ async function commission(
   vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
   vi.stubEnv("GIT_SSL_NO_VERIFY", "1");
   // A fresh install: the app's helper, and no sign-in on file for the host.
+  const signInDir = scratchDir("infinitary-signin-wait-forges-");
+  if (account) {
+    // Two people on the host; the owner "acme" is neither, so only the account the read is told it runs as can pick one.
+    const store = new ForgeSignInStore(signInDir);
+    store.write(HOST, {
+      token: "gho_default",
+      scopes: [],
+      login: "michal",
+      userId: "1",
+      createdAt: 1,
+    });
+    store.write(
+      HOST,
+      { token: "gho_second", scopes: [], login: "acme-bot", userId: "2", createdAt: 2 },
+      "2",
+    );
+  }
   configureGitSignIn({
     askpass: ASKPASS,
-    signInDir: scratchDir("infinitary-signin-wait-forges-"),
+    signInDir,
     hosts: () => [`${HOST}:${port}`],
+    ...(account ? { pathHosts: () => [`${HOST}:${port}`] } : {}),
   });
   const here = thisDeviceSystem().system;
   const there = here === "linux" ? "macos" : "linux";
@@ -318,9 +355,10 @@ async function commission(
     knownForgeHosts: () => [{ host: HOST, kind: "github" }],
     ...(account
       ? {
-          gitAccountOf: () => account,
-          localFacts: (request, cwd, options) => {
+          gitAccountOf: () => account(),
+          localFacts: async (request, cwd, options) => {
             readAs.push(options?.account);
+            if (readAs.length === 1) duringFirstRead?.();
             return readPlacementFacts(request, cwd, options);
           },
         }
@@ -410,13 +448,13 @@ describe("an Automatic task for a project whose host asks for a sign-in this com
   });
 
   /**
-   * The project is picked onto the host's second account, whose number is not the owner's login:
-   * this computer's own read runs as that account, so its refusal holds the task behind that
-   * account alone, and its card is the account's, never the host's.
+   * The project is picked onto the host's second account, which is not the owner's login and not the
+   * default: this computer's own read runs git as that account, so the server hears that person, and
+   * its refusal holds the task behind that account's gate and card, never the host's.
    */
-  it("holds a start refused for one of several accounts behind that account's gate and card", async () => {
+  it("reads and holds a start refused for the picked one of several accounts as that account alone", async () => {
     const pick = { id: "2", login: "acme-bot" };
-    const { tasks, cards, taskId, dispose } = await commission(false, { account: pick });
+    const { tasks, cards, taskId, dispose } = await commission(false, { account: () => pick });
     try {
       await vi.waitFor(() =>
         expect(tasks.get(taskId)?.gate).toMatchObject({
@@ -425,10 +463,39 @@ describe("an Automatic task for a project whose host asks for a sign-in this com
         }),
       );
       expect(readAs).toContainEqual(pick);
+      expect(credentials).toContain("gho_second");
+      expect(credentials).not.toContain("gho_default");
       await vi.waitFor(() =>
         expect(cards().map((card) => card.id)).toContain(forgeSignInCardId(HOST, "account-2")),
       );
       expect(cards().map((card) => card.id)).not.toContain(forgeSignInCardId(HOST));
+    } finally {
+      dispose();
+    }
+  });
+
+  /**
+   * The pick moves from the first account to the second while the first account's read is still
+   * in flight: its refusal speaks for the first account only, so it holds nothing; the task is read
+   * again as the second account and waits behind that account's gate.
+   */
+  it("reads again under a pick changed during the read and never holds behind the superseded account", async () => {
+    let current = { id: "1", login: "michal" };
+    const { tasks, taskId, dispose } = await commission(false, {
+      account: () => current,
+      duringFirstRead: () => {
+        current = { id: "2", login: "acme-bot" };
+      },
+    });
+    try {
+      await vi.waitFor(() =>
+        expect(tasks.get(taskId)?.gate).toMatchObject({
+          kind: "captain",
+          ref: `forge-sign-in:${HOST}:2`,
+        }),
+      );
+      expect(readAs.map((read) => read?.id)).toEqual(["1", "2"]);
+      expect(tasks.get(taskId)?.gate?.ref).not.toBe(`forge-sign-in:${HOST}:1`);
     } finally {
       dispose();
     }

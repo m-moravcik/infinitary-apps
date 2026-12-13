@@ -58,6 +58,8 @@ type Facts = {
   pool?: ReturnType<typeof actualComputerPool>;
   started: number;
   generation: number;
+  /** The account this computer's own read ran git as; the read's refusal and success speak for it alone. */
+  account?: ForgeAccountRef;
 };
 type Read = { result: Promise<Facts | null>; started: number };
 
@@ -249,7 +251,7 @@ export class AutomaticPlacement {
     repo: RepoView,
     prompt: string,
     shape: WorkShape,
-    options: { ignoreAsk?: boolean; images?: boolean } = {},
+    options: { ignoreAsk?: boolean; images?: boolean; reread?: boolean } = {},
   ): Promise<AutomaticChoice | AutomaticWait | undefined> {
     const needs = options.images ? { images: true } : {};
     const existing = this.options.tasks.get(record.id)?.placement;
@@ -380,6 +382,13 @@ export class AutomaticPlacement {
           : null,
       ),
     );
+    // A read is the account's it ran as: a pick, default or membership changed while it ran makes
+    // its refusal or success someone else's, so it is read again under the selection now in force.
+    if (
+      !options.reread &&
+      facts.some((read, index) => this.superseded(read, computers[index], repo.path, origin))
+    )
+      return this.choose(record, repo, prompt, shape, { ...options, reread: true });
     if (existing) {
       const bound =
         facts[
@@ -419,6 +428,7 @@ export class AutomaticPlacement {
           read &&
           now >= read.started &&
           now - read.started <= PLACEMENT_FACT_MAX_AGE_MS &&
+          !this.superseded(read, computer, repo.path, origin) &&
           (computer.computerId === null ||
             (this.options.work.inReach(computer.computerId) &&
               read.generation === (this.generations.get(computer.computerId) ?? 0)));
@@ -580,7 +590,9 @@ export class AutomaticPlacement {
                     ...signIn,
                     place: this.forgeWord(origin, signIn.host),
                     ...(signIn.computerId === null
-                      ? accountOf(this.accountFor(repo.path, origin))
+                      ? accountOf(
+                          facts[computers.findIndex((row) => row.computerId === null)]?.account,
+                        )
                       : {}),
                   },
                 }
@@ -853,6 +865,20 @@ export class AutomaticPlacement {
     return this.options.gitAccountOf(cwd, { host: at.host, owner: at.owner, name: at.name });
   }
 
+  /** Whether this computer's own read ran as an account the selection no longer names. */
+  private superseded(
+    read: Facts | null,
+    computer: { computerId: string | null },
+    cwd: string,
+    origin: string | undefined,
+  ): boolean {
+    return (
+      read !== null &&
+      computer.computerId === null &&
+      read.account?.id !== this.accountFor(cwd, origin)?.id
+    );
+  }
+
   private facts(
     id: string | null,
     cwd: string,
@@ -902,6 +928,7 @@ export class AutomaticPlacement {
           facts,
           started,
           generation,
+          ...accountOf(account),
         }));
     // Keep the ask single-flight even when it times out. A reconnect invalidates it.
     let done!: (value: Facts | null) => void;
