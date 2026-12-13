@@ -112073,6 +112073,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${name} is already added. Its row is open.`;
   }
+  function settingsAddProjectCloneNeedsNumber(input2) {
+    const host = input2.host;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لدى ${host} عدة حسابات وليس للحساب الافتراضي رقم موثّق بعد، لذا لا يمكن ربط النسخة بشخص واحد. تحقق من تسجيل الدخول هذا في الإعدادات ثم حاول مرة أخرى.`;
+      case "de":
+        return `${host} hat mehrere Konten, und für das Standardkonto gibt es noch keine bestätigte Nummer, deshalb lässt sich ein Klon keiner Person zuordnen. Prüfe diese Anmeldung in den Einstellungen und versuche es erneut.`;
+      case "es":
+        return `${host} tiene varias cuentas y la predeterminada aún no tiene un número verificado, así que un clon no se puede asociar a una persona. Revisa ese inicio de sesión en Ajustes e inténtalo de nuevo.`;
+      case "fr":
+        return `${host} a plusieurs comptes et le compte par défaut n'a pas encore de numéro vérifié, donc un clone ne peut pas être lié à une personne. Vérifiez cette connexion dans les Réglages et réessayez.`;
+      case "ja":
+        return `${host} には複数のアカウントがあり、既定のアカウントにはまだ確認済みの番号がないため、クローンを 1 人に結び付けられません。設定でそのサインインを確認して、もう一度お試しください。`;
+      case "ko":
+        return `${host}에 계정이 여러 개 있고 기본 계정에 아직 확인된 번호가 없어서 복제본을 한 사람에게 연결할 수 없습니다. 설정에서 해당 로그인을 확인한 뒤 다시 시도하세요.`;
+      case "pt-BR":
+        return `${host} tem várias contas e a padrão ainda não tem um número verificado, então um clone não pode ser ligado a uma pessoa. Confira essa conexão em Ajustes e tente de novo.`;
+      case "ru":
+        return `На ${host} несколько аккаунтов, а у основного ещё нет подтверждённого номера, поэтому клон нельзя привязать к одному человеку. Проверьте этот вход в Настройках и повторите попытку.`;
+      case "vi":
+        return `${host} có nhiều tài khoản và tài khoản mặc định chưa có số đã xác minh, nên không thể gắn bản sao với một người. Hãy kiểm tra lần đăng nhập đó trong Cài đặt rồi thử lại.`;
+      case "zh-Hans":
+        return `${host} 有多个账户，默认账户还没有已验证的编号，因此克隆无法关联到某一个人。请在设置中检查该登录，然后重试。`;
+      case "zh-Hant":
+        return `${host} 有多個帳戶，預設帳戶還沒有已驗證的編號，因此無法將複製關聯到某一個人。請在設定中檢查該登入，然後再試一次。`;
+      case "en-XA":
+        return `[${host} ĥáš šéṽéŕáļ áççöûñţš áñð îţš ðéƒáûļţ ĥáš ñö ṽéŕîƒîéð ñûɱƀéŕ ýéţ, šö á çļöñé çáññöţ ƀé ţîéð ţö öñé þéŕšöñ. Çĥéçķ ţĥáţ šîĝñ-îñ îñ Šéţţîñĝš áñð ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${host}‮ has several accounts and its default has no verified number yet, so a clone cannot be tied to one person. Check that sign-in in Settings and try again.‬`;
+    }
+    return `${host} has several accounts and its default has no verified number yet, so a clone cannot be tied to one person. Check that sign-in in Settings and try again.`;
+  }
   function settingsAddProjectClose() {
     switch (currentLanguage()) {
       case "ar":
@@ -214713,6 +214745,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAddProjectAddedMark,
     settingsAddProjectAdding,
     settingsAddProjectAlreadyAdded,
+    settingsAddProjectCloneNeedsNumber,
     settingsAddProjectClose,
     settingsAddProjectFind,
     settingsAddProjectFirstmate,
@@ -220806,6 +220839,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAddProjectAddedMark": [],
     "settingsAddProjectAdding": [],
     "settingsAddProjectAlreadyAdded": ["name"],
+    "settingsAddProjectCloneNeedsNumber": ["host"],
     "settingsAddProjectClose": [],
     "settingsAddProjectFind": [],
     "settingsAddProjectFirstmate": [],
