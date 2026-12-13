@@ -355,6 +355,7 @@ export const integrationLines = {
     // i18n-exempt: instructions served to the first mate.
     line: "Signing an account out, making it the default and editing its commit identity stay yours in Settings → Integrations.",
     toRequest: () => {
+      // i18n-exempt: refusal served to the first mate.
       throw new Error("Account changes stay yours in Settings → Integrations.");
     },
     readValue: () => ({}),
@@ -387,11 +388,14 @@ export const integrationLines = {
     // i18n-exempt: the action trail's outcome line, English as the first mate reads it.
     done: (v) => {
       const who = v.login ? `${v.login} on ${v.host}` : String(v.host);
+      // i18n-exempt: trail outcome lines.
       if (v.act === "sign-out") return `Signed out ${who}`;
+      // i18n-exempt: trail outcome lines.
       if (v.act === "make-default") return `Made ${who} the default account`;
-      return v.identity
-        ? `Set the commit identity for ${who}`
-        : `${who} commits with Git's settings`;
+      // i18n-exempt: trail outcome lines.
+      if (v.identity) return `Set the commit identity for ${who}`;
+      // i18n-exempt: trail outcome lines.
+      return `${who} commits with Git's settings`;
     },
   },
 } as const satisfies Record<string, ActionLine>;

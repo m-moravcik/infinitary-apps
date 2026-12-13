@@ -232461,6 +232461,10 @@ ${FRAME_KEYBOARD_SCRIPT}
     "show-in-dock": true,
     "release-page": true,
     "integration-add": ["credential", "Connecting an integration signs in to it"],
+    "forge-account-change": [
+      "credential",
+      "Signing an account out, making it the default and its commit identity are the captain's own sign-in controls"
+    ],
     "integration-add-mcp": ["consent", "Runs a program the captain names on this computer"],
     "integration-remove": ["destructive", "Forgets an integration and its sign-in"],
     "delete-outside": ["destructive", "Deletes saved Google content"],
