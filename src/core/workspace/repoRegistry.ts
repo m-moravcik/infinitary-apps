@@ -347,12 +347,10 @@ export function saveNewRepo(
       repo.runsOn,
       projectId,
     );
-    // Set apart from the insert so a database saved before the column existed can still seed a repository.
+    // Apart from the insert so a database saved before the column existed can still seed a row.
     if (repo.forgeAccount)
-      db
-        // i18n-exempt: SQL, never shown
-        .prepare("UPDATE repos SET forge_account = ? WHERE id = ?")
-        .run(repo.forgeAccount, repo.id);
+      // i18n-exempt: SQL, never shown
+      db.prepare("UPDATE repos SET forge_account = ? WHERE id = ?").run(repo.forgeAccount, repo.id);
   })();
   return repo;
 }
@@ -1063,8 +1061,7 @@ export class RepoRegistry {
       changes.origin === undefined
         ? repo.host
         : repoHostFrom(forgeOf(changes.origin, this.options.knownHosts?.()));
-    // A saved pick is an account's number on the host the project would live on: a login, or an
-    // account not signed in there, is refused.
+    // A saved pick is the number of an account signed in on the project's host; a login is refused.
     if (changes.forgeAccount && !this.accounts.allows(host?.name ?? null, changes.forgeAccount))
       // i18n-exempt: a tool answer served to the first mate
       throw new Error(
