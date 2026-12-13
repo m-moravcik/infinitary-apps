@@ -518,20 +518,45 @@ describe("an Automatic task for a project whose host asks for a sign-in this com
   });
 
   /**
-   * The account's key is repaired while its read is in flight: that read ran under the credential
-   * the repair replaced, so its refusal holds nothing and the task is read again under the new one.
+   * The scheduler's half of a same-account repair, with the repair announced to it directly and
+   * the host's acceptance simulated (the stand-in refuses every key; the wiring from the real
+   * repair is `homeForges.test.ts`): a read in flight when its account's credential changes holds
+   * nothing, and the task is read again and started.
    */
-  it("reads again after the same account's credential is repaired during the read and holds nothing", async () => {
+  it("reads again after the same account's credential change announced during the read and starts the task", async () => {
     const pick = { id: "2", login: "acme-bot" };
     const { tasks, taskId, dispose } = await commission(false, {
       account: () => pick,
-      duringFirstRead: (placement) => placement.credentialsChanged(),
+      duringFirstRead: (placement) => placement.credentialsChanged(HOST, "2"),
       accepts: (read) => read >= 2,
     });
     try {
       await vi.waitFor(() => expect(readAs.map((read) => read?.id)).toEqual(["2", "2"]));
-      await vi.waitFor(() => expect(tasks.get(taskId)?.status).not.toBe("open"));
-      expect(tasks.get(taskId)?.gate?.ref ?? "").not.toContain("forge-sign-in");
+      await vi.waitFor(() => expect(tasks.get(taskId)?.status).toBe("active"));
+      expect(tasks.get(taskId)?.gate).toBeNull();
+    } finally {
+      dispose();
+    }
+  });
+
+  /** A renewal of another host's account, or another account here, leaves a current read and its refusal standing. */
+  it("keeps a read and its hold when a credential changes on another host or for another account", async () => {
+    const pick = { id: "2", login: "acme-bot" };
+    const { tasks, taskId, dispose } = await commission(false, {
+      account: () => pick,
+      duringFirstRead: (placement) => {
+        placement.credentialsChanged("other.example.test", "2");
+        placement.credentialsChanged(HOST, "1");
+      },
+    });
+    try {
+      await vi.waitFor(() =>
+        expect(tasks.get(taskId)?.gate).toMatchObject({
+          kind: "captain",
+          ref: `forge-sign-in:${HOST}:2`,
+        }),
+      );
+      expect(readAs.map((read) => read?.id)).toEqual(["2"]);
     } finally {
       dispose();
     }
@@ -552,8 +577,8 @@ describe("an Automatic task for a project whose host asks for a sign-in this com
     });
     try {
       await vi.waitFor(() => expect(readAs.map((read) => read?.id)).toEqual(["1", "2"]));
-      await vi.waitFor(() => expect(tasks.get(taskId)?.status).not.toBe("open"));
-      expect(tasks.get(taskId)?.gate?.ref ?? "").not.toContain("forge-sign-in");
+      await vi.waitFor(() => expect(tasks.get(taskId)?.status).toBe("active"));
+      expect(tasks.get(taskId)?.gate).toBeNull();
     } finally {
       dispose();
     }

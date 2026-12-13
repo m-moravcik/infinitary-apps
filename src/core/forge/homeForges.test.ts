@@ -241,6 +241,66 @@ describe("two GitHub Enterprise accounts at the home", () => {
     expect(await forges.signIns.token(address, "2")).toBe("ghp_second_disposable_key");
   });
 
+  // INA-6 review: a key signed in again for one account tells the placement the
+  // account changed, naming its host and stable number, before the held work is woken.
+  it("announces a renewed account's host and number before it wakes the work it held", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_input, init) => {
+        const token = new Headers(init?.headers)
+          .get("Authorization")
+          ?.replace(/^(Bearer|token) /, "");
+        const who =
+          token === "ghp_second_disposable_key" || token === "ghp_second_renewed_key"
+            ? { login: "pexelo-sk", id: 2 }
+            : token === "ghp_first_disposable_key"
+              ? { login: "michal", id: 1 }
+              : undefined;
+        if (!who) return Response.json({ message: "Bad credentials" }, { status: 401 });
+        return Response.json(who, { headers: { "x-oauth-scopes": "repo" } });
+      }),
+    );
+    const ctx = setup(fakeCrewmate());
+    const forges = startHomeForges({
+      host: {
+        app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+      } as unknown as Pick<HostCapabilities, "app">,
+      paths: ctx.paths,
+      repos: ctx.repos,
+      namingRule: () => null,
+      push: () => {},
+    });
+    const order: string[] = [];
+    forges.onCredentialsChanged((host, account) => order.push(`changed ${host} ${account}`));
+    vi.spyOn(ctx.supervisor, "resumeForgeSignInTasks").mockImplementation(
+      async (host, _filter, account) => {
+        order.push(`woke ${host} ${account}`);
+        return 0;
+      },
+    );
+    forges.attachCrew({
+      supervisor: ctx.supervisor,
+      tasks: ctx.tasks,
+      broadcastEvent: () => {},
+      settings: new SettingsStore(ctx.db),
+    });
+    const address = "code.example.test";
+    const keyIn = (key: string, options: { addAccount?: boolean; again?: string } = {}) =>
+      forges.signIns.signInWithKey(
+        { kind: "github", address, key, ...(options.addAccount ? { addAccount: true } : {}) },
+        options.again ? { again: options.again } : {},
+      );
+    await keyIn("ghp_first_disposable_key");
+    await keyIn("ghp_second_disposable_key", { addAccount: true });
+    order.length = 0;
+
+    expect((await keyIn("ghp_second_renewed_key", { again: "2" })).ok).toBe(true);
+    await vi.waitFor(() => expect(order).toContain(`woke ${address} 2`));
+    expect(order.indexOf(`changed ${address} 2`)).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf(`changed ${address} 2`)).toBeLessThan(order.indexOf(`woke ${address} 2`));
+    expect(order.filter((line) => line.startsWith("changed"))).toEqual([`changed ${address} 2`]);
+  });
+
   // The review's findings (#585): the production forge of a registered
   // repository follows its saved pick through the real requests, and a write
   // asked under one default is never signed by its replacement.

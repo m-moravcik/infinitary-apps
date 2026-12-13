@@ -1,5 +1,6 @@
 import type { ComputerSignIns } from "@shared/signIns";
 import type { HomeDevices } from "../devices/homeDevices";
+import type { HomeForges } from "../forge/homeForges";
 import type { ForgeSignIns } from "../forge/signIns";
 import type { startHomeKnowledge } from "../knowledge/homeKnowledge";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
@@ -28,6 +29,7 @@ export function startHomeAutomaticPlacement({
   supervisor,
   forgeSignIns,
   gitAccountOf,
+  onCredentialsChanged,
   homeName,
   decisions,
   knowledge,
@@ -52,11 +54,13 @@ export function startHomeAutomaticPlacement({
   supervisor: () => Pick<CrewSupervisor, "placement">;
   forgeSignIns: Pick<ForgeSignIns, "view" | "knownHosts">;
   gitAccountOf: GitAccountOf;
+  /** Told when a sign-in's credential changes, so a read taken under the old one is dropped (`credentialsChanged`). */
+  onCredentialsChanged: HomeForges["onCredentialsChanged"];
   homeName: () => string;
   decisions: Parameters<typeof computerChooser>[0];
   knowledge: Pick<ReturnType<typeof startHomeKnowledge>, "directions">;
 }): AutomaticPlacement {
-  return new AutomaticPlacement({
+  const placement = new AutomaticPlacement({
     takesNoWorkUntilUpdated: homeDevices.takesNoWorkUntilUpdated,
     reachOf: homeDevices.reachOf,
     updatingOf: homeDevices.updatingOf,
@@ -79,4 +83,6 @@ export function startHomeAutomaticPlacement({
     homeName,
     chooser: computerChooser(decisions, knowledge.directions),
   });
+  onCredentialsChanged((host, accountId) => placement.credentialsChanged(host, accountId));
+  return placement;
 }

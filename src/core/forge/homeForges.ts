@@ -81,7 +81,7 @@ export type HomeForges = {
   /** The integrations read the github.com sign-in: each change to the sign-ins is one of theirs. */
   attachIntegrations: (changed: () => void) => void;
   /** Called whenever a sign-in's credential becomes usable again or is replaced, before the work it held is woken. */
-  onCredentialsChanged: (changed: () => void) => void;
+  onCredentialsChanged: (changed: (forgeHost: string, accountId?: string) => void) => void;
   /**
    * A sign-in where projects live, as the captain meets it (PR 1.2), once
    * the crew holds the stack; then the first read of every sign-in.
@@ -120,7 +120,7 @@ export function startHomeForges(options: {
   let onForgeRenewed: (forgeHost: string, account?: string) => void = () => {};
   let integrationsChanged: () => void = () => {};
   // Told before a sign-in's wake, so reads of the project's access taken under its old credential are dropped first.
-  let credentialsChanged: () => void = () => {};
+  let credentialsChanged: (forgeHost: string, accountId?: string) => void = () => {};
   // A sign-in, sign-out or default change: the routes follow and the memberships are asked again.
   let onAccountsChanged: () => void = () => {};
   const projectsOnForge = (forgeHost: string) =>
@@ -637,7 +637,7 @@ export function startHomeForges(options: {
         );
       };
       const onSignInReady = (forgeHost: string, forgeName?: string, account?: string) => {
-        credentialsChanged();
+        credentialsChanged(forgeHost, idOf(forgeHost, account));
         supervisor.cards.hostCards.clearAuthDecisionCard(cardIdOf(forgeHost, account));
         // A task held behind this account's sign-in (even the default's) has its own card.
         const readyId = idOf(forgeHost, account);

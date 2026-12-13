@@ -63,7 +63,7 @@ type Facts = {
   /** The credential epoch the read started in; a sign-in repaired or renewed since makes it stale. */
   credentialEpoch?: number;
 };
-type Read = { result: Promise<Facts | null>; started: number };
+type Read = { result: Promise<Facts | null>; started: number; epoch: number };
 
 /** The shortest processor window that may leave a computer short of processors for a start. */
 const DECIDING_SAMPLE_MS = 1_000;
@@ -123,11 +123,13 @@ export class AutomaticPlacement {
   private readonly generations = new Map<string, number>();
   private readonly reads = new Map<string, Read>();
   /**
-   * Counts the times an account's usable credential changed. A home read keeps the epoch it
-   * started in, so a refusal that finishes after a same-account repair or renewal is never taken
-   * for the repaired credential's answer.
+   * How many times a host's account credential changed, by `host\naccountId` (`host\n*` for every
+   * account of the host, `host\n` for its reads bound to none). A home read keeps the epoch of its
+   * own host and account from when it started, so a refusal that finishes after that account's
+   * repair or renewal is never taken for the repaired credential's answer, and a change elsewhere
+   * touches nothing here.
    */
-  private credentialEpoch = 0;
+  private readonly credentialEpochs = new Map<string, number>();
   private readonly runningSince = new Map<string, number>();
   /**
    * The decision model's answer for each task waiting to start, with what it
@@ -885,8 +887,23 @@ export class AutomaticPlacement {
    * access reads no longer speak for it. Called before the wake that releases the holds, so a
    * start woken by it reads the credential now in force.
    */
-  credentialsChanged(): void {
-    this.credentialEpoch += 1;
+  credentialsChanged(host: string, accountId?: string): void {
+    const bump = (key: string) => this.credentialEpochs.set(key, (this.credentialEpochs.get(key) ?? 0) + 1);
+    // An account's repair also settles the reads bound to none on its host: they ran as the default.
+    if (accountId) {
+      bump(`${host}\n${accountId}`);
+      bump(`${host}\n`);
+    } else bump(`${host}\n*`);
+  }
+
+  /** The epoch of the credential a home read of the project at `origin` runs under. */
+  private epochOf(origin: string | undefined, account: ForgeAccountRef | undefined): number {
+    const host = origin ? forgeOf(origin, this.options.knownForgeHosts?.() ?? []).host : undefined;
+    if (!host) return 0;
+    return (
+      (this.credentialEpochs.get(`${host}\n*`) ?? 0) +
+      (this.credentialEpochs.get(`${host}\n${account?.id ?? ""}`) ?? 0)
+    );
   }
 
   /** The account this computer's git runs as for the project's copy at `origin`, where its host holds several. */
@@ -908,7 +925,7 @@ export class AutomaticPlacement {
       read !== null &&
       computer.computerId === null &&
       (read.account?.id !== this.accountFor(cwd, origin)?.id ||
-        read.credentialEpoch !== this.credentialEpoch)
+        read.credentialEpoch !== this.epochOf(origin, read.account))
     );
   }
 
@@ -921,11 +938,12 @@ export class AutomaticPlacement {
     if (id && !speaksSince(this.options.work.version(id)?.contract ?? "", PLACEMENT_FACTS_SINCE))
       return Promise.resolve(null);
     const account = id === null ? this.accountFor(cwd, origin) : undefined;
-    const key = `${id ?? "home"}\n${JSON.stringify({ origin, tools, cwd: id === null ? cwd : undefined, account: account?.id, epoch: id === null ? this.credentialEpoch : undefined })}`;
+    const key = `${id ?? "home"}\n${JSON.stringify({ origin, tools, cwd: id === null ? cwd : undefined, account: account?.id })}`;
+    const epoch = id === null ? this.epochOf(origin, account) : 0;
     const previous = this.reads.get(key);
-    if (previous && this.now() - previous.started < 2_000) return previous.result;
+    if (previous && previous.epoch === epoch && this.now() - previous.started < 2_000)
+      return previous.result;
     const started = this.now();
-    const credentialEpoch = this.credentialEpoch;
     const generation = id ? (this.generations.get(id) ?? 0) : 0;
     const request = { tools, ...(origin ? { origin } : {}) };
     const ending = new AbortController();
@@ -962,7 +980,7 @@ export class AutomaticPlacement {
           facts,
           started,
           generation,
-          credentialEpoch,
+          credentialEpoch: epoch,
           ...accountOf(account),
         }));
     // Keep the ask single-flight even when it times out. A reconnect invalidates it.
@@ -984,7 +1002,7 @@ export class AutomaticPlacement {
       setTimeout(() => done(null), 0).unref();
     };
     limit.addEventListener("abort", atLimit, { once: true });
-    const held = { result, started: Infinity };
+    const held = { result, started: Infinity, epoch };
     this.reads.set(key, held);
     void reading
       .then(

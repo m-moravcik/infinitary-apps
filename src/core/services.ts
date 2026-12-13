@@ -846,11 +846,11 @@ export async function createServices(
     supervisor: () => supervisor,
     forgeSignIns,
     gitAccountOf: forges.gitAccountOf,
+    onCredentialsChanged: forges.onCredentialsChanged,
     homeName,
     decisions,
     knowledge,
   });
-  forges.onCredentialsChanged(() => automaticPlacement.credentialsChanged());
   // What a closed task left running on this Mac stops at its close, before
   // its working copy and temporary folder go (docs/leftover-programs.md).
   const leftoverPrograms = leftoverProgramsAt(paths.crewmatesDir, placed.keptJobs, tasks);
