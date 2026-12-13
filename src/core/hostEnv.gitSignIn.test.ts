@@ -410,7 +410,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     host.auths.length = 0;
     await lsRemote(host.port, globalConfig, home, "pexelo-sk/other", byAlice);
     expect(host.auths.map((auth) => auth.split(":")[1])).toEqual(["gho_pexelo"]);
-  }, 20_000);
+  });
 
   it("answers a task's worktree as the registered checkout it was made from, even when that checkout is another project's linked worktree, and nobody while a swap is unfinished", async () => {
     const host = await challengingHost();
@@ -475,7 +475,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     // A swap that began and could not finish leaves the host half moved: git is answered by no one.
     writeFileSync(join(store.root, name, "swap.journal"), "{}");
     expect(await passwordIn(task)).toEqual([]);
-  }, 20_000);
+  });
 
   it("answers as a promoted GitHub CLI account by its own login and number, whoever the CLI has active", async () => {
     const host = await challengingHost();
@@ -617,7 +617,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(
       await run(home, "clone", "--quiet", url("other/thing"), join(home, "other-thing")),
     ).not.toBe(0);
-  }, 10_000);
+  }, 15_000);
 
   // The promoted account is a GitHub CLI one: after Make default, clone, fetch and push still go out
   // as each repository's own person, never as the user GitHub CLI has active.
@@ -691,7 +691,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       expect(await run(dir, "fetch", "--quiet", "origin"), `fetch ${path}`).toBe(0);
     }
     expect([...new Set(writers)]).toEqual(["alice", "pexelo-sk"]);
-  }, 20_000);
+  }, 15_000);
 
   // INA-3: the person's number an operation names is checked against the record the credential is
   // read from, so a default that is not that person never answers for them.
@@ -733,7 +733,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       `${JSON.stringify(record("gho_other", "alice", "999"))}\n`,
     );
     expect(await passwordsAs("100")).toEqual([]);
-  }, 20_000);
+  });
 
   // INA-3: Git follows the repository's account through default switching; one account stays as it was.
   it("keeps a working copy's account across the default moving, and refuses once its person left", async () => {
@@ -797,7 +797,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(await passwordIn("acme/tool", copy)).toEqual([]);
     expect(await passwordIn("acme/tool", worktree)).toEqual([]);
     expect(await passwordIn("pexelo-sk/other", home)).toEqual([]);
-  }, 30_000);
+  }, 20_000);
 
   // INA-3: a route is followed only as the person it names, so none can be taken for another.
   it("refuses a route it cannot tie to the person who answers, and one whose record is another's", async () => {
@@ -835,7 +835,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       `${JSON.stringify(record("gho_other", "pexelo-sk", "999"))}\n`,
     );
     expect(await passwordFor("200")).toEqual([]);
-  }, 20_000);
+  });
 
   // INA-3: a clone pinned to a verified person does not wait on another project's unverified route.
   it("answers a pinned person before any route, and refuses a pinned number its folder's record lacks", async () => {
@@ -870,7 +870,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
       `${JSON.stringify({ token: "gho_pexelo", scopes: [], login: "pexelo-sk", createdAt: 1 })}\n`,
     );
     expect(await passwordsAs("200")).toEqual([]);
-  }, 20_000);
+  });
 
   it("answers a host with one GitHub CLI account as GitHub CLI's own token, whatever its record now knows", async () => {
     const host = await challengingHost();
@@ -941,7 +941,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     // The credential Git was given is that account's own, not the default's.
     expect(host.auths.map((auth) => auth.split(":")[1])).toContain("gho_pexelo");
     expect(host.auths.map((auth) => auth.split(":")[1])).not.toContain("gho_alice");
-  }, 20_000);
+  });
 
   it("keeps another helper from answering a configured server whose swap is unfinished, while a second server still authenticates", async () => {
     const host = await challengingHost();
@@ -1004,7 +1004,7 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(refused).toEqual([]);
     expect(host.auths.join("\n")).not.toContain("not-the-app");
     expect(await passwordsFor("localhost")).toEqual(["gho_local"]);
-  }, 30_000);
+  });
 
   it("gives a host with no sign-in here nothing, and fails without waiting on a prompt", async () => {
     const host = await challengingHost();
