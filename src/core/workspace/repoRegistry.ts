@@ -329,8 +329,8 @@ export function saveNewRepo(
         ? ensureRepoProject(db, repo, Date.now(), spec.projectKey)
         : joinableProject(db, spec.project);
     db.prepare(
-      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, added_at, runs_on, project_id, forge_account)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, added_at, runs_on, project_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       repo.id,
       repo.path,
@@ -346,8 +346,10 @@ export function saveNewRepo(
       spec.addedAt ?? Date.now(),
       repo.runsOn,
       projectId,
-      repo.forgeAccount ?? null,
     );
+    // Set apart from the insert so a database saved before the column existed can still seed a repository.
+    if (repo.forgeAccount)
+      db.prepare("UPDATE repos SET forge_account = ? WHERE id = ?").run(repo.forgeAccount, repo.id);
   })();
   return repo;
 }
