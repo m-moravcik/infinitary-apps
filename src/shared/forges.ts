@@ -210,7 +210,7 @@ export type ForgeProjectListing = z.infer<typeof forgeProjectListingSchema>;
 /** The `account` of an order that names the host's default account, whoever holds it now. */
 export const DEFAULT_ACCOUNT = ".";
 
-/** The sign-in an account order starts, read as that sign-in's own request: only add-key carries a kind and an address. */
+/** Names the sign-in an account order starts for its trail, reusing the host-only and key formatters: only add-key carries a kind and an address. */
 export function accountOrderAsSignIn(order: ForgeAccountOrder): {
   channel: "inf:forges:sign-in-key" | "inf:forges:sign-in";
   args: unknown[];
