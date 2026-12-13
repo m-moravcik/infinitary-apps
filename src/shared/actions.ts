@@ -108,6 +108,14 @@ export function integrationSignInValue(
     const kind = signInHost(kindByName(host))?.serverIntegration;
     return kind ? { kind, host } : { host };
   }
+  if (channel === "inf:forges:account") {
+    // An order about a host's accounts names its host, never an address (add-key's address sits in its input).
+    const order = args[0] as { host?: string; input?: { address?: string } };
+    const host = order.host ?? hostOfAddress(order.input?.address ?? "") ?? undefined;
+    if (host === INTEGRATIONS_SIGN_IN_HOST) return { kind: "github" };
+    const kind = host ? signInHost(kindByName(host))?.serverIntegration : undefined;
+    return { ...(kind ? { kind } : {}), ...(host ? { host } : {}) };
+  }
   if (channel === "inf:forges:sign-in-cli") {
     // GitHub CLI's sign-in serves GitHub hosts alone: github.com, or GitHub Enterprise.
     const host = hostOfAddress(String(args[0])) ?? undefined;

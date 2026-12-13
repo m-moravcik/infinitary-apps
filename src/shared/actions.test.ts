@@ -10,7 +10,7 @@ import {
   unaccountedChanges,
   uncoveredSettings,
 } from "./actionCoverage";
-import { ACTION_NAMES, ACTIONS, actionRefusal } from "./actions";
+import { ACTION_NAMES, ACTIONS, actionRefusal, integrationSignInValue } from "./actions";
 import { deviceUpdateBody, sourceMatchCard } from "./deviceUpdateNudge";
 import { inLanguage } from "./i18n/current";
 import * as m from "./i18n/messages.generated.ts";
@@ -110,6 +110,19 @@ describe("action permissions and channel parity", () => {
     expect(() =>
       allow.offer?.({ site: "wiki.corp.example" }, view, { platform: "darwin" }),
     ).toThrow("already on the private sites list");
+  });
+
+  it("an order about a host's accounts names its host: sign-out, make-default and add-code carry no address", () => {
+    // Found by the live proof: the trail read `address` off every account order and threw on a sign-out.
+    for (const order of [
+      { kind: "sign-out", host: "github.com", account: "2" },
+      { kind: "make-default", host: "github.com", account: "2" },
+      { kind: "add-code", host: "github.com" },
+    ])
+      expect(integrationSignInValue("inf:forges:account", [order])).toEqual({ kind: "github" });
+    expect(
+      integrationSignInValue("inf:forges:account", [{ kind: "sign-out", host: "git.example.org" }]),
+    ).toEqual({ host: "git.example.org" });
   });
 
   it("INF-1007: integration-add carries each named server kind into its sign-in form", () => {
