@@ -10,11 +10,15 @@ describe("the home's Automatic placement", () => {
   it("is told, through the forge wiring's announcement, which host and account's credential changed", () => {
     let announce: ((host: string, accountId?: string) => void) | undefined;
     const placement = startHomeAutomaticPlacement({
-      homeDevices: { computerResourceFeed: { onSample: () => () => {} }, work: { onWorkDevice: () => () => {} }, pairing: { list: () => [] } },
+      homeDevices: {
+        computerResourceFeed: { onSample: () => () => {} },
+        work: { onWorkDevice: () => () => {} },
+        pairing: { list: () => [] },
+      },
       tasks: {},
       slots: {},
       homeRouting: {},
-      onCredentialsChanged: (changed) => {
+      onCredentialsChanged: (changed: (host: string, accountId?: string) => void) => {
         announce = changed;
       },
       decisions: {},

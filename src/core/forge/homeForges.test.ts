@@ -275,7 +275,6 @@ describe("two GitHub Enterprise accounts at the home", () => {
     vi.spyOn(ctx.supervisor, "resumeForgeSignInTasks").mockImplementation(
       async (host, _filter, account) => {
         order.push(`woke ${host} ${account}`);
-        return 0;
       },
     );
     forges.attachCrew({

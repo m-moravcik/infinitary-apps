@@ -888,7 +888,8 @@ export class AutomaticPlacement {
    * start woken by it reads the credential now in force.
    */
   credentialsChanged(host: string, accountId?: string): void {
-    const bump = (key: string) => this.credentialEpochs.set(key, (this.credentialEpochs.get(key) ?? 0) + 1);
+    const bump = (key: string) =>
+      this.credentialEpochs.set(key, (this.credentialEpochs.get(key) ?? 0) + 1);
     // An account's repair also settles the reads bound to none on its host: they ran as the default.
     if (accountId) {
       bump(`${host}\n${accountId}`);

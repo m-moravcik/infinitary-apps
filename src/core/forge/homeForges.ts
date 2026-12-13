@@ -637,7 +637,7 @@ export function startHomeForges(options: {
         );
       };
       const onSignInReady = (forgeHost: string, forgeName?: string, account?: string) => {
-        credentialsChanged(forgeHost, idOf(forgeHost, account));
+        credentialsChanged(forgeHost, idOf(forgeHost, account) ?? undefined);
         supervisor.cards.hostCards.clearAuthDecisionCard(cardIdOf(forgeHost, account));
         // A task held behind this account's sign-in (even the default's) has its own card.
         const readyId = idOf(forgeHost, account);
