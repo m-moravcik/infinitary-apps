@@ -7,7 +7,7 @@
  * Bitbucket's API is a stand-in, answering as bitbucket.org does.
  */
 
-import { existsSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HostCapabilities } from "@core/host";
 import { DEFAULT_ACCOUNT, forgeSignInCardId } from "@shared/forges";
@@ -388,5 +388,129 @@ describe("two GitHub Enterprise accounts at the home", () => {
 
       await vi.waitFor(() => expect(files.map((file) => existsSync(file))).toEqual([false, false]));
     }
+  });
+});
+
+describe("discovery across two accounts at the home", () => {
+  // INA-3: a named account's listing is read as that account or not at all, never as the default.
+  it("refuses a listing for an account that signed out meanwhile instead of reading it as the default", async () => {
+    const people: Record<string, { login: string; id: number }> = {
+      ghp_first_disposable_key: { login: "michal", id: 1 },
+      ghp_second_disposable_key: { login: "pexelo-sk", id: 2 },
+    };
+    const listedWith: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input, init) => {
+        const token = new Headers(init?.headers)
+          .get("Authorization")
+          ?.replace(/^(Bearer|token) /, "");
+        const who = token ? people[token] : undefined;
+        if (!who) return Response.json({ message: "Bad credentials" }, { status: 401 });
+        if (String(input).endsWith("/user"))
+          return Response.json(who, { headers: { "x-oauth-scopes": "repo" } });
+        listedWith.push(token ?? "");
+        return Response.json([]);
+      }),
+    );
+    const ctx = setup(fakeCrewmate());
+    const forges = startHomeForges({
+      host: {
+        app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+      } as unknown as Pick<HostCapabilities, "app">,
+      paths: ctx.paths,
+      repos: ctx.repos,
+      namingRule: () => null,
+      push: () => {},
+    });
+    const address = "code.example.test";
+    for (const [key, addAccount] of [
+      ["ghp_first_disposable_key", false],
+      ["ghp_second_disposable_key", true],
+    ] as const)
+      await forges.signIns.signInWithKey({
+        kind: "github",
+        address,
+        key,
+        ...(addAccount ? { addAccount } : {}),
+      });
+    // The account list the listing starts from still holds both; the second signs out before its read.
+    const real = forges.signIns.accountsOn.bind(forges.signIns);
+    let first = true;
+    vi.spyOn(forges.signIns, "accountsOn").mockImplementation((host) => {
+      const rows = real(host);
+      if (first && rows.length === 2) {
+        first = false;
+        forges.signIns.signOut(address, "2");
+      }
+      return rows;
+    });
+    await forges.projectsListed(address);
+    expect(listedWith).toEqual(["ghp_first_disposable_key"]);
+  });
+});
+
+describe("a lone GitHub CLI account at the home", () => {
+  // INA-3: one account behaves as before; only a held write's approved person is matched by number.
+  it("reads as GitHub CLI's active user for an ordinary request, and refuses a bound send a different person's credential", async () => {
+    const ctx = setup(fakeCrewmate());
+    mkdirSync(ctx.paths.fleetDir, { recursive: true });
+    const program = join(ctx.paths.fleetDir, "gh");
+    writeFileSync(
+      program,
+      [
+        "#!/bin/sh",
+        'user=active; while [ $# -gt 0 ]; do [ "$1" = --user ] && user=$2; shift; done',
+        'echo "gho_$user"',
+        "",
+      ].join("\n"),
+    );
+    chmodSync(program, 0o755);
+    vi.stubEnv("INFINITARY_GITHUB_CLI", program);
+    // The credential GitHub CLI holds for `alice` answers as this number; the active user is alice too.
+    let aliceNumber = 9;
+    const sentWith: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input, init) => {
+        const token = new Headers(init?.headers)
+          .get("Authorization")
+          ?.replace(/^(Bearer|token) /, "");
+        if (String(input).endsWith("/user")) {
+          if (token === "gho_active") return Response.json({ login: "alice", id: 1 });
+          if (token === "gho_alice") return Response.json({ login: "alice", id: aliceNumber });
+          return Response.json({ message: "Bad credentials" }, { status: 401 });
+        }
+        if (String(input).includes("/repos/")) sentWith.push(token ?? "");
+        return Response.json({ default_branch: "main" });
+      }),
+    );
+    const forges = startHomeForges({
+      host: {
+        app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+      } as unknown as Pick<HostCapabilities, "app">,
+      paths: ctx.paths,
+      repos: ctx.repos,
+      namingRule: () => null,
+      push: () => {},
+    });
+    expect(await forges.signIns.signInWithCli("github.com")).toMatchObject({ ok: true });
+    const { repo } = await ctx.repos.setup({ kind: "init", name: "app" });
+    ctx.repos.configure(repo.id, { origin: "https://github.com/octo-org/app.git" });
+    const registered = ctx.repos.get(repo.id);
+    if (!registered) throw new Error("repository missing");
+
+    const ordinary = forges.forgeFor(registered, ctx.paths.fleetDir);
+    await ordinary.api?.call("GET", "/repos/octo-org/app");
+    expect(sentWith).toEqual(["gho_active"]);
+
+    // Approved as number 1, the send needs a credential that GitHub says is number 1.
+    const bound = forges.forgeFor(registered, ctx.paths.fleetDir);
+    bound.bindActor?.("1");
+    await expect(bound.api?.call("GET", "/repos/octo-org/app")).rejects.toThrow();
+    expect(sentWith).toEqual(["gho_active"]);
+    aliceNumber = 1;
+    await bound.api?.call("GET", "/repos/octo-org/app");
+    expect(sentWith).toEqual(["gho_active", "gho_alice"]);
   });
 });

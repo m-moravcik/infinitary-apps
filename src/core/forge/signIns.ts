@@ -296,7 +296,10 @@ export class ForgeSignIns {
   private readonly renewing = new Map<string, Promise<Renewal>>();
   private readonly onServers = new Map<string, ForgeSignInProvider>();
   /** GitHub CLI's last answer per host, kept a minute; one ask at a time per host. */
-  private readonly cliTokens = new Map<string, { token: string; at: number; matched: boolean }>();
+  private readonly cliTokens = new Map<
+    string,
+    { token: string; at: number; verifiedId?: string; revision?: string }
+  >();
   private readonly cliAsking = new Map<string, Promise<GitHubCliToken>>();
   private readonly routesKept = new Map<string, string>();
   private chooser:
@@ -801,7 +804,6 @@ export class ForgeSignIns {
     this.cliTokens.set(slot(host, account), {
       token: asked.token,
       at: this.now(),
-      matched: false,
     });
     this.health.set(slot(host, account), { state: "ok", login: reading.login });
     if (this.ended?.host === host) this.ended = null;
@@ -1205,16 +1207,27 @@ export class ForgeSignIns {
     // or active user, with no match of its credential to a number.
     const legacy =
       !bound && account === undefined && this.options.store.accounts(host).length === 0;
-    // What a legacy ask returned was never matched to a person, so an ask for an approved person
-    // neither takes it from the cache nor joins the lookup that made it.
+    // What a legacy ask returned was never matched to a person. An approved person's ask takes a
+    // kept token only when it was matched to this very number under this very sign-in, and joins
+    // only a lookup made for the same number.
+    const revision = commitIdentityRevision(record);
     const kept = this.cliTokens.get(slot(host, account));
-    if (!fresh && kept && this.now() - kept.at < GITHUB_CLI_KEPT_MS && (legacy || kept.matched)) {
+    if (
+      !fresh &&
+      kept &&
+      this.now() - kept.at < GITHUB_CLI_KEPT_MS &&
+      (legacy ||
+        (kept.verifiedId !== undefined &&
+          kept.verifiedId === record.userId &&
+          kept.revision === revision))
+    ) {
       return Promise.resolve({ token: kept.token });
     }
-    const revision = commitIdentityRevision(record);
-    const key = `${slot(host, account)}:${revision}:${legacy ? "legacy" : "matched"}`;
+    const key = `${slot(host, account)}:${revision}:${legacy ? "legacy" : `matched:${record.userId ?? ""}`}`;
     const running = this.cliAsking.get(key);
     if (running) return running;
+    // The number a credential is checked against below; none where the ask is legacy or unnumbered.
+    const verifiable = !legacy && record.userId ? record.userId : undefined;
     const cli = this.options.cli;
     const program = record.program;
     const asking = (
@@ -1235,9 +1248,9 @@ export class ForgeSignIns {
         // A verified account takes GitHub CLI's answer only when the host says it is that person:
         // the CLI's active user may be another's, and a check that cannot be made is no match.
         const provider = this.provider(host);
-        if ("token" in answer && record.userId && !legacy) {
+        if ("token" in answer && verifiable) {
           const who = provider ? await whoAmI(provider, answer.token) : undefined;
-          if (!who || who.state !== "ok" || who.id !== record.userId)
+          if (!who || who.state !== "ok" || who.id !== verifiable)
             return {
               problem: "failed",
               // i18n-exempt: a health log line, read by developers
@@ -1249,13 +1262,17 @@ export class ForgeSignIns {
       .then((answer) => {
         // Signed out, or signed in another way, while it answered: keep nothing.
         const current = this.usable(host, account);
-        if (!current || commitIdentityRevision(current) !== revision)
+        if (
+          !current ||
+          commitIdentityRevision(current) !== revision ||
+          (verifiable && current.userId !== verifiable)
+        )
           return { problem: "failed" as const, reason: "superseded" };
         if ("token" in answer && current.way === "cli") {
           this.cliTokens.set(slot(host, account), {
             token: answer.token,
             at: this.now(),
-            matched: !legacy,
+            ...(verifiable ? { verifiedId: verifiable, revision } : {}),
           });
         }
         return answer;

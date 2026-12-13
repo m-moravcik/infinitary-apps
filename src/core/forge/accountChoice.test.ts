@@ -278,7 +278,7 @@ describe("the account a pasted link's clone uses", () => {
     expect(await cloneChoice([pinned]).accountForClone("github.com", "acme", "app")).toBe("200");
   });
 
-  it("names a default without a verified number as the default itself", async () => {
+  it("refuses a clone for a default without a verified number, which a swap could hand to another person", async () => {
     const choice = createAccountChoice({
       signIns: {
         accountsOn: () => [
@@ -290,7 +290,9 @@ describe("the account a pasted link's clone uses", () => {
       organizations: async () => [],
       now: () => 1_000,
     });
-    expect(await choice.accountForClone("github.com", "alice", "notes")).toBe(".");
+    await expect(choice.accountForClone("github.com", "alice", "notes")).rejects.toThrow(
+      /no verified number/,
+    );
   });
 
   it("does not wait for another host's read, nor read at all where one account serves", async () => {

@@ -213,8 +213,15 @@ export function createAccountChoice(options: {
     // `null` is Automatic: a project that holds this address never lends its pick to a pasted link.
     const chosen = accountFor(host, owner, name, null);
     const entry = accounts.find((a) => a.account === chosen);
-    // `.` names the default when it has no verified number: the helper then never guesses another account.
-    return entry ? (entry.account ?? entry.id ?? ".") : undefined;
+    if (!entry) return undefined;
+    // A default with no verified number cannot be told from whoever holds its slot after a swap, so
+    // among several accounts no clone is pinned to it.
+    if (entry.account === undefined && !entry.id)
+      // i18n-exempt: surfaced as the clone's failure text, from a developer-facing refusal
+      throw new Error(
+        `${host} has several accounts and its default has no verified number yet, so a clone cannot be tied to one person; check its health in Settings and try again.`,
+      );
+    return entry.account ?? entry.id;
   };
 
   // What the helper's files name for an account: its folder, or for the default the host's number for

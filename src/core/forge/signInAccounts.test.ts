@@ -13,6 +13,7 @@ import { join } from "node:path";
 import type { ForgesView } from "@shared/forges";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { configureGitSignIn, gitHelperResetParameters } from "../hostEnv";
 import { cardsAfterSignOut } from "./homeForges";
 import {
   chooseAccount,
@@ -954,6 +955,56 @@ describe("a swap a stop interrupted", () => {
     expect(asked).toEqual(["alice"]);
   });
 
+  // INA-3: a credential matched to one number never answers for the number a sign-in holds now.
+  it("does not reuse a matched GitHub CLI token once the slot holds another number", async () => {
+    const root = join(scratchDir("infinitary-accounts-cli-rebound-"), "forges");
+    const store = new ForgeSignInStore(root);
+    let calls = 0;
+    let held = "tok-a";
+    const signIns = new ForgeSignIns({
+      store,
+      providers: [
+        {
+          host: "github.com",
+          name: "GitHub",
+          start: async () => CODE,
+          wait: async () => ({ outcome: "denied" }),
+          whoAmI: async (token) => ({
+            state: "ok",
+            login: token === "tok-a" ? "alice" : "carol",
+            id: token === "tok-a" ? "100" : "300",
+          }),
+        },
+      ],
+      projectsOn: () => 0,
+      push: () => {},
+      now: () => 1_000,
+      cli: {
+        find: () => "/opt/gh",
+        token: async () => {
+          calls += 1;
+          return { token: held };
+        },
+      },
+    });
+    await signIns.signInWithCli("github.com", { user: "alice" });
+    expect(await signIns.token("github.com", undefined, "100")).toBe("tok-a");
+    expect(await signIns.token("github.com", undefined, "100")).toBe("tok-a");
+    expect(calls).toBe(2);
+    held = "tok-b";
+    store.write("github.com", {
+      token: "",
+      way: "cli",
+      program: "/opt/gh",
+      scopes: [],
+      login: "carol",
+      userId: "300",
+      createdAt: 2,
+    });
+    expect(await signIns.token("github.com", undefined, "300")).toBe("tok-b");
+    expect(calls).toBe(3);
+  });
+
   // INA-3: approval for one person never lets another's lookup, still running, answer for it.
   it("does not let an approved person's ask join a lone read that is still running", async () => {
     const root = join(scratchDir("infinitary-accounts-cli-overlap-"), "forges");
@@ -1015,6 +1066,31 @@ describe("a swap a stop interrupted", () => {
     for (const [staged, target] of place.slice(0, 1)) renameSync(staged, target);
     expect(store.read("github.com")).toBeUndefined();
     expect(forgeFiledHosts(sources)).toEqual(["github.com"]);
+  });
+
+  it("keeps resetting another program's git helper for a host whose swap is unfinished, and for the others", () => {
+    const { root, store, host } = twoAccounts("infinitary-swap-helper-");
+    store.write("gitea.example", { token: "t", scopes: [], login: "dev", createdAt: 1 });
+    const sources = {
+      store,
+      providers: [],
+      servers: [{ kind: "github" as const, hosts: ["github.com", "gitea.example"] }],
+    };
+    configureGitSignIn({
+      askpass: "/opt/askpass",
+      signInDir: root,
+      hosts: () => forgeFiledHosts(sources),
+    });
+    try {
+      const { place, kept } = journaled(store, host);
+      mkdirSync(kept, { recursive: true });
+      for (const [staged, target] of place.slice(0, 1)) renameSync(staged, target);
+      const reset = gitHelperResetParameters();
+      expect(reset).toContain("'credential.https://github.com.helper='");
+      expect(reset).toContain("'credential.https://gitea.example.helper='");
+    } finally {
+      configureGitSignIn(undefined);
+    }
   });
 
   it("opens every other host when one host's interrupted swap cannot be finished", () => {

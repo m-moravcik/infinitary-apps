@@ -52,6 +52,8 @@ export type ForgeLocation = {
   source?: { id: number; fullName: string };
   /** The registered repository's own account pick (`repos.forge_account`), which outranks the automatic choice. */
   account?: string;
+  /** `account` is the only account that may sign this location: a missing one refuses, never falls back. */
+  accountOnly?: boolean;
 };
 
 export type ForgeChange = {

@@ -236,8 +236,24 @@ export function startHomeForges(options: {
     let used: string | undefined;
     let usedId: string | undefined;
     let bound: string | undefined;
-    const now = () =>
-      accountChoice.accountFor(forgeHost, location.owner, location.name, location.account ?? null);
+    const now = () => {
+      if (!location.accountOnly)
+        return accountChoice.accountFor(
+          forgeHost,
+          location.owner,
+          location.name,
+          location.account ?? null,
+        );
+      const entry = forgeSignIns.accountsOn(forgeHost).find((row) => row.id === location.account);
+      if (!entry)
+        throw new ForgeError(
+          "refused",
+          // i18n-exempt: served to the crewmate as a tool answer
+          "that account is no longer signed in, so nothing was read as it",
+          true,
+        );
+      return entry.account;
+    };
     // The host's own number for an account (its login where the host gave none): what a held
     // write is approved under, so a rename or a changed default never carries it to another person.
     const identity = (account: string | undefined) =>
@@ -335,7 +351,7 @@ export function startHomeForges(options: {
       kind,
       host: forgeHost,
       dir: "",
-      ...(account ? { account } : {}),
+      ...(account ? { account, accountOnly: true } : {}),
     });
   };
   /** A host's signed-in accounts that can be asked, each by its own id; one row (the default's) where it has one. */
