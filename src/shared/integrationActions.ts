@@ -341,4 +341,57 @@ export const integrationLines = {
         ? `Set the commit identity for ${v.host}`
         : `${v.host} commits with Git's settings`,
   },
+  "forge-account-change": {
+    area: "projects",
+    tier: "yours",
+    change: "inf:forges:account",
+    current: "inf:forges:list",
+    value: z.strictObject({
+      act: z.enum(["sign-out", "make-default", "commit-identity"]),
+      host: z.string().min(1).max(253),
+      login: z.string().optional(),
+      identity: z.boolean().optional(),
+    }),
+    // i18n-exempt: instructions served to the first mate.
+    line: "Signing an account out, making it the default and editing its commit identity stay yours in Settings → Integrations.",
+    toRequest: () => {
+      throw new Error("Account changes stay yours in Settings → Integrations.");
+    },
+    readValue: () => ({}),
+    // What a successful order did, read from the view before it: a no-op default switch, a listing and a sign-in leave nothing here.
+    trailOf: (args, _result, before) => {
+      const order = args[0] as { kind: string; host?: string; account?: string };
+      if (
+        order.kind !== "sign-out" &&
+        order.kind !== "make-default" &&
+        order.kind !== "commit-identity"
+      )
+        return null;
+      const key = order.account?.replace(/^#/, "");
+      const own = key === undefined || key === ".";
+      const row = ((before as ForgesView | undefined)?.signIns ?? []).find(
+        (r) =>
+          r.host === order.host &&
+          (own ? r.account === undefined : r.id === key || r.account === key),
+      );
+      if (order.kind === "make-default" && row && row.account === undefined) return null;
+      return {
+        act: order.kind,
+        host: order.host,
+        ...(row?.login ? { login: row.login } : {}),
+        ...(order.kind === "commit-identity"
+          ? { identity: (args[0] as { identity: unknown }).identity !== null }
+          : {}),
+      };
+    },
+    // i18n-exempt: the action trail's outcome line, English as the first mate reads it.
+    done: (v) => {
+      const who = v.login ? `${v.login} on ${v.host}` : String(v.host);
+      if (v.act === "sign-out") return `Signed out ${who}`;
+      if (v.act === "make-default") return `Made ${who} the default account`;
+      return v.identity
+        ? `Set the commit identity for ${who}`
+        : `${who} commits with Git's settings`;
+    },
+  },
 } as const satisfies Record<string, ActionLine>;

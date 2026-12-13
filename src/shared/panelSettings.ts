@@ -116,6 +116,7 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   "show-in-dock": { unreadable: "home" },
   "release-page": { unreadable: "home" },
   "integration-add": { unreadable: "names" },
+  "forge-account-change": { unreadable: "names" },
   "integration-add-mcp": { unreadable: "names" },
   "integration-remove": { unreadable: "names" },
   "delete-outside": { unreadable: "names" },

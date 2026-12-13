@@ -474,7 +474,7 @@ describe("the trail a change leaves, driven through the core with no Electron in
     }
   });
 
-  it("trails only an account order that adds a sign-in as a sign-in, never a sign-out, a default switch, an identity edit or a listing", async () => {
+  it("trails an account order as the act it did: an accepted add as a sign-in, a sign-out, a default switch and an identity edit by account, and a listing, a no-op or a refusal as nothing", async () => {
     const before = new Set(core.services.tasks.list().map((task) => task.id));
     const titles = () =>
       core.services.tasks
@@ -482,53 +482,58 @@ describe("the trail a change leaves, driven through the core with no Electron in
         .filter((task) => task.kind === "operation" && !before.has(task.id))
         .map((task) => task.title)
         .sort();
-    const view = core.services.forges.view();
+    const base = core.services.forges.view();
+    const row = { host: "github.com", name: "GitHub", state: "ok", since: 1, projects: 0 } as const;
+    const view = {
+      ...base,
+      signIns: [
+        { ...row, login: "michal", id: "1" },
+        { ...row, login: "acme-bot", id: "2", account: "2" },
+      ],
+    };
+    const read = vi.spyOn(core.services.forges, "view").mockReturnValue(view);
     const order = vi.spyOn(core.services.forges, "accountOrder");
+    const run = (o: unknown) => core.dispatch("inf:forges:account", [o as never]);
+    const key = {
+      kind: "add-key",
+      input: {
+        kind: "github",
+        address: "https://code.example.com/team/app",
+        key: "disposable-key",
+      },
+    };
     try {
       order.mockResolvedValue(view);
-      await core.dispatch("inf:forges:account", [
-        { kind: "sign-out", host: "github.com", account: "2" },
-      ]);
-      await core.dispatch("inf:forges:account", [
-        { kind: "make-default", host: "github.com", account: "2" },
-      ]);
-      await core.dispatch("inf:forges:account", [
-        {
-          kind: "commit-identity",
-          host: "github.com",
-          account: "2",
-          identity: null,
-          revision: "a".repeat(64),
-        },
-      ]);
-      order.mockResolvedValue({ users: ["alice"] });
-      await core.dispatch("inf:forges:account", [{ kind: "cli-users", host: "github.com" }]);
-      order.mockResolvedValue({ ok: false, problem: "address", host: null });
-      await core.dispatch("inf:forges:account", [
-        {
-          kind: "add-key",
-          input: {
-            kind: "github",
-            address: "https://code.example.com/team/app",
-            key: "disposable-key",
-          },
-        },
-      ]);
+      await run({ kind: "make-default", host: "github.com", account: "#1" });
       expect(titles()).toEqual([]);
+      await run({ kind: "make-default", host: "github.com", account: "#2" });
+      await run({ kind: "sign-out", host: "github.com", account: "#2" });
+      await run({
+        kind: "commit-identity",
+        host: "github.com",
+        account: "#2",
+        identity: null,
+        revision: "a".repeat(64),
+      });
+      expect(titles()).toEqual(
+        [
+          "Made acme-bot on github.com the default account",
+          "Signed out acme-bot on github.com",
+          "acme-bot on github.com commits with Git's settings",
+        ].sort(),
+      );
+      order.mockResolvedValue({ users: ["alice"] });
+      await run({ kind: "cli-users", host: "github.com" });
+      order.mockResolvedValue({ ok: false, problem: "address", host: null });
+      await run(key);
+      expect(titles()).toHaveLength(3);
       order.mockResolvedValue({ ok: true, host: "code.example.com" });
-      await core.dispatch("inf:forges:account", [
-        {
-          kind: "add-key",
-          input: {
-            kind: "github",
-            address: "https://code.example.com/team/app",
-            key: "disposable-key",
-          },
-        },
-      ]);
-      expect(titles()).toEqual(["GitHub Enterprise sign-in started for code.example.com"]);
+      await run(key);
+      expect(titles()).toContain("GitHub Enterprise sign-in started for code.example.com");
+      expect(titles()).toHaveLength(4);
     } finally {
       order.mockRestore();
+      read.mockRestore();
     }
   });
 
