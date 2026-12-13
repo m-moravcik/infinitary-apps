@@ -349,7 +349,10 @@ export function saveNewRepo(
     );
     // Set apart from the insert so a database saved before the column existed can still seed a repository.
     if (repo.forgeAccount)
-      db.prepare("UPDATE repos SET forge_account = ? WHERE id = ?").run(repo.forgeAccount, repo.id);
+      db
+        // i18n-exempt: SQL, never shown
+        .prepare("UPDATE repos SET forge_account = ? WHERE id = ?")
+        .run(repo.forgeAccount, repo.id);
   })();
   return repo;
 }
