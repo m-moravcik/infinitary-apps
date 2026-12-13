@@ -60,6 +60,8 @@ type Facts = {
   generation: number;
   /** The account this computer's own read ran git as; the read's refusal and success speak for it alone. */
   account?: ForgeAccountRef;
+  /** The credential epoch the read started in; a sign-in repaired or renewed since makes it stale. */
+  credentialEpoch?: number;
 };
 type Read = { result: Promise<Facts | null>; started: number };
 
@@ -120,6 +122,12 @@ export type AutomaticWait = {
 export class AutomaticPlacement {
   private readonly generations = new Map<string, number>();
   private readonly reads = new Map<string, Read>();
+  /**
+   * Counts the times an account's usable credential changed. A home read keeps the epoch it
+   * started in, so a refusal that finishes after a same-account repair or renewal is never taken
+   * for the repaired credential's answer.
+   */
+  private credentialEpoch = 0;
   private readonly runningSince = new Map<string, number>();
   /**
    * The decision model's answer for each task waiting to start, with what it
@@ -414,6 +422,7 @@ export class AutomaticPlacement {
       .concat(`\n#${allowed ? (this.options.chooser?.askKey?.(record, repo) ?? "") : ""}`);
     const saved = this.picks.get(record.id);
     let ask: ComputerChoiceComputer[] | undefined;
+    let stale = false;
     const result = await this.options.router.inOrder(async () => {
       const routingOptions = await Promise.all(
         facts.map((read) =>
@@ -421,6 +430,17 @@ export class AutomaticPlacement {
         ),
       );
       if (!this.stillCurrent(record, repo)) return undefined;
+      // A pick or credential changed while this waited its turn: read again outside the queue
+      // rather than treat the home as unknown and commit another computer unchecked.
+      if (
+        !options.reread &&
+        computers.some((computer, index) =>
+          this.superseded(facts[index] ?? null, computer, repo.path, origin),
+        )
+      ) {
+        stale = true;
+        return undefined;
+      }
       let now = this.now();
       const live = this.options.resources.snapshot();
       this.reconcile();
@@ -707,6 +727,7 @@ export class AutomaticPlacement {
         ),
       };
     });
+    if (stale) return this.choose(record, repo, prompt, shape, { ...options, reread: true });
     if (ask && this.options.chooser) {
       // Asked outside the routing order, so a slow answer holds no other start.
       const answer = await this.options.chooser.pick(record, repo, shape, ask);
@@ -859,6 +880,15 @@ export class AutomaticPlacement {
     );
   }
 
+  /**
+   * A sign-in on this computer was repaired, renewed or replaced: the home's cached and in-flight
+   * access reads no longer speak for it. Called before the wake that releases the holds, so a
+   * start woken by it reads the credential now in force.
+   */
+  credentialsChanged(): void {
+    this.credentialEpoch += 1;
+  }
+
   /** The account this computer's git runs as for the project's copy at `origin`, where its host holds several. */
   private accountFor(cwd: string, origin: string | undefined): ForgeAccountRef | undefined {
     if (!origin || !this.options.gitAccountOf) return undefined;
@@ -877,7 +907,8 @@ export class AutomaticPlacement {
     return (
       read !== null &&
       computer.computerId === null &&
-      read.account?.id !== this.accountFor(cwd, origin)?.id
+      (read.account?.id !== this.accountFor(cwd, origin)?.id ||
+        read.credentialEpoch !== this.credentialEpoch)
     );
   }
 
@@ -890,10 +921,11 @@ export class AutomaticPlacement {
     if (id && !speaksSince(this.options.work.version(id)?.contract ?? "", PLACEMENT_FACTS_SINCE))
       return Promise.resolve(null);
     const account = id === null ? this.accountFor(cwd, origin) : undefined;
-    const key = `${id ?? "home"}\n${JSON.stringify({ origin, tools, cwd: id === null ? cwd : undefined, account: account?.id })}`;
+    const key = `${id ?? "home"}\n${JSON.stringify({ origin, tools, cwd: id === null ? cwd : undefined, account: account?.id, epoch: id === null ? this.credentialEpoch : undefined })}`;
     const previous = this.reads.get(key);
     if (previous && this.now() - previous.started < 2_000) return previous.result;
     const started = this.now();
+    const credentialEpoch = this.credentialEpoch;
     const generation = id ? (this.generations.get(id) ?? 0) : 0;
     const request = { tools, ...(origin ? { origin } : {}) };
     const ending = new AbortController();
@@ -930,6 +962,7 @@ export class AutomaticPlacement {
           facts,
           started,
           generation,
+          credentialEpoch,
           ...accountOf(account),
         }));
     // Keep the ask single-flight even when it times out. A reconnect invalidates it.

@@ -237,13 +237,19 @@ async function commission(
     firstAnswerMs = 0,
     account,
     duringFirstRead,
+    duringPrepare,
+    accepts,
   }: {
     clock?: LoadClock;
     firstAnswerMs?: number;
     /** The account the project's copy runs as, read each time the selection is asked. */
     account?: () => ForgeAccountRef;
     /** Runs while this computer's first read is in flight, after it took its account. */
-    duringFirstRead?: () => void;
+    duringFirstRead?: (placement: AutomaticPlacement) => void;
+    /** Runs once, while the start waits its turn in the routing order after its reads. */
+    duringPrepare?: () => void;
+    /** Whether the host takes the credential a read presents: the n-th read, as which account. */
+    accepts?: (read: number, account: ForgeAccountRef | undefined) => boolean;
   } = {},
 ) {
   nativeDeadlines = requestDeadlinesOnLoadClock(clock);
@@ -342,7 +348,12 @@ async function commission(
     work,
     devices: () => (paired ? [macMini] : []),
     router: {
-      prepare: preparePolicyOnlyRoute,
+      prepare: (...args: Parameters<typeof preparePolicyOnlyRoute>) => {
+        const once = duringPrepare;
+        duringPrepare = undefined;
+        once?.();
+        return preparePolicyOnlyRoute(...args);
+      },
       inOrder: orderPolicyOnlyRoute,
       preview: () => opus,
       commit: (_taskId: string, preview: RoutePreview) => preview.result,
@@ -358,8 +369,13 @@ async function commission(
           gitAccountOf: () => account(),
           localFacts: async (request, cwd, options) => {
             readAs.push(options?.account);
-            if (readAs.length === 1) duringFirstRead?.();
-            return readPlacementFacts(request, cwd, options);
+            const read = readAs.length;
+            if (read === 1) duringFirstRead?.(placement as AutomaticPlacement);
+            const facts = await readPlacementFacts(request, cwd, options);
+            // The stand-in host refuses every credential; an accepted read is that same answer with the project reachable.
+            if (!accepts?.(read, options?.account)) return facts;
+            const { projectSignIn: _refused, ...rest } = facts;
+            return { ...rest, projectAccess: "available" };
           },
         }
       : {}),
@@ -496,6 +512,48 @@ describe("an Automatic task for a project whose host asks for a sign-in this com
       );
       expect(readAs.map((read) => read?.id)).toEqual(["1", "2"]);
       expect(tasks.get(taskId)?.gate?.ref).not.toBe(`forge-sign-in:${HOST}:1`);
+    } finally {
+      dispose();
+    }
+  });
+
+  /**
+   * The account's key is repaired while its read is in flight: that read ran under the credential
+   * the repair replaced, so its refusal holds nothing and the task is read again under the new one.
+   */
+  it("reads again after the same account's credential is repaired during the read and holds nothing", async () => {
+    const pick = { id: "2", login: "acme-bot" };
+    const { tasks, taskId, dispose } = await commission(false, {
+      account: () => pick,
+      duringFirstRead: (placement) => placement.credentialsChanged(),
+      accepts: (read) => read >= 2,
+    });
+    try {
+      await vi.waitFor(() => expect(readAs.map((read) => read?.id)).toEqual(["2", "2"]));
+      await vi.waitFor(() => expect(tasks.get(taskId)?.status).not.toBe("open"));
+      expect(tasks.get(taskId)?.gate?.ref ?? "").not.toContain("forge-sign-in");
+    } finally {
+      dispose();
+    }
+  });
+
+  /**
+   * The pick moves while the start waits in the routing order, after its reads: the home is read
+   * again as the account now picked, never set aside as unknown for a computer that was not checked.
+   */
+  it("reads again under a pick changed while the start waits in the routing order", async () => {
+    let current = { id: "1", login: "michal" };
+    const { tasks, taskId, dispose } = await commission(false, {
+      account: () => current,
+      duringPrepare: () => {
+        current = { id: "2", login: "acme-bot" };
+      },
+      accepts: (_read, account) => account?.id === "2",
+    });
+    try {
+      await vi.waitFor(() => expect(readAs.map((read) => read?.id)).toEqual(["1", "2"]));
+      await vi.waitFor(() => expect(tasks.get(taskId)?.status).not.toBe("open"));
+      expect(tasks.get(taskId)?.gate?.ref ?? "").not.toContain("forge-sign-in");
     } finally {
       dispose();
     }
