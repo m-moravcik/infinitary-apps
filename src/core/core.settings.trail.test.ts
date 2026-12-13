@@ -474,6 +474,65 @@ describe("the trail a change leaves, driven through the core with no Electron in
     }
   });
 
+  // Found by the live proof of several accounts per host: account orders reached the sign-in line.
+  it("trails only an account order that adds a sign-in as a sign-in, never a sign-out, a default switch, an identity edit or a listing", async () => {
+    const before = new Set(core.services.tasks.list().map((task) => task.id));
+    const titles = () =>
+      core.services.tasks
+        .list()
+        .filter((task) => task.kind === "operation" && !before.has(task.id))
+        .map((task) => task.title)
+        .sort();
+    const view = core.services.forges.view();
+    const order = vi.spyOn(core.services.forges, "accountOrder");
+    try {
+      order.mockResolvedValue(view);
+      await core.dispatch("inf:forges:account", [
+        { kind: "sign-out", host: "github.com", account: "2" },
+      ]);
+      await core.dispatch("inf:forges:account", [
+        { kind: "make-default", host: "github.com", account: "2" },
+      ]);
+      await core.dispatch("inf:forges:account", [
+        {
+          kind: "commit-identity",
+          host: "github.com",
+          account: "2",
+          identity: null,
+          revision: "a".repeat(64),
+        },
+      ]);
+      order.mockResolvedValue({ users: ["alice"] });
+      await core.dispatch("inf:forges:account", [{ kind: "cli-users", host: "github.com" }]);
+      order.mockResolvedValue({ ok: false, problem: "address", host: null });
+      await core.dispatch("inf:forges:account", [
+        {
+          kind: "add-key",
+          input: {
+            kind: "github",
+            address: "https://code.example.com/team/app",
+            key: "disposable-key",
+          },
+        },
+      ]);
+      expect(titles()).toEqual([]);
+      order.mockResolvedValue({ ok: true, host: "code.example.com" });
+      await core.dispatch("inf:forges:account", [
+        {
+          kind: "add-key",
+          input: {
+            kind: "github",
+            address: "https://code.example.com/team/app",
+            key: "disposable-key",
+          },
+        },
+      ]);
+      expect(titles()).toEqual(["GitHub Enterprise sign-in started for code.example.com"]);
+    } finally {
+      order.mockRestore();
+    }
+  });
+
   // INF-12223: the captain can ask the first mate to show a panel only in
   // some projects, named as a person names them, and Activity says which.
   it("sets the projects a panel shows in by name or key, refuses an unknown one with the list, and keeps them through a reset", async () => {

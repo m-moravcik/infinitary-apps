@@ -565,7 +565,12 @@ export function createCatalogDispatch({
           to: args[1],
         });
       } else if (name === "integration-add") {
-        trail(name, integrationSignInValue(channel, args), actor);
+        // An order about a host's accounts says "sign-in started" only for the orders that add one, and
+        // never for a sign-in a host refused; sign-out, Make default, identity and listing are no sign-in.
+        const order = channel === "inf:forges:account" ? (args[0] as { kind: string }) : undefined;
+        const refused = (result as { ok?: boolean } | null)?.ok === false;
+        if (!order || (order.kind.startsWith("add-") && !refused))
+          trail(name, integrationSignInValue(channel, args), actor);
       } else if (name === "forge-sign-out") {
         // Names the host, and the computer when it was not this Mac's sign-in.
         trail(name, { host: args[0], ...(whereThere ? { where: whereThere } : {}) }, actor);
