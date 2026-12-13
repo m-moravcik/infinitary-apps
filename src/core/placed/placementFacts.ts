@@ -19,8 +19,9 @@ import { gitFound } from "../helper/found";
 import { captureLoginPath, hostEnv } from "../hostEnv";
 import { hostPlatform, thisDeviceSystem } from "../platform";
 import { onSearchPath } from "../userBin";
-import { forgeAuthRequired } from "../workspace/forgeAuth";
+import { type ForgeAccountRef, forgeAuthRequired, taggedWithAccount } from "../workspace/forgeAuth";
 import { git } from "../workspace/git";
+import { accountEnv } from "../workspace/gitAccount";
 
 /** Where Windows keeps its MachineGuid, which every account may read. */
 const WINDOWS_CRYPTOGRAPHY_KEY = "HKLM\\SOFTWARE\\Microsoft\\Cryptography";
@@ -108,7 +109,12 @@ function identityHash(identity: string): string {
 export async function readPlacementFacts(
   request: PlacementFactsRequest,
   cwd: string,
-  options: { signal?: AbortSignal; knownForgeHosts?: readonly KnownForgeHost[] } = {},
+  options: {
+    signal?: AbortSignal;
+    knownForgeHosts?: readonly KnownForgeHost[];
+    /** The account the project's copy runs git as here; absent where the host has one account. */
+    account?: ForgeAccountRef;
+  } = {},
 ): Promise<PlacementFacts> {
   const { signal } = options;
   let signIn: string | undefined;
@@ -146,7 +152,7 @@ export async function readPlacementFacts(
       // from `AbortSignal.timeout`, not a timer of git's own, so a unit test
       // counts them on its load clock (`requestDeadlinesOnLoadClock`).
       await git(cwd, ["ls-remote", "--", request.origin, "HEAD"], {
-        env: { GIT_TERMINAL_PROMPT: "0" },
+        env: { GIT_TERMINAL_PROMPT: "0", ...accountEnv(options.account) },
         signal: signal ?? AbortSignal.timeout(5_000),
       });
       return "available";
@@ -155,7 +161,11 @@ export async function readPlacementFacts(
       // that proves something: the start's own fetch would be refused the
       // same way (INF-9012). Every other failure is unknown, never spare
       // capacity.
-      signIn = forgeAuthRequired(request.origin, caught, options.knownForgeHosts)?.host;
+      signIn = forgeAuthRequired(
+        request.origin,
+        taggedWithAccount(caught, options.account),
+        options.knownForgeHosts,
+      )?.host;
       return signIn ? "unavailable" : "unknown";
     }
   };

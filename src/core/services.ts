@@ -845,6 +845,7 @@ export async function createServices(
     homeRouting,
     supervisor: () => supervisor,
     forgeSignIns,
+    gitAccountOf: forges.gitAccountOf,
     homeName,
     decisions,
     knowledge,

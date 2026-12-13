@@ -6,6 +6,7 @@ import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import type { HomeQuota } from "../quota/homeQuota";
 import type { HomeRouting } from "../routing/homeRouting";
 import type { TaskService } from "../tasks/taskService";
+import type { GitAccountOf } from "../workspace/gitAccount";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { AutomaticPlacement } from "./automaticPlacement";
 import { computerChooser } from "./computerChoice";
@@ -26,6 +27,7 @@ export function startHomeAutomaticPlacement({
   homeRouting,
   supervisor,
   forgeSignIns,
+  gitAccountOf,
   homeName,
   decisions,
   knowledge,
@@ -49,6 +51,7 @@ export function startHomeAutomaticPlacement({
   homeRouting: Pick<HomeRouting, "selectors">;
   supervisor: () => Pick<CrewSupervisor, "placement">;
   forgeSignIns: Pick<ForgeSignIns, "view" | "knownHosts">;
+  gitAccountOf: GitAccountOf;
   homeName: () => string;
   decisions: Parameters<typeof computerChooser>[0];
   knowledge: Pick<ReturnType<typeof startHomeKnowledge>, "directions">;
@@ -72,6 +75,7 @@ export function startHomeAutomaticPlacement({
     eligible: (record): boolean => supervisor().placement.automaticFor(record),
     forgeSignIns: () => forgeSignIns.view().signIns,
     knownForgeHosts: () => forgeSignIns.knownHosts(),
+    gitAccountOf,
     homeName,
     chooser: computerChooser(decisions, knowledge.directions),
   });

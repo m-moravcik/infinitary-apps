@@ -34,9 +34,11 @@ import { AutomaticPlacement } from "../placed/automaticPlacement";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
 import type { CrewMachines } from "../placed/crewMachines";
+import { readPlacementFacts } from "../placed/placementFacts";
 import type { WorkDevices } from "../placed/workDevices";
 import { thisDeviceSystem } from "../platform";
 import type { RoutePreview, Router } from "../routing/router";
+import type { ForgeAccountRef } from "../workspace/forgeAuth";
 
 vi.setConfig({ testTimeout: 30_000 });
 // This file chains real git and is not about the utility-QoS clamp, so what
@@ -67,6 +69,8 @@ const HOST = "127.0.0.1";
 let tls: { key: string; cert: string };
 let server: Server | undefined;
 let nativeDeadlines: (() => void) | undefined;
+/** The account each of this computer's own project-access reads ran as. */
+const readAs: (ForgeAccountRef | undefined)[] = [];
 
 beforeAll(async () => {
   const dir = scratchDir("infinitary-signin-wait-tls-");
@@ -98,6 +102,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  readAs.length = 0;
   nativeDeadlines?.();
   nativeDeadlines = undefined;
   configureGitSignIn(undefined);
@@ -219,7 +224,8 @@ async function commission(
   {
     clock = unitLoadClock(),
     firstAnswerMs = 0,
-  }: { clock?: LoadClock; firstAnswerMs?: number } = {},
+    account,
+  }: { clock?: LoadClock; firstAnswerMs?: number; account?: ForgeAccountRef } = {},
 ) {
   nativeDeadlines = requestDeadlinesOnLoadClock(clock);
   const port = await signInHost(firstAnswerMs);
@@ -310,6 +316,15 @@ async function commission(
     home: () => thisDeviceSystem(),
     forgeSignIns: () => [],
     knownForgeHosts: () => [{ host: HOST, kind: "github" }],
+    ...(account
+      ? {
+          gitAccountOf: () => account,
+          localFacts: (request, cwd, options) => {
+            readAs.push(options?.account);
+            return readPlacementFacts(request, cwd, options);
+          },
+        }
+      : {}),
   });
   try {
     const { repo } = await ctx.repos.setup({
@@ -389,6 +404,31 @@ describe("an Automatic task for a project whose host asks for a sign-in this com
       await vi.waitFor(() =>
         expect(cards().map((card) => card.id)).toContain(forgeSignInCardId(HOST)),
       );
+    } finally {
+      dispose();
+    }
+  });
+
+  /**
+   * The project is picked onto the host's second account, whose number is not the owner's login:
+   * this computer's own read runs as that account, so its refusal holds the task behind that
+   * account alone, and its card is the account's, never the host's.
+   */
+  it("holds a start refused for one of several accounts behind that account's gate and card", async () => {
+    const pick = { id: "2", login: "acme-bot" };
+    const { tasks, cards, taskId, dispose } = await commission(false, { account: pick });
+    try {
+      await vi.waitFor(() =>
+        expect(tasks.get(taskId)?.gate).toMatchObject({
+          kind: "captain",
+          ref: `forge-sign-in:${HOST}:2`,
+        }),
+      );
+      expect(readAs).toContainEqual(pick);
+      await vi.waitFor(() =>
+        expect(cards().map((card) => card.id)).toContain(forgeSignInCardId(HOST, "account-2")),
+      );
+      expect(cards().map((card) => card.id)).not.toContain(forgeSignInCardId(HOST));
     } finally {
       dispose();
     }

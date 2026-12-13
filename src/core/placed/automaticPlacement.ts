@@ -42,6 +42,8 @@ import {
 import type { RouteResult, Router } from "../routing/router";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
+import type { ForgeAccountRef } from "../workspace/forgeAuth";
+import type { GitAccountOf } from "../workspace/gitAccount";
 import type { ComputerChoiceComputer, ComputerPick } from "./computerChoice";
 import type { ComputerResourceFeed } from "./computerResourceFeed";
 import { withoutSignIn } from "./placedCopies";
@@ -100,7 +102,13 @@ export type AutomaticWait = {
    * (`signInHold`): the supervisor holds it on that sign-in and asks for it,
    * as a start refused for it is held. `place` is the host in a person's words.
    */
-  signIn?: { computerId: string | null; host: string; place: string };
+  signIn?: {
+    computerId: string | null;
+    host: string;
+    place: string;
+    /** The account this computer's own read ran as, so the hold is that account's and no other's. */
+    account?: ForgeAccountRef;
+  };
   leftOut?: NamedLeftOut[];
 };
 
@@ -155,6 +163,8 @@ export class AutomaticPlacement {
       /** Evidence that the conversation is running, including one reconciled after restart. */
       running: (task: TaskRecord) => boolean;
       localFacts?: typeof readPlacementFacts;
+      /** The account git runs as for a project copy here, as every other git operation reads it (`ForgeSignIns` choice). */
+      gitAccountOf?: GitAccountOf;
       /**
        * This computer's own sign-ins where projects live, with each one's
        * health, as it lists them for a home (`ForgeSignIns.view`): the same
@@ -565,7 +575,15 @@ export class AutomaticPlacement {
             wait: shown,
             ...(held ? { held } : {}),
             ...(signIn
-              ? { signIn: { ...signIn, place: this.forgeWord(origin, signIn.host) } }
+              ? {
+                  signIn: {
+                    ...signIn,
+                    place: this.forgeWord(origin, signIn.host),
+                    ...(signIn.computerId === null
+                      ? accountOf(this.accountFor(repo.path, origin))
+                      : {}),
+                  },
+                }
               : {}),
             ...(unserved ? { unserved } : {}),
             ...(namedUnserved && shown.kind === "model" ? { namedUnserved } : {}),
@@ -827,6 +845,14 @@ export class AutomaticPlacement {
     );
   }
 
+  /** The account this computer's git runs as for the project's copy at `origin`, where its host holds several. */
+  private accountFor(cwd: string, origin: string | undefined): ForgeAccountRef | undefined {
+    if (!origin || !this.options.gitAccountOf) return undefined;
+    const at = forgeOf(origin, this.options.knownForgeHosts?.() ?? []);
+    if (!at.host || !at.owner || !at.name) return undefined;
+    return this.options.gitAccountOf(cwd, { host: at.host, owner: at.owner, name: at.name });
+  }
+
   private facts(
     id: string | null,
     cwd: string,
@@ -835,7 +861,8 @@ export class AutomaticPlacement {
   ): Promise<Facts | null> {
     if (id && !speaksSince(this.options.work.version(id)?.contract ?? "", PLACEMENT_FACTS_SINCE))
       return Promise.resolve(null);
-    const key = `${id ?? "home"}\n${JSON.stringify({ origin, tools, cwd: id === null ? cwd : undefined })}`;
+    const account = id === null ? this.accountFor(cwd, origin) : undefined;
+    const key = `${id ?? "home"}\n${JSON.stringify({ origin, tools, cwd: id === null ? cwd : undefined, account: account?.id })}`;
     const previous = this.reads.get(key);
     if (previous && this.now() - previous.started < 2_000) return previous.result;
     const started = this.now();
@@ -870,6 +897,7 @@ export class AutomaticPlacement {
       : (this.options.localFacts ?? readPlacementFacts)(request, cwd, {
           signal: ending.signal,
           knownForgeHosts: this.options.knownForgeHosts?.() ?? [],
+          ...(account ? { account } : {}),
         }).then((facts) => ({
           facts,
           started,
@@ -986,4 +1014,8 @@ export class AutomaticPlacement {
   private now(): number {
     return this.options.now?.() ?? performance.now();
   }
+}
+
+function accountOf(account: ForgeAccountRef | undefined): { account?: ForgeAccountRef } {
+  return account ? { account } : {};
 }

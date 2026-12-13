@@ -1332,9 +1332,9 @@ export class CrewStarts {
           this.core.facts.broadcastCrewCounts();
         }
         // Only a sign-in where its project lives ends it: held on it and asked for (INF-9012).
-        const { computerId, host, place } = waiting?.signIn ?? {};
+        const { computerId, host, place, account } = waiting?.signIn ?? {};
         if (host && place)
-          this.settle.holdForSignIn(taskId, computerId ?? LOCAL_MACHINE_ID, host, place);
+          this.settle.holdForSignIn(taskId, computerId ?? LOCAL_MACHINE_ID, host, place, account);
         return;
       }
       if (selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
