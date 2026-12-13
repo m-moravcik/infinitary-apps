@@ -386,7 +386,9 @@ export class AutomaticPlacement {
     // its refusal or success someone else's, so it is read again under the selection now in force.
     if (
       !options.reread &&
-      facts.some((read, index) => this.superseded(read, computers[index], repo.path, origin))
+      computers.some((computer, index) =>
+        this.superseded(facts[index] ?? null, computer, repo.path, origin),
+      )
     )
       return this.choose(record, repo, prompt, shape, { ...options, reread: true });
     if (existing) {
