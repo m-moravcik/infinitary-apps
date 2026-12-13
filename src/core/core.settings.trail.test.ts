@@ -484,16 +484,21 @@ describe("the trail a change leaves, driven through the core with no Electron in
         .sort();
     const base = core.services.forges.view();
     const row = { host: "github.com", name: "GitHub", state: "ok", since: 1, projects: 0 } as const;
-    const view = {
-      ...base,
-      signIns: [
-        { ...row, login: "michal", id: "1" },
-        { ...row, login: "acme-bot", id: "2", account: "2" },
-      ],
-    };
-    const read = vi.spyOn(core.services.forges, "view").mockReturnValue(view);
+    const michal = { ...row, login: "michal", id: "1" };
+    const bot = { ...row, login: "acme-bot", id: "2", account: "2" };
+    const swapped = [
+      { ...bot, account: undefined },
+      { ...michal, account: "1" },
+    ];
+    const viewOf = (signIns: unknown[]) => ({ ...base, signIns }) as typeof base;
+    const read = vi.spyOn(core.services.forges, "view");
     const order = vi.spyOn(core.services.forges, "accountOrder");
-    const run = (o: unknown) => core.dispatch("inf:forges:account", [o as never]);
+    // The view before the order is what the trail reads; the order answers with the view after it.
+    const go = (wasRows: unknown[], nowRows: unknown[], o: unknown) => {
+      read.mockReturnValue(viewOf(wasRows));
+      order.mockResolvedValue(viewOf(nowRows));
+      return core.dispatch("inf:forges:account", [o as never]);
+    };
     const key = {
       kind: "add-key",
       input: {
@@ -502,35 +507,54 @@ describe("the trail a change leaves, driven through the core with no Electron in
         key: "disposable-key",
       },
     };
+    const identity = { name: "Acme Bot", email: "bot@example.com" };
+    const seen = (n: number) => expect(titles()).toHaveLength(n);
     try {
-      order.mockResolvedValue(view);
-      await run({ kind: "make-default", host: "github.com", account: "#1" });
-      expect(titles()).toEqual([]);
-      await run({ kind: "make-default", host: "github.com", account: "#2" });
-      await run({ kind: "sign-out", host: "github.com", account: "#2" });
-      await run({
+      const make = { kind: "make-default", host: "github.com", account: "2" };
+      await go([michal, bot], [michal, bot], make);
+      await go(swapped, swapped, { ...make, account: "." });
+      seen(0);
+      await go([michal, bot], swapped, make);
+      expect(titles()).toEqual(["Made acme-bot on github.com the default account"]);
+
+      const out = { kind: "sign-out", host: "github.com", account: "2" };
+      await go([michal], [michal], out);
+      await go([michal, bot], [michal, bot], out);
+      seen(1);
+      await go([michal, bot], [michal], out);
+      await go([michal, bot], [michal], { ...out, account: "#2" });
+      expect(titles()).toContain("Signed out acme-bot on github.com");
+      seen(3);
+
+      const edit = {
         kind: "commit-identity",
         host: "github.com",
-        account: "#2",
-        identity: null,
+        account: "2",
+        identity,
         revision: "a".repeat(64),
+      };
+      await go([michal, bot], [michal, bot], edit);
+      seen(3);
+      await go([michal, bot], [michal, { ...bot, commitIdentity: identity }], edit);
+      expect(titles()).toContain("Set the commit identity for acme-bot on github.com");
+      await go([michal, { ...bot, commitIdentity: identity }], [michal, bot], {
+        ...edit,
+        identity: null,
       });
-      expect(titles()).toEqual(
-        [
-          "Made acme-bot on github.com the default account",
-          "Signed out acme-bot on github.com",
-          "acme-bot on github.com commits with Git's settings",
-        ].sort(),
-      );
+      expect(titles()).toContain("acme-bot on github.com commits with Git's settings");
+      seen(5);
+
       order.mockResolvedValue({ users: ["alice"] });
-      await run({ kind: "cli-users", host: "github.com" });
+      await core.dispatch("inf:forges:account", [
+        { kind: "cli-users", host: "github.com" } as never,
+      ]);
       order.mockResolvedValue({ ok: false, problem: "address", host: null });
-      await run(key);
-      expect(titles()).toHaveLength(3);
+      await core.dispatch("inf:forges:account", [key as never]);
+      seen(5);
       order.mockResolvedValue({ ok: true, host: "code.example.com" });
-      await run(key);
+      await core.dispatch("inf:forges:account", [key as never]);
       expect(titles()).toContain("GitHub Enterprise sign-in started for code.example.com");
-      expect(titles()).toHaveLength(4);
+      seen(6);
     } finally {
       order.mockRestore();
       read.mockRestore();

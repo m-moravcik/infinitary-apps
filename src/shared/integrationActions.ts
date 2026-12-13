@@ -359,31 +359,51 @@ export const integrationLines = {
       throw new Error("Account changes stay yours in Settings → Integrations.");
     },
     readValue: () => ({}),
-    // What a successful order did, read from the view before it: a no-op default switch, a listing and a sign-in leave nothing here.
-    trailOf: (args, _result, before) => {
-      const order = args[0] as { kind: string; host?: string; account?: string };
+    // What an order changed, read by comparing the view before it with the view it returned: a listing, a sign-in, a repeat and an absent account leave nothing.
+    trailOf: (args, result, before) => {
+      const order = args[0] as {
+        kind: string;
+        host?: string;
+        account?: string;
+        identity?: unknown;
+      };
       if (
         order.kind !== "sign-out" &&
         order.kind !== "make-default" &&
         order.kind !== "commit-identity"
       )
         return null;
-      const key = order.account?.replace(/^#/, "");
-      const own = key === undefined || key === ".";
-      const row = ((before as ForgesView | undefined)?.signIns ?? []).find(
-        (r) =>
-          r.host === order.host &&
-          (own ? r.account === undefined : r.id === key || r.account === key),
+      const rowsOf = (view: unknown) =>
+        (view as ForgesView | undefined)?.signIns?.filter((r) => r.host === order.host);
+      const was = rowsOf(before);
+      const now = rowsOf(result);
+      if (!was || !now) return null;
+      // The handler's selectors: `.` or none is the default, `#<number>` the person's number, else the folder.
+      const key = order.account;
+      const row = was.find((r) =>
+        key === undefined || key === "."
+          ? r.account === undefined
+          : key.startsWith("#")
+            ? r.id === key.slice(1)
+            : r.account === key,
       );
-      if (order.kind === "make-default" && row && row.account === undefined) return null;
-      return {
+      if (!row) return null;
+      const same = (r: (typeof was)[number]) =>
+        row.id ? r.id === row.id : row.login ? r.login === row.login : r.account === row.account;
+      const after = now.find(same);
+      const label = {
         act: order.kind,
         host: order.host,
-        ...(row?.login ? { login: row.login } : {}),
-        ...(order.kind === "commit-identity"
-          ? { identity: (args[0] as { identity: unknown }).identity !== null }
-          : {}),
+        ...(row.login ? { login: row.login } : {}),
       };
+      if (order.kind === "sign-out") return after ? null : label;
+      if (!after) return null;
+      if (order.kind === "make-default")
+        return row.account !== undefined && after.account === undefined ? label : null;
+      const set = (r: typeof row) =>
+        r.commitIdentity && r.commitIdentity !== "unreadable" ? r.commitIdentity : null;
+      if (JSON.stringify(set(row)) === JSON.stringify(set(after))) return null;
+      return { ...label, identity: set(after) !== null };
     },
     // i18n-exempt: the action trail's outcome line, English as the first mate reads it.
     done: (v) => {
