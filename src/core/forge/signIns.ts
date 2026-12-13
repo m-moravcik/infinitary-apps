@@ -1216,10 +1216,11 @@ export class ForgeSignIns {
       !fresh &&
       kept &&
       this.now() - kept.at < GITHUB_CLI_KEPT_MS &&
-      (legacy ||
-        (kept.verifiedId !== undefined &&
+      (legacy
+        ? kept.verifiedId === undefined
+        : kept.verifiedId !== undefined &&
           kept.verifiedId === record.userId &&
-          kept.revision === revision))
+          kept.revision === revision)
     ) {
       return Promise.resolve({ token: kept.token });
     }

@@ -3410,6 +3410,7 @@
   {"said":{"m":"settingsAddProjectAddedMark"},"words":"added"},
   {"said":{"m":"settingsAddProjectAdding"},"words":"Adding..."},
   {"said":{"m":"settingsAddProjectAlreadyAdded","a":{"name":"‹name›"}},"words":"‹name› is already added. Its row is open."},
+  {"said":{"m":"settingsAddProjectCloneNeedsNumber","a":{"host":"‹host›"}},"words":"‹host› has several accounts and its default has no verified number yet, so a clone cannot be tied to one person. Check that sign-in in Settings and try again."},
   {"said":{"m":"settingsAddProjectClose"},"words":"Close"},
   {"said":{"m":"settingsAddProjectFind"},"words":"Find a repo"},
   {"said":{"m":"settingsAddProjectFirstmate"},"words":"Migrate a kunchenguid/firstmate setup"},

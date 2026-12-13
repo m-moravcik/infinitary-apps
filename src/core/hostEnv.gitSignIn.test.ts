@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { BUNDLED_NAMING } from "../../tests/helpers/namingRunbook";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
-import { ForgeSignInStore } from "./forge";
+import { ForgeSignInStore, forgeGitHosts } from "./forge";
 import { configureBundledGit, configureGitSignIn, hostEnv } from "./hostEnv";
 import { appPathsFor } from "./paths";
 import { resolveBundledGit } from "./workspace/bundledGit";
@@ -942,6 +942,69 @@ describe.each(gits)("$name under the app", ({ bundled }) => {
     expect(host.auths.map((auth) => auth.split(":")[1])).toContain("gho_pexelo");
     expect(host.auths.map((auth) => auth.split(":")[1])).not.toContain("gho_alice");
   }, 20_000);
+
+  it("keeps another helper from answering a configured server whose swap is unfinished, while a second server still authenticates", async () => {
+    const host = await challengingHost();
+    const { home, globalConfig } = setup(false, host.port);
+    const store = new ForgeSignInStore(join(home, "forges"));
+    store.write("127.0.0.1", {
+      token: "gho_alice",
+      scopes: [],
+      login: "alice",
+      userId: "100",
+      createdAt: 1,
+    });
+    store.write(
+      "127.0.0.1",
+      { token: "gho_bob", scopes: [], login: "bob", userId: "200", createdAt: 2 },
+      "200",
+    );
+    store.write("localhost", { token: "gho_local", scopes: [], login: "dev", createdAt: 3 });
+    // A computer that runs work: git answers only hosts with a sign-in on file, not every offered server.
+    configureGitSignIn({
+      askpass: ASKPASS,
+      signInDir: store.root,
+      hosts: () =>
+        forgeGitHosts(
+          {
+            store,
+            providers: [],
+            servers: [{ kind: "github", hosts: ["127.0.0.1", "localhost"] }],
+          },
+          { servers: false },
+        ).flatMap((name) => [name, `${name}:${host.port}`]),
+    });
+    const passwordsFor = async (name: string) => {
+      host.auths.length = 0;
+      const url = `https://${name}:${host.port}/o/r.git`;
+      await new Promise<void>((resolve) => {
+        const child = execFile(
+          "git",
+          ["ls-remote", url],
+          {
+            cwd: home,
+            env: hostEnv({
+              HOME: home,
+              GIT_CONFIG_GLOBAL: globalConfig,
+              GIT_CONFIG_NOSYSTEM: "1",
+              GIT_SSL_NO_VERIFY: "1",
+            }),
+            timeout: 20_000,
+          },
+          () => resolve(),
+        );
+        child.stdin?.end();
+      });
+      return host.auths.map((auth) => auth.split(":")[1]);
+    };
+    expect(await passwordsFor("localhost")).toEqual(["gho_local"]);
+    // A swap that began and could not finish: the outside helper must not answer in its place.
+    writeFileSync(join(store.root, "127.0.0.1", "swap.journal"), "{}");
+    const refused = await passwordsFor("127.0.0.1");
+    expect(refused).toEqual([]);
+    expect(host.auths.join("\n")).not.toContain("not-the-app");
+    expect(await passwordsFor("localhost")).toEqual(["gho_local"]);
+  }, 30_000);
 
   it("gives a host with no sign-in here nothing, and fails without waiting on a prompt", async () => {
     const host = await challengingHost();

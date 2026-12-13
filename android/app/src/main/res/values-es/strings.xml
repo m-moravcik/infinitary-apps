@@ -5143,6 +5143,7 @@
     <string name="settingsAddProjectAddedMark">agregado</string>
     <string name="settingsAddProjectAdding">Agregando...</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s ya está agregado. Su fila está abierta.</string>
+    <string name="settingsAddProjectCloneNeedsNumber">%1$s tiene varias cuentas y la predeterminada aún no tiene un número verificado, así que un clon no se puede asociar a una persona. Revisa ese inicio de sesión en Ajustes e inténtalo de nuevo.</string>
     <string name="settingsAddProjectClose">Cerrar</string>
     <string name="settingsAddProjectFind">Buscar un repositorio</string>
     <string name="settingsAddProjectFirstmate">Migrar una configuración de kunchenguid/firstmate</string>

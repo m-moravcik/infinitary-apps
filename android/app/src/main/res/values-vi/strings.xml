@@ -4765,6 +4765,7 @@
     <string name="settingsAddProjectAddedMark">đã thêm</string>
     <string name="settingsAddProjectAdding">Đang thêm…</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s đã được thêm. Hàng của dự án này đang mở.</string>
+    <string name="settingsAddProjectCloneNeedsNumber">%1$s có nhiều tài khoản và tài khoản mặc định chưa có số đã xác minh, nên không thể gắn bản sao với một người. Hãy kiểm tra lần đăng nhập đó trong Cài đặt rồi thử lại.</string>
     <string name="settingsAddProjectClose">Đóng</string>
     <string name="settingsAddProjectFind">Tìm dự án</string>
     <string name="settingsAddProjectFirstmate">Chuyển thiết lập kunchenguid/firstmate sang đây</string>

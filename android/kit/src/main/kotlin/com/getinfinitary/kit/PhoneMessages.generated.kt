@@ -4390,6 +4390,7 @@ object PhoneMessages {
     fun `settingsAddProjectAddedMark`(): String = PhoneWords.format("settingsAddProjectAddedMark", listOf())
     fun `settingsAddProjectAdding`(): String = PhoneWords.format("settingsAddProjectAdding", listOf())
     fun `settingsAddProjectAlreadyAdded`(`name`: String): String = PhoneWords.format("settingsAddProjectAlreadyAdded", listOf(`name`))
+    fun `settingsAddProjectCloneNeedsNumber`(`host`: String): String = PhoneWords.format("settingsAddProjectCloneNeedsNumber", listOf(`host`))
     fun `settingsAddProjectClose`(): String = PhoneWords.format("settingsAddProjectClose", listOf())
     fun `settingsAddProjectFind`(): String = PhoneWords.format("settingsAddProjectFind", listOf())
     fun `settingsAddProjectFirstmate`(): String = PhoneWords.format("settingsAddProjectFirstmate", listOf())

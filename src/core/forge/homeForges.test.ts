@@ -448,6 +448,59 @@ describe("discovery across two accounts at the home", () => {
     await forges.projectsListed(address);
     expect(listedWith).toEqual(["ghp_first_disposable_key"]);
   });
+
+  // INA-3: discovery names the account that read it, so each token request carries that account's
+  // number and a person who becomes the lone sign-in meanwhile is still matched, not taken as active.
+  it("asks for each named account's credential by its number", async () => {
+    const people: Record<string, { login: string; id: number }> = {
+      ghp_first_disposable_key: { login: "michal", id: 1 },
+      ghp_second_disposable_key: { login: "pexelo-sk", id: 2 },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input, init) => {
+        const token = new Headers(init?.headers)
+          .get("Authorization")
+          ?.replace(/^(Bearer|token) /, "");
+        const who = token ? people[token] : undefined;
+        if (!who) return Response.json({ message: "Bad credentials" }, { status: 401 });
+        if (String(input).endsWith("/user"))
+          return Response.json(who, { headers: { "x-oauth-scopes": "repo" } });
+        return Response.json([]);
+      }),
+    );
+    const ctx = setup(fakeCrewmate());
+    const forges = startHomeForges({
+      host: {
+        app: { packaged: false, appDir: ctx.paths.fleetDir, resourcesDir: ctx.paths.fleetDir },
+      } as unknown as Pick<HostCapabilities, "app">,
+      paths: ctx.paths,
+      repos: ctx.repos,
+      namingRule: () => null,
+      push: () => {},
+    });
+    const address = "code.example.test";
+    for (const [key, addAccount] of [
+      ["ghp_first_disposable_key", false],
+      ["ghp_second_disposable_key", true],
+    ] as const)
+      await forges.signIns.signInWithKey({
+        kind: "github",
+        address,
+        key,
+        ...(addAccount ? { addAccount } : {}),
+      });
+    const asked: Array<string | undefined> = [];
+    const real = forges.signIns.token.bind(forges.signIns);
+    vi.spyOn(forges.signIns, "token").mockImplementation(async (host, account, expect) => {
+      asked.push(expect);
+      return real(host, account, expect);
+    });
+    await forges.projectsListed(address);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((expect) => expect === "1" || expect === "2")).toBe(true);
+    expect(new Set(asked)).toEqual(new Set(["1", "2"]));
+  });
 });
 
 describe("a lone GitHub CLI account at the home", () => {
@@ -512,5 +565,8 @@ describe("a lone GitHub CLI account at the home", () => {
     aliceNumber = 1;
     await bound.api?.call("GET", "/repos/octo-org/app");
     expect(sentWith).toEqual(["gho_active", "gho_alice"]);
+    // The credential kept for the approved person never answers an ordinary read afterwards.
+    await ordinary.api?.call("GET", "/repos/octo-org/app");
+    expect(sentWith).toEqual(["gho_active", "gho_alice", "gho_active"]);
   });
 });

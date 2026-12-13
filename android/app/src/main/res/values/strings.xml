@@ -4954,6 +4954,7 @@
     <string name="settingsAddProjectAddedMark">added</string>
     <string name="settingsAddProjectAdding">Adding...</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s is already added. Its row is open.</string>
+    <string name="settingsAddProjectCloneNeedsNumber">%1$s has several accounts and its default has no verified number yet, so a clone cannot be tied to one person. Check that sign-in in Settings and try again.</string>
     <string name="settingsAddProjectClose">Close</string>
     <string name="settingsAddProjectFind">Find a repo</string>
     <string name="settingsAddProjectFirstmate">Migrate a kunchenguid/firstmate setup</string>

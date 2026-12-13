@@ -4196,6 +4196,7 @@
 "settingsAddProjectAddedMark" = "已加入";
 "settingsAddProjectAdding" = "正在加入…";
 "settingsAddProjectAlreadyAdded" = "%1$@ 已經加入過了。它的那一列已開啟。";
+"settingsAddProjectCloneNeedsNumber" = "%1$@ 有多個帳戶，預設帳戶還沒有已驗證的編號，因此無法將複製關聯到某一個人。請在設定中檢查該登入，然後再試一次。";
 "settingsAddProjectClose" = "關閉";
 "settingsAddProjectFind" = "尋找存放庫";
 "settingsAddProjectFirstmate" = "移轉 kunchenguid/firstmate 設定";

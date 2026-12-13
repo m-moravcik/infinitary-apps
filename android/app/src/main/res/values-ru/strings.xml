@@ -5332,6 +5332,7 @@
     <string name="settingsAddProjectAddedMark">добавлен</string>
     <string name="settingsAddProjectAdding">Добавление…</string>
     <string name="settingsAddProjectAlreadyAdded">Проект %1$s уже добавлен. Его строка открыта.</string>
+    <string name="settingsAddProjectCloneNeedsNumber">На %1$s несколько аккаунтов, а у основного ещё нет подтверждённого номера, поэтому клон нельзя привязать к одному человеку. Проверьте этот вход в Настройках и повторите попытку.</string>
     <string name="settingsAddProjectClose">Закрыть</string>
     <string name="settingsAddProjectFind">Найти репозиторий</string>
     <string name="settingsAddProjectFirstmate">Перенести настройку kunchenguid/firstmate</string>

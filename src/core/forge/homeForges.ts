@@ -271,9 +271,14 @@ export function startHomeForges(options: {
           );
         used = resolved;
         usedId = who === "." ? undefined : who;
-        // Only an approved actor is matched by number: an ordinary read keeps a lone GitHub CLI
-        // account's legacy lookup.
-        return forgeSignIns.token(forgeHost, resolved, bound === undefined ? undefined : usedId);
+        // An approved actor and a named discovery account are matched by number, so a person who
+        // becomes the lone remaining sign-in is still checked; an ordinary read keeps a lone GitHub
+        // CLI account's legacy lookup.
+        return forgeSignIns.token(
+          forgeHost,
+          resolved,
+          bound === undefined && !location.accountOnly ? undefined : usedId,
+        );
       },
       rejected: () => forgeSignIns.rejected(forgeHost, used, usedId),
       actor: () => identity(now()),

@@ -15,6 +15,7 @@
   "settingsAddProjectAddedMark": "đã thêm",
   "settingsAddProjectAdding": "Đang thêm…",
   "settingsAddProjectAlreadyAdded": "{name} đã được thêm. Hàng của dự án này đang mở.",
+  "settingsAddProjectCloneNeedsNumber": "{host} có nhiều tài khoản và tài khoản mặc định chưa có số đã xác minh, nên không thể gắn bản sao với một người. Hãy kiểm tra lần đăng nhập đó trong Cài đặt rồi thử lại.",
   "settingsAddProjectClose": "Đóng",
   "settingsAddProjectFind": "Tìm dự án",
   "settingsAddProjectFirstmate": "Chuyển thiết lập kunchenguid/firstmate sang đây",

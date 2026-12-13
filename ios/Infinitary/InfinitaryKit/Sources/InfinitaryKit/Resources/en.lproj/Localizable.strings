@@ -4196,6 +4196,7 @@
 "settingsAddProjectAddedMark" = "added";
 "settingsAddProjectAdding" = "Adding...";
 "settingsAddProjectAlreadyAdded" = "%1$@ is already added. Its row is open.";
+"settingsAddProjectCloneNeedsNumber" = "%1$@ has several accounts and its default has no verified number yet, so a clone cannot be tied to one person. Check that sign-in in Settings and try again.";
 "settingsAddProjectClose" = "Close";
 "settingsAddProjectFind" = "Find a repo";
 "settingsAddProjectFirstmate" = "Migrate a kunchenguid/firstmate setup";

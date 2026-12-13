@@ -4765,6 +4765,7 @@
     <string name="settingsAddProjectAddedMark">追加済み</string>
     <string name="settingsAddProjectAdding">追加中...</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s はすでに追加されています。その行を開きました。</string>
+    <string name="settingsAddProjectCloneNeedsNumber">%1$s には複数のアカウントがあり、既定のアカウントにはまだ確認済みの番号がないため、クローンを 1 人に結び付けられません。設定でそのサインインを確認して、もう一度お試しください。</string>
     <string name="settingsAddProjectClose">閉じる</string>
     <string name="settingsAddProjectFind">リポジトリを検索</string>
     <string name="settingsAddProjectFirstmate">kunchenguid/firstmate の環境を移行</string>

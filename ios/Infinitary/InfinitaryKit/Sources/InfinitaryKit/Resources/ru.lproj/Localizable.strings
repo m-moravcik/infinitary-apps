@@ -4196,6 +4196,7 @@
 "settingsAddProjectAddedMark" = "добавлен";
 "settingsAddProjectAdding" = "Добавление…";
 "settingsAddProjectAlreadyAdded" = "Проект %1$@ уже добавлен. Его строка открыта.";
+"settingsAddProjectCloneNeedsNumber" = "На %1$@ несколько аккаунтов, а у основного ещё нет подтверждённого номера, поэтому клон нельзя привязать к одному человеку. Проверьте этот вход в Настройках и повторите попытку.";
 "settingsAddProjectClose" = "Закрыть";
 "settingsAddProjectFind" = "Найти репозиторий";
 "settingsAddProjectFirstmate" = "Перенести настройку kunchenguid/firstmate";

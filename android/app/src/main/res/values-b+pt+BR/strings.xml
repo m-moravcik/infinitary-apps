@@ -5143,6 +5143,7 @@
     <string name="settingsAddProjectAddedMark">adicionado</string>
     <string name="settingsAddProjectAdding">Adicionando...</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s já foi adicionado. A linha dele está aberta.</string>
+    <string name="settingsAddProjectCloneNeedsNumber">%1$s tem várias contas e a padrão ainda não tem um número verificado, então um clone não pode ser ligado a uma pessoa. Confira essa conexão em Ajustes e tente de novo.</string>
     <string name="settingsAddProjectClose">Fechar</string>
     <string name="settingsAddProjectFind">Buscar um repositório</string>
     <string name="settingsAddProjectFirstmate">Migrar uma configuração do kunchenguid/firstmate</string>

@@ -19,6 +19,7 @@
   "settingsAddProjectAddedMark": "ajouté",
   "settingsAddProjectAdding": "Ajout...",
   "settingsAddProjectAlreadyAdded": "{name} est déjà ajouté. Sa ligne est ouverte.",
+  "settingsAddProjectCloneNeedsNumber": "{host} a plusieurs comptes et le compte par défaut n'a pas encore de numéro vérifié, donc un clone ne peut pas être lié à une personne. Vérifiez cette connexion dans les Réglages et réessayez.",
   "settingsAddProjectClose": "Fermer",
   "settingsAddProjectFind": "Trouver un dépôt",
   "settingsAddProjectFirstmate": "Migrer une configuration kunchenguid/firstmate",

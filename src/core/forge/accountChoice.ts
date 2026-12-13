@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { forgeOf } from "@shared/forge";
+import * as m from "@shared/i18n/messages.generated";
 import type { RepoView } from "@shared/repos";
 import type { CopyRoute } from "./signInStore";
 import { chooseAccount, type ForgeSignIns } from "./signIns";
@@ -217,10 +218,7 @@ export function createAccountChoice(options: {
     // A default with no verified number cannot be told from whoever holds its slot after a swap, so
     // among several accounts no clone is pinned to it.
     if (entry.account === undefined && !entry.id)
-      // i18n-exempt: surfaced as the clone's failure text, from a developer-facing refusal
-      throw new Error(
-        `${host} has several accounts and its default has no verified number yet, so a clone cannot be tied to one person; check its health in Settings and try again.`,
-      );
+      throw new Error(m.settingsAddProjectCloneNeedsNumber({ host }));
     return entry.account ?? entry.id ?? undefined;
   };
 

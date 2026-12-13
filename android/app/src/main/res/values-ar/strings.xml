@@ -5710,6 +5710,7 @@
     <string name="settingsAddProjectAddedMark">مضاف</string>
     <string name="settingsAddProjectAdding">جارٍ الإضافة...</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s مضاف بالفعل. صفه مفتوح.</string>
+    <string name="settingsAddProjectCloneNeedsNumber">لدى %1$s عدة حسابات وليس للحساب الافتراضي رقم موثّق بعد، لذا لا يمكن ربط النسخة بشخص واحد. تحقق من تسجيل الدخول هذا في الإعدادات ثم حاول مرة أخرى.</string>
     <string name="settingsAddProjectClose">إغلاق</string>
     <string name="settingsAddProjectFind">البحث عن مستودع</string>
     <string name="settingsAddProjectFirstmate">ترحيل إعداد kunchenguid/firstmate</string>

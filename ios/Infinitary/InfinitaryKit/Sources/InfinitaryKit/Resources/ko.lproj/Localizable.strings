@@ -4196,6 +4196,7 @@
 "settingsAddProjectAddedMark" = "추가됨";
 "settingsAddProjectAdding" = "추가 중...";
 "settingsAddProjectAlreadyAdded" = "%1$@은(는) 이미 추가되어 있어요. 해당 행이 열려 있어요.";
+"settingsAddProjectCloneNeedsNumber" = "%1$@에 계정이 여러 개 있고 기본 계정에 아직 확인된 번호가 없어서 복제본을 한 사람에게 연결할 수 없습니다. 설정에서 해당 로그인을 확인한 뒤 다시 시도하세요.";
 "settingsAddProjectClose" = "닫기";
 "settingsAddProjectFind" = "프로젝트 찾기";
 "settingsAddProjectFirstmate" = "kunchenguid/firstmate 설정 옮겨 오기";

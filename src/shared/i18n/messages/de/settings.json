@@ -17,6 +17,7 @@
   "settingsAddProjectAddedMark": "hinzugefügt",
   "settingsAddProjectAdding": "Wird hinzugefügt ...",
   "settingsAddProjectAlreadyAdded": "{name} ist schon hinzugefügt. Seine Zeile ist offen.",
+  "settingsAddProjectCloneNeedsNumber": "{host} hat mehrere Konten, und für das Standardkonto gibt es noch keine bestätigte Nummer, deshalb lässt sich ein Klon keiner Person zuordnen. Prüfe diese Anmeldung in den Einstellungen und versuche es erneut.",
   "settingsAddProjectClose": "Schließen",
   "settingsAddProjectFind": "Projekt suchen",
   "settingsAddProjectFirstmate": "Ein kunchenguid/firstmate-Setup übernehmen",

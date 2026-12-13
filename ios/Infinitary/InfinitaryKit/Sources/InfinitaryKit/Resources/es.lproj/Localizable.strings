@@ -4196,6 +4196,7 @@
 "settingsAddProjectAddedMark" = "agregado";
 "settingsAddProjectAdding" = "Agregando...";
 "settingsAddProjectAlreadyAdded" = "%1$@ ya está agregado. Su fila está abierta.";
+"settingsAddProjectCloneNeedsNumber" = "%1$@ tiene varias cuentas y la predeterminada aún no tiene un número verificado, así que un clon no se puede asociar a una persona. Revisa ese inicio de sesión en Ajustes e inténtalo de nuevo.";
 "settingsAddProjectClose" = "Cerrar";
 "settingsAddProjectFind" = "Buscar un repositorio";
 "settingsAddProjectFirstmate" = "Migrar una configuración de kunchenguid/firstmate";

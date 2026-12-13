@@ -4196,6 +4196,7 @@
 "settingsAddProjectAddedMark" = "追加済み";
 "settingsAddProjectAdding" = "追加中...";
 "settingsAddProjectAlreadyAdded" = "%1$@ はすでに追加されています。その行を開きました。";
+"settingsAddProjectCloneNeedsNumber" = "%1$@ には複数のアカウントがあり、既定のアカウントにはまだ確認済みの番号がないため、クローンを 1 人に結び付けられません。設定でそのサインインを確認して、もう一度お試しください。";
 "settingsAddProjectClose" = "閉じる";
 "settingsAddProjectFind" = "リポジトリを検索";
 "settingsAddProjectFirstmate" = "kunchenguid/firstmate の環境を移行";

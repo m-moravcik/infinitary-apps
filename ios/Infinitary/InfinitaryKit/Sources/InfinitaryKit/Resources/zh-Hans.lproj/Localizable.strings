@@ -4196,6 +4196,7 @@
 "settingsAddProjectAddedMark" = "已添加";
 "settingsAddProjectAdding" = "正在添加...";
 "settingsAddProjectAlreadyAdded" = "%1$@ 已添加过。它的行已打开。";
+"settingsAddProjectCloneNeedsNumber" = "%1$@ 有多个账户，默认账户还没有已验证的编号，因此克隆无法关联到某一个人。请在设置中检查该登录，然后重试。";
 "settingsAddProjectClose" = "关闭";
 "settingsAddProjectFind" = "查找仓库";
 "settingsAddProjectFirstmate" = "迁移 kunchenguid/firstmate 配置";

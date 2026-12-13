@@ -4765,6 +4765,7 @@
     <string name="settingsAddProjectAddedMark">已加入</string>
     <string name="settingsAddProjectAdding">正在加入…</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s 已經加入過了。它的那一列已開啟。</string>
+    <string name="settingsAddProjectCloneNeedsNumber">%1$s 有多個帳戶，預設帳戶還沒有已驗證的編號，因此無法將複製關聯到某一個人。請在設定中檢查該登入，然後再試一次。</string>
     <string name="settingsAddProjectClose">關閉</string>
     <string name="settingsAddProjectFind">尋找存放庫</string>
     <string name="settingsAddProjectFirstmate">移轉 kunchenguid/firstmate 設定</string>

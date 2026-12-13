@@ -4384,6 +4384,7 @@ settingsAddProjectAddedLeftFolder	name
 settingsAddProjectAddedMark		
 settingsAddProjectAdding		
 settingsAddProjectAlreadyAdded	name	
+settingsAddProjectCloneNeedsNumber	host	
 settingsAddProjectClose		
 settingsAddProjectFind		
 settingsAddProjectFirstmate		

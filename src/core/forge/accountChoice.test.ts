@@ -1,3 +1,4 @@
+import * as m from "@shared/i18n/messages.generated";
 import { describe, expect, it } from "vitest";
 import { type AccountChoice, createAccountChoice, ORGANIZATIONS_KEPT_MS } from "./accountChoice";
 
@@ -291,7 +292,7 @@ describe("the account a pasted link's clone uses", () => {
       now: () => 1_000,
     });
     await expect(choice.accountForClone("github.com", "alice", "notes")).rejects.toThrow(
-      /no verified number/,
+      m.settingsAddProjectCloneNeedsNumber({ host: "github.com" }),
     );
   });
 

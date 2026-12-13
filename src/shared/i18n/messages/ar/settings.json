@@ -25,6 +25,7 @@
   "settingsAddProjectAddedMark": "مضاف",
   "settingsAddProjectAdding": "جارٍ الإضافة...",
   "settingsAddProjectAlreadyAdded": "{name} مضاف بالفعل. صفه مفتوح.",
+  "settingsAddProjectCloneNeedsNumber": "لدى {host} عدة حسابات وليس للحساب الافتراضي رقم موثّق بعد، لذا لا يمكن ربط النسخة بشخص واحد. تحقق من تسجيل الدخول هذا في الإعدادات ثم حاول مرة أخرى.",
   "settingsAddProjectClose": "إغلاق",
   "settingsAddProjectFind": "البحث عن مستودع",
   "settingsAddProjectFirstmate": "ترحيل إعداد kunchenguid/firstmate",

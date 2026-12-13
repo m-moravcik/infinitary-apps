@@ -21,6 +21,7 @@
   "settingsAddProjectAddedMark": "добавлен",
   "settingsAddProjectAdding": "Добавление…",
   "settingsAddProjectAlreadyAdded": "Проект {name} уже добавлен. Его строка открыта.",
+  "settingsAddProjectCloneNeedsNumber": "На {host} несколько аккаунтов, а у основного ещё нет подтверждённого номера, поэтому клон нельзя привязать к одному человеку. Проверьте этот вход в Настройках и повторите попытку.",
   "settingsAddProjectClose": "Закрыть",
   "settingsAddProjectFind": "Найти репозиторий",
   "settingsAddProjectFirstmate": "Перенести настройку kunchenguid/firstmate",

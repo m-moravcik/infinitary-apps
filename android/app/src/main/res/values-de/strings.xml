@@ -4954,6 +4954,7 @@
     <string name="settingsAddProjectAddedMark">hinzugefügt</string>
     <string name="settingsAddProjectAdding">Wird hinzugefügt ...</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s ist schon hinzugefügt. Seine Zeile ist offen.</string>
+    <string name="settingsAddProjectCloneNeedsNumber">%1$s hat mehrere Konten, und für das Standardkonto gibt es noch keine bestätigte Nummer, deshalb lässt sich ein Klon keiner Person zuordnen. Prüfe diese Anmeldung in den Einstellungen und versuche es erneut.</string>
     <string name="settingsAddProjectClose">Schließen</string>
     <string name="settingsAddProjectFind">Projekt suchen</string>
     <string name="settingsAddProjectFirstmate">Ein kunchenguid/firstmate-Setup übernehmen</string>
