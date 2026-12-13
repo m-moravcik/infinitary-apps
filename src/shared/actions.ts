@@ -32,7 +32,7 @@ import { type DictationKey, type DictationSettings, dictationKeySchema } from ".
 import { FONT_SLOTS, type FontChoices, type FontSlot, fontFamilySchema } from "./fonts";
 import { hostOfAddress, kindByName } from "./forge";
 import { signInHost } from "./forgeKinds";
-import type { ForgesView } from "./forges";
+import { accountOrderAsSignIn, type ForgeAccountOrder, type ForgesView } from "./forges";
 import { handoverLines } from "./handoverActions";
 import * as m from "./i18n/messages.generated.ts";
 import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
@@ -109,16 +109,8 @@ export function integrationSignInValue(
     return kind ? { kind, host } : { host };
   }
   if (channel === "inf:forges:account") {
-    // An order about a host's accounts names its host, never an address (add-key's address sits in its input).
-    const order = args[0] as { host?: string; input?: { kind?: string; address?: string } };
-    const host = order.host ?? hostOfAddress(order.input?.address ?? "") ?? undefined;
-    if (host === INTEGRATIONS_SIGN_IN_HOST) return { kind: "github" };
-    const kind = order.input?.kind
-      ? signInHost(order.input.kind)?.serverIntegration
-      : host
-        ? signInHost(kindByName(host))?.serverIntegration
-        : undefined;
-    return { ...(kind ? { kind } : {}), ...(host ? { host } : {}) };
+    const read = accountOrderAsSignIn(args[0] as ForgeAccountOrder);
+    return integrationSignInValue(read.channel, read.args);
   }
   if (channel === "inf:forges:sign-in-cli") {
     // GitHub CLI's sign-in serves GitHub hosts alone: github.com, or GitHub Enterprise.

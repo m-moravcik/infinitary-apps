@@ -474,7 +474,6 @@ describe("the trail a change leaves, driven through the core with no Electron in
     }
   });
 
-  // Found by the live proof of several accounts per host: account orders reached the sign-in line.
   it("trails only an account order that adds a sign-in as a sign-in, never a sign-out, a default switch, an identity edit or a listing", async () => {
     const before = new Set(core.services.tasks.list().map((task) => task.id));
     const titles = () =>
