@@ -221,7 +221,7 @@ export function createAccountChoice(options: {
       throw new Error(
         `${host} has several accounts and its default has no verified number yet, so a clone cannot be tied to one person; check its health in Settings and try again.`,
       );
-    return entry.account ?? entry.id;
+    return entry.account ?? entry.id ?? undefined;
   };
 
   // What the helper's files name for an account: its folder, or for the default the host's number for
