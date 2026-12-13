@@ -512,7 +512,7 @@ describe("the trail a change leaves, driven through the core with no Electron in
     try {
       const make = { kind: "make-default", host: "github.com", account: "2" };
       await go([michal, bot], [michal, bot], make);
-      await go(swapped, swapped, { ...make, account: "." });
+      await go(swapped, swapped, { ...make, account: "2" });
       seen(0);
       await go([michal, bot], swapped, make);
       expect(titles()).toEqual(["Made acme-bot on github.com the default account"]);
@@ -522,9 +522,8 @@ describe("the trail a change leaves, driven through the core with no Electron in
       await go([michal, bot], [michal, bot], out);
       seen(1);
       await go([michal, bot], [michal], out);
-      await go([michal, bot], [michal], { ...out, account: "#2" });
       expect(titles()).toContain("Signed out acme-bot on github.com");
-      seen(3);
+      seen(2);
 
       const edit = {
         kind: "commit-identity",
@@ -533,8 +532,9 @@ describe("the trail a change leaves, driven through the core with no Electron in
         identity,
         revision: "a".repeat(64),
       };
-      await go([michal, bot], [michal, bot], edit);
-      seen(3);
+      const saved = { ...bot, commitIdentity: identity };
+      await go([michal, saved], [michal, saved], edit);
+      seen(2);
       await go([michal, bot], [michal, { ...bot, commitIdentity: identity }], edit);
       expect(titles()).toContain("Set the commit identity for acme-bot on github.com");
       await go([michal, { ...bot, commitIdentity: identity }], [michal, bot], {
@@ -542,6 +542,13 @@ describe("the trail a change leaves, driven through the core with no Electron in
         identity: null,
       });
       expect(titles()).toContain("acme-bot on github.com commits with Git's settings");
+      seen(4);
+      const reset = { ...edit, identity: null };
+      await go([michal, { ...bot, commitIdentity: "unreadable" }], [michal, bot], reset);
+      seen(5);
+      read.mockReturnValue(viewOf([michal, bot]));
+      order.mockRejectedValue(new Error("No account 2 on github.com."));
+      await core.dispatch("inf:forges:account", [out as never]).catch(() => undefined);
       seen(5);
 
       order.mockResolvedValue({ users: ["alice"] });

@@ -378,15 +378,8 @@ export const integrationLines = {
       const was = rowsOf(before);
       const now = rowsOf(result);
       if (!was || !now) return null;
-      // The handler's selectors: `.` or none is the default, `#<number>` the person's number, else the folder.
-      const key = order.account;
-      const row = was.find((r) =>
-        key === undefined || key === "."
-          ? r.account === undefined
-          : key.startsWith("#")
-            ? r.id === key.slice(1)
-            : r.account === key,
-      );
+      // The mutation handlers take an account folder, or none for the default.
+      const row = was.find((r) => r.account === order.account);
       if (!row) return null;
       const same = (r: (typeof was)[number]) =>
         row.id ? r.id === row.id : row.login ? r.login === row.login : r.account === row.account;
@@ -400,10 +393,10 @@ export const integrationLines = {
       if (!after) return null;
       if (order.kind === "make-default")
         return row.account !== undefined && after.account === undefined ? label : null;
-      const set = (r: typeof row) =>
-        r.commitIdentity && r.commitIdentity !== "unreadable" ? r.commitIdentity : null;
+      // "unreadable" and no identity are different states: resetting an unreadable one is a change.
+      const set = (r: typeof row) => r.commitIdentity ?? null;
       if (JSON.stringify(set(row)) === JSON.stringify(set(after))) return null;
-      return { ...label, identity: set(after) !== null };
+      return { ...label, identity: typeof set(after) === "object" && set(after) !== null };
     },
     // i18n-exempt: the action trail's outcome line, English as the first mate reads it.
     done: (v) => {
