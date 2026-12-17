@@ -99,7 +99,7 @@
     "@huggingface/transformers": "4.2.0",
     "@modelcontextprotocol/server": "2.3.1",
     "@playwright/test": "1.62.1",
-    "@tsrs/wasm": "0.18.0-ts7.1.0-dev.20260929",
+    "@tsrs/wasm": "7.1.0-rc.5",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "24.13.3",
     "@types/react": "19.2.18",
@@ -118,7 +118,7 @@
     "eslint-plugin-react": "7.37.5",
     "pdfjs-dist": "4.10.38",
     "protobufjs": "7.6.6",
-    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
+    "tsrs": "7.1.0-rc.5",
     "vite": "7.3.8",
     "vitest": "4.1.12"
   }

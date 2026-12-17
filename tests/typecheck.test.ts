@@ -12,12 +12,13 @@ const script = join(root, "scripts/typecheck.ts");
 // INF-641's accepted replacement: build references, platform-only selection,
 // failures remain failures, and incremental additions/import changes are checked.
 describe("the required tsrs check", () => {
-  it("selects published native platforms and portable Intel Mac/Windows without probing execution", () => {
+  it("selects the native checker on every published platform and the portable one elsewhere", () => {
     expect(checkerPackage("darwin", "arm64")).toBe("tsrs");
+    expect(checkerPackage("darwin", "x64")).toBe("tsrs");
     expect(checkerPackage("linux", "x64")).toBe("tsrs");
     expect(checkerPackage("linux", "arm64")).toBe("tsrs");
-    expect(checkerPackage("darwin", "x64")).toBe("@tsrs/wasm");
-    expect(checkerPackage("win32", "x64")).toBe("@tsrs/wasm");
+    expect(checkerPackage("win32", "x64")).toBe("tsrs");
+    expect(checkerPackage("freebsd", "x64")).toBe("@tsrs/wasm");
   });
 
   it("checks a referenced real module through fresh, broken, repaired and changed-import builds", () => {
@@ -120,7 +121,8 @@ describe("the required tsrs check", () => {
     },
   );
 
-  it.skipIf(checkerPackage() !== "tsrs")(
+  // The stand-in checker is a /bin/sh script, which Windows cannot start.
+  it.skipIf(checkerPackage() !== "tsrs" || process.platform === "win32")(
     "propagates a native failure exit and termination signal",
     () => {
       const cwd = scratchDir("infinitary-typecheck-failure-");

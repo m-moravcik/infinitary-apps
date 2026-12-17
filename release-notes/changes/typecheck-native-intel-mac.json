@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "typecheck-native-intel-mac",
+      "reason": "Development tooling upgrade: the pinned type checker moves to a release with native Intel Mac and Windows builds, so a full project check finishes there instead of crashing; nothing in the app changes."
+    }
+  ]
+}
